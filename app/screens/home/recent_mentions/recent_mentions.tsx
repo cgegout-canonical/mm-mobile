@@ -1,213 +1,156 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useIsFocused, useRoute} from '@react-navigation/native';
-import React, {useCallback, useState, useEffect, useMemo} from 'react';
+import {useNetInfo} from '@react-native-community/netinfo';
+import {useIsFocused} from '@react-navigation/native';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {ActivityIndicator, type ListRenderItemInfo, StyleSheet, View} from 'react-native';
-import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
-import {SafeAreaView, type Edge} from 'react-native-safe-area-context';
+import {ActivityIndicator, DeviceEventEmitter, FlatList, type ListRenderItemInfo, StyleSheet, Text, View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {skip} from 'rxjs';
 
 import {fetchRecentMentions} from '@actions/remote/search';
-import NavigationHeader from '@components/navigation_header';
-import DateSeparator from '@components/post_list/date_separator';
-import PostWithChannelInfo from '@components/post_with_channel_info';
-import RoundedHeaderContext from '@components/rounded_header_context';
-import {Screens} from '@constants';
-import {SCREENS_AS_BOTTOM_SHEET} from '@constants/screens';
+import ConversationSearchField from '@components/conversation_search_field';
+import {Events, Screens} from '@constants';
+import {Canonical, MAX_RECENT_MENTIONS} from '@constants/canonical';
+import {PostConfigProvider} from '@context/post_config';
 import {useServerUrl} from '@context/server';
-import {useTheme} from '@context/theme';
+import {CustomThemeProvider, useTheme} from '@context/theme';
 import useAndroidHomeTabBackHandler from '@hooks/android_home_tab_back_handler';
-import {useCollapsibleHeader} from '@hooks/header';
-import {useClearViewableItemsOnUnmount} from '@hooks/in_viewport';
-import {useCurrentScreen} from '@store/navigation_store';
-import {getDateForDateLine, selectOrderedPosts} from '@utils/post_list';
-import {emitPostsInViewport} from '@utils/post_list/viewport';
+import WebsocketManager from '@managers/websocket_manager';
 
 import EmptyState from './components/empty';
+import MentionRow from './components/mention_row';
 
-import type {PostListItem, PostListOtherItem, ViewableItemsChanged} from '@typings/components/post_list';
 import type PostModel from '@typings/database/models/servers/post';
 import type UserModel from '@typings/database/models/servers/user';
 
-const EDGES: Edge[] = ['left', 'right'];
-
 type Props = {
-    currentUser: UserModel;
-    appsEnabled: boolean;
-    customEmojiNames: string[];
-    currentTimezone: string | null;
+    currentUser?: UserModel;
     mentions: PostModel[];
-}
+};
 
 const styles = StyleSheet.create({
-    flex: {
-        flex: 1,
-    },
-    empty: {
-        alignItems: 'center',
-        flex: 1,
-        justifyContent: 'center',
-    },
+    screen: {backgroundColor: Canonical.background, flex: 1},
+    heading: {alignItems: 'baseline', flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8},
+    title: {color: Canonical.text, flexShrink: 1, fontFamily: 'Ubuntu', fontWeight: '700', fontSize: 24},
+    limit: {color: Canonical.text, fontFamily: 'Ubuntu', fontSize: 16},
+    content: {flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16},
 });
 
-const RecentMentionsScreen = ({appsEnabled, currentUser, customEmojiNames, mentions, currentTimezone}: Props) => {
-    const theme = useTheme();
-    useClearViewableItemsOnUnmount(Screens.MENTIONS);
-    const route = useRoute();
-    const isFocused = useIsFocused();
-    const {formatMessage} = useIntl();
-    const [refreshing, setRefreshing] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const serverUrl = useServerUrl();
-    const currentScreen = useCurrentScreen();
-    const isBottomSheetOpen = currentScreen && SCREENS_AS_BOTTOM_SHEET.has(currentScreen);
-    const isPemalinkScreen = currentScreen === Screens.PERMALINK;
-    const isGalleryScreen = currentScreen === Screens.GALLERY;
+const keyExtractor = (post: PostModel) => post.id;
 
+export default function RecentMentionsScreen({currentUser, mentions}: Props) {
+    const {formatMessage} = useIntl();
+    const serverUrl = useServerUrl();
+    const userTheme = useTheme();
+    const previewTheme = useMemo(() => ({
+        ...userTheme,
+        centerChannelBg: Canonical.background,
+        centerChannelColor: Canonical.text,
+        linkColor: Canonical.text,
+        mentionHighlightBg: Canonical.background,
+        mentionHighlightLink: Canonical.text,
+        codeTheme: 'github',
+    }), [userTheme]);
+    const focused = useIsFocused();
+    const net = useNetInfo();
+
+    // A self-hosted server can be reachable on a LAN without internet access.
+    const online = net.isConnected === true;
+    const [refreshing, setRefreshing] = useState(false);
+    const refresh = useRef<(() => void) | null>(null);
+    const requestRefresh = useCallback(() => refresh.current?.(), []);
     useAndroidHomeTabBackHandler(Screens.MENTIONS);
 
-    const params = route.params as {direction: string};
-    const toLeft = params.direction === 'left';
-    const translateSide = toLeft ? -25 : 25;
-    const opacity = useSharedValue(isFocused ? 1 : 0);
-    const translateX = useSharedValue(isFocused ? 0 : translateSide);
-
-    const title = formatMessage({id: 'screen.mentions.title', defaultMessage: 'Recent Mentions'});
-    const subtitle = formatMessage({id: 'screen.mentions.subtitle', defaultMessage: 'Messages you\'ve been mentioned in'});
-
-    const onSnap = (offset: number) => {
-        scrollRef.current?.scrollToOffset({offset, animated: true});
-    };
-
     useEffect(() => {
-        opacity.value = isFocused ? 1 : 0;
-        translateX.value = isFocused ? 0 : translateSide;
-    }, [isFocused, opacity, translateSide, translateX]);
-
-    useEffect(() => {
-        if (isFocused) {
-            setLoading(true);
-            fetchRecentMentions(serverUrl).finally(() => {
-                setLoading(false);
-            });
+        if (!focused || !online) {
+            setRefreshing(false);
+            return undefined;
         }
-    }, [serverUrl, isFocused]);
-
-    const {scrollPaddingTop, scrollRef, scrollValue, onScroll, headerHeight} = useCollapsibleHeader<Animated.FlatList<string>>(true, onSnap);
-    const paddingTop = useMemo(() => ({paddingTop: scrollPaddingTop, flexGrow: 1}), [scrollPaddingTop]);
-    const posts = useMemo(() => selectOrderedPosts(mentions, 0, false, '', '', false, currentTimezone, false).reverse(), [currentTimezone, mentions]);
-
-    const animated = useAnimatedStyle(() => {
-        if (isBottomSheetOpen || isPemalinkScreen || isGalleryScreen) {
-            return {};
-        }
-
-        return {
-            opacity: withTiming(opacity.value, {duration: 150}),
-            transform: [{translateX: withTiming(translateX.value, {duration: 150})}],
+        let active = true;
+        let running = false;
+        let pending = false;
+        const load = async () => {
+            if (running) {
+                pending = true;
+                return;
+            }
+            running = true;
+            setRefreshing(true);
+            try {
+                await fetchRecentMentions(serverUrl);
+            } finally {
+                running = false;
+                if (active && pending) {
+                    pending = false;
+                    load();
+                } else if (active) {
+                    setRefreshing(false);
+                }
+            }
         };
-    }, [isBottomSheetOpen, isPemalinkScreen, isGalleryScreen]);
+        refresh.current = load;
+        load();
+        const sub = DeviceEventEmitter.addListener(Events.RECENT_MENTION_RECEIVED, (url: string) => {
+            if (url === serverUrl) {
+                load();
+            }
+        });
 
-    const top = useAnimatedStyle(() => {
-        return {
-            top: headerHeight.value,
+        // The initial socket state is already covered by the focus request.
+        const socket = WebsocketManager.observeWebsocketState(serverUrl).pipe(skip(1)).subscribe((state) => {
+            if (state === 'connected') {
+                load();
+            }
+        });
+        return () => {
+            active = false;
+            refresh.current = null;
+            sub.remove();
+            socket.unsubscribe();
         };
-    });
+    }, [focused, online, serverUrl]);
 
-    const handleRefresh = useCallback(async () => {
-        setRefreshing(true);
-        await fetchRecentMentions(serverUrl);
-        setRefreshing(false);
-    }, [serverUrl]);
-
-    const onViewableItemsChanged = useCallback(({viewableItems}: ViewableItemsChanged) => {
-        if (!viewableItems.length) {
-            return;
-        }
-
-        emitPostsInViewport(Screens.MENTIONS, viewableItems);
-    }, []);
-
-    const renderEmptyList = useCallback(() => (
-        <View style={styles.empty}>
-            {loading ? (
-                <ActivityIndicator
-                    color={theme.centerChannelColor}
-                    size='large'
-                />
-            ) : (
-                <EmptyState/>
-            )}
-        </View>
-    ), [loading, theme]);
-
-    const renderItem = useCallback(({item}: ListRenderItemInfo<PostListItem | PostListOtherItem>) => {
-        switch (item.type) {
-            case 'date':
-                return (
-                    <DateSeparator
-                        key={item.value}
-                        date={getDateForDateLine(item.value)}
-                        timezone={currentTimezone}
-                    />
-                );
-            case 'post':
-                return (
-                    <PostWithChannelInfo
-                        currentUser={currentUser}
-                        appsEnabled={appsEnabled}
-                        customEmojiNames={customEmojiNames}
-                        key={item.value.currentPost.id}
-                        location={Screens.MENTIONS}
-                        post={item.value.currentPost}
-                        testID='recent_mentions.post_list'
-                    />
-                );
-            default:
-                return null;
-        }
-    }, [appsEnabled, currentTimezone, currentUser, customEmojiNames]);
+    const renderItem = useCallback(({item}: ListRenderItemInfo<PostModel>) => (
+        <MentionRow
+            post={item}
+            currentUser={currentUser}
+        />
+    ), [currentUser]);
 
     return (
         <SafeAreaView
-            style={styles.flex}
-            edges={EDGES}
+            style={styles.screen}
+            edges={['top', 'left', 'right']}
             testID='recent_mentions.screen'
         >
-            <NavigationHeader
-                isLargeTitle={true}
-                showBackButton={false}
-                subtitle={subtitle}
-                title={title}
-                hasSearch={false}
-                scrollValue={scrollValue}
-            />
-            <Animated.View style={[styles.flex, animated]}>
-                <Animated.View style={top}>
-                    <RoundedHeaderContext/>
-                </Animated.View>
-                <Animated.FlatList
-                    ref={scrollRef}
-                    contentContainerStyle={paddingTop}
-                    ListEmptyComponent={renderEmptyList()}
-                    data={posts}
-                    scrollToOverflowEnabled={true}
-                    showsVerticalScrollIndicator={false}
-                    progressViewOffset={scrollPaddingTop}
-                    scrollEventThrottle={16}
-                    indicatorStyle='black'
-                    onScroll={onScroll}
-                    onRefresh={handleRefresh}
-                    refreshing={refreshing}
-                    renderItem={renderItem}
-                    removeClippedSubviews={true}
-                    onViewableItemsChanged={onViewableItemsChanged}
-                    testID='recent_mentions.post_list.flat_list'
-                />
-            </Animated.View>
+            <ConversationSearchField/>
+            <View style={styles.heading}>
+                <Text
+                    accessibilityRole='header'
+                    style={styles.title}
+                >
+                    {formatMessage({id: 'screen.mentions.title', defaultMessage: 'Recent Mentions'})}
+                </Text>
+                <Text style={styles.limit}>
+                    {formatMessage({id: 'screen.mentions.latest', defaultMessage: 'Latest {count}'}, {count: MAX_RECENT_MENTIONS})}
+                </Text>
+            </View>
+            <CustomThemeProvider theme={previewTheme}>
+                <PostConfigProvider>
+                    <FlatList
+                        contentContainerStyle={styles.content}
+                        data={mentions}
+                        keyExtractor={keyExtractor}
+                        ListEmptyComponent={refreshing ? <ActivityIndicator color={Canonical.orange}/> : <EmptyState/>}
+                        onRefresh={online ? requestRefresh : undefined}
+                        refreshing={refreshing && mentions.length > 0}
+                        renderItem={renderItem}
+                        testID='recent_mentions.post_list.flat_list'
+                    />
+                </PostConfigProvider>
+            </CustomThemeProvider>
         </SafeAreaView>
     );
-};
-
-export default RecentMentionsScreen;
+}

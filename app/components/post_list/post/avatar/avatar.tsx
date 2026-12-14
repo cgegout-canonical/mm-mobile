@@ -22,6 +22,7 @@ type AvatarProps = {
     author?: UserModel;
     enablePostIconOverride?: boolean;
     isAutoReponse: boolean;
+    size?: number;
     location: AvailableScreens;
     post: PostModel;
 }
@@ -32,7 +33,7 @@ const style = StyleSheet.create({
     },
 });
 
-const Avatar = ({author, enablePostIconOverride, isAutoReponse, location, post}: AvatarProps) => {
+const Avatar = ({author, enablePostIconOverride, isAutoReponse, location, post, size = ViewConstant.PROFILE_PICTURE_SIZE}: AvatarProps) => {
     const serverUrl = useServerUrl();
 
     const fromWebHook = post.props?.from_webhook === 'true';
@@ -42,9 +43,9 @@ const Avatar = ({author, enablePostIconOverride, isAutoReponse, location, post}:
 
     if (fromWebHook && iconOverride) {
         const isEmoji = Boolean(post.props?.override_icon_emoji);
-        const frameSize = ViewConstant.PROFILE_PICTURE_SIZE;
-        const pictureSize = isEmoji ? ViewConstant.PROFILE_PICTURE_EMOJI_SIZE : ViewConstant.PROFILE_PICTURE_SIZE;
-        const borderRadius = isEmoji ? 0 : ViewConstant.PROFILE_PICTURE_SIZE / 2;
+        const frameSize = size;
+        const pictureSize = isEmoji ? ViewConstant.PROFILE_PICTURE_EMOJI_SIZE : size;
+        const borderRadius = isEmoji ? 0 : size / 2;
         const overrideIconUrl = buildAbsoluteUrl(serverUrl, propsIconUrl);
 
         let iconComponent: ReactNode;
@@ -101,7 +102,7 @@ const Avatar = ({author, enablePostIconOverride, isAutoReponse, location, post}:
     let component = (
         <ProfilePicture
             author={author}
-            size={ViewConstant.PROFILE_PICTURE_SIZE}
+            size={size}
             iconSize={24}
             showStatus={!isAutoReponse || author?.isBot}
             testID={`post_avatar.${author?.id}.profile_picture`}

@@ -4,6 +4,7 @@
 import {batchRecordsAndDeleteRevokedFiles, getPosts} from '@actions/local/post';
 import {captureRedactionEpoch} from '@actions/local/redaction';
 import {General} from '@constants';
+import {MAX_RECENT_MENTIONS} from '@constants/canonical';
 import {SYSTEM_IDENTIFIERS} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import NetworkManager from '@managers/network_manager';
@@ -35,7 +36,7 @@ export async function fetchRecentMentions(serverUrl: string): Promise<PostSearch
             };
         }
         const terms = currentUser.userMentionKeys.map(({key}) => key).join(' ').trim() + ' ';
-        const results = await searchPosts(serverUrl, '', {terms, is_or_search: true});
+        const results = await searchPosts(serverUrl, '', {terms, is_or_search: true, page: 0, per_page: MAX_RECENT_MENTIONS});
         if (results.error) {
             throw results.error;
         }

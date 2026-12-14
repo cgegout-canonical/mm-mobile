@@ -7,6 +7,8 @@ import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 
 class RNUtilsPackage : BaseReactPackage() {
+    override fun createViewManagers(reactContext: ReactApplicationContext) = listOf(MentionPreviewManager())
+
     override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? {
         return if (name == RNUtilsModuleImpl.NAME) {
             RNUtilsModule(reactContext)

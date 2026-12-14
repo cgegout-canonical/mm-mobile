@@ -233,6 +233,9 @@ export async function handleNewPostEvent(serverUrl: string, msg: WebSocketMessag
 
     try {
         await batchRecordsAndDeleteRevokedFiles(serverUrl, models, revokedFiles, 'handleNewPostEvent');
+        if (currentUserId && msg.data.mentions?.includes(currentUserId)) {
+            DeviceEventEmitter.emit(Events.RECENT_MENTION_RECEIVED, serverUrl);
+        }
     } catch (error) {
         logError('error on handleNewPostEvent', getFullErrorMessage(error));
     }

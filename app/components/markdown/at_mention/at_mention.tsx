@@ -9,6 +9,8 @@ import {type GestureResponderEvent, type StyleProp, StyleSheet, Text, type TextS
 
 import {fetchUserOrGroupsByMentionsInBatch} from '@actions/remote/user';
 import SlideUpPanelItem, {ITEM_HEIGHT} from '@components/slide_up_panel_item';
+import {Screens} from '@constants';
+import {Canonical} from '@constants/canonical';
 import {useServerUrl} from '@context/server';
 import GroupModel from '@database/models/server/group';
 import useDidMount from '@hooks/did_mount';
@@ -41,6 +43,7 @@ type AtMentionProps = {
 
 const style = StyleSheet.create({
     bottomSheet: {flex: 1},
+    personalMention: {color: Canonical.text, fontFamily: 'Ubuntu', fontWeight: '700', textDecorationLine: 'underline'},
 });
 
 const AtMention = ({
@@ -194,6 +197,15 @@ const AtMention = ({
         suffixElement = (
             <Text style={suffixStyle}>
                 {suffix}
+            </Text>
+        );
+    }
+
+    if (location === Screens.MENTIONS && user && user.id === currentUserId) {
+        return (
+            <Text style={styleText}>
+                <Text style={[styleText, style.personalMention]}>{'@' + user.username}</Text>
+                {suffixElement}
             </Text>
         );
     }

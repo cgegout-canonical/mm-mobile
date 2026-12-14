@@ -3,6 +3,7 @@
 
 /* eslint-disable max-lines */
 
+import {MAX_RECENT_MENTIONS} from '@constants/canonical';
 import {SYSTEM_IDENTIFIERS} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import NetworkManager from '@managers/network_manager';
@@ -89,6 +90,7 @@ describe('search', () => {
         await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user1.id}], prepareRecordsOnly: false});
 
         const result = await fetchRecentMentions(serverUrl);
+        expect(mockClient.searchPostsWithParams).toHaveBeenCalledWith('', expect.objectContaining({page: 0, per_page: MAX_RECENT_MENTIONS, is_or_search: true}));
         expect(result).toBeDefined();
         expect(result.error).toBeUndefined();
         expect(result.posts).toBeDefined();

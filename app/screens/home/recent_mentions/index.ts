@@ -3,43 +3,44 @@
 
 import {Q} from '@nozbe/watermelondb';
 import {withDatabase, withObservables} from '@nozbe/watermelondb/react';
-import compose from 'lodash/fp/compose';
-import {of as of$} from 'rxjs';
-import {switchMap} from 'rxjs/operators';
+import {combineLatest, map, of, switchMap} from 'rxjs';
 
-import {queryAllCustomEmojis} from '@queries/servers/custom_emoji';
+import {queryChannelsById, queryMyChannelsByChannelIds} from '@queries/servers/channel';
 import {queryPostsById} from '@queries/servers/post';
-import {observeConfigBooleanValue, observeRecentMentions} from '@queries/servers/system';
+import {observeRecentMentions} from '@queries/servers/system';
 import {observeCurrentUser} from '@queries/servers/user';
-import {mapCustomEmojiNames} from '@utils/emoji/helpers';
-import {getTimezone} from '@utils/user';
 
 import RecentMentionsScreen from './recent_mentions';
+import {selectAccessibleMentions} from './select';
 
 import type {WithDatabaseArgs} from '@typings/database/database';
 
-const enhance = withObservables([], ({database}: WithDatabaseArgs) => {
-    const currentUser = observeCurrentUser(database);
+export function observeLatestMentions(database: WithDatabaseArgs['database']) {
+    return observeRecentMentions(database).pipe(
+        switchMap((ids) => (ids.length ? queryPostsById(database, ids).extend(
+            Q.where('delete_at', 0),
+            Q.sortBy('create_at', Q.desc),
+            Q.sortBy('id', Q.asc),
+        ).observeWithColumns(['channel_id', 'create_at']) : of([]))),
+        switchMap((posts) => {
+            if (!posts.length) {
+                return of([]);
+            }
+            const channelIds = [...new Set(posts.map((post) => post.channelId))];
 
-    return {
-        currentUser,
-        appsEnabled: observeConfigBooleanValue(database, 'FeatureFlagAppsEnabled'),
-        mentions: observeRecentMentions(database).pipe(
-            switchMap((recentMentions) => {
-                if (!recentMentions.length) {
-                    return of$([]);
-                }
-                return queryPostsById(database, recentMentions, Q.asc).observe();
-            }),
-        ),
-        currentTimezone: currentUser.pipe((switchMap((user) => of$(getTimezone(user?.timezone || null))))),
-        customEmojiNames: queryAllCustomEmojis(database).observe().pipe(
-            switchMap((customEmojis) => of$(mapCustomEmojiNames(customEmojis))),
-        ),
-    };
-});
+            // Results can outlive a channel membership in the offline search cache.
+            // Filter before applying the limit so inaccessible rows leave no gaps.
+            return combineLatest([
+                queryChannelsById(database, channelIds).observeWithColumns(['type']),
+                queryMyChannelsByChannelIds(database, channelIds).observe(),
+            ]).pipe(map(([channels, memberships]) => selectAccessibleMentions(posts, channels, memberships)));
+        }),
+    );
+}
 
-export default compose(
-    withDatabase,
-    enhance,
-)(RecentMentionsScreen);
+const enhance = withObservables([], ({database}: WithDatabaseArgs) => ({
+    currentUser: observeCurrentUser(database),
+    mentions: observeLatestMentions(database),
+}));
+
+export default withDatabase(enhance(RecentMentionsScreen));
