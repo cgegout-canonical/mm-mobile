@@ -1,4 +1,6 @@
-# Mattermost Mobile v2
+# mm-mobile
+
+An Android ARM64 fork of [Mattermost Mobile](https://github.com/mattermost/mattermost-mobile) for the Samsung Galaxy S22 Ultra (SM-S908B/DS).
 
 - **Minimum Server versions:** Current ESR version (11.7.0+)
 - **Supported Android versions:** 11.0+ on ARM64 (target device: Samsung Galaxy S22 Ultra SM-S908B/DS)
@@ -7,7 +9,7 @@ Mattermost is an open source Slack-alternative used by thousands of companies ar
 
 You can download the upstream Android app from [Google Play Store](https://mattermost.com/mattermost-android-app/), or [build the APK yourself](https://developers.mattermost.com/contribute/mobile/build-your-own/).
 
-We plan on releasing monthly updates with new features - check the [changelog](https://github.com/mattermost/mattermost-mobile/blob/master/CHANGELOG.md) for what features are currently supported! 
+See the [changelog](CHANGELOG.md) for upstream release history.
 
 **Important:** If you self-compile the Mattermost Mobile apps you also need to deploy your own [Mattermost Push Notification Service](https://github.com/mattermost/mattermost-push-proxy/releases). 
 
