@@ -20,7 +20,7 @@ internal fun queryLastPostCreateAt(db: WMDatabase?, channelId: String): Double? 
                     val latest = cursor1.getDouble(1)
                     val postQuery = "SELECT create_at FROM POST WHERE channel_id= ? AND delete_at=0 AND create_at BETWEEN ? AND ? ORDER BY create_at DESC"
 
-                    db.rawQuery(postQuery, arrayOf(channelId, earliest, latest)).use { cursor2 ->
+                    db.rawQuery(postQuery, arrayOf<Any?>(channelId, earliest, latest)).use { cursor2 ->
                         if (cursor2.count >= 60) {
                             cursor2.moveToFirst()
                             return cursor2.getDouble(0)

@@ -7,7 +7,7 @@ import {
     ChannelListScreen,
     ChannelSettingsScreen,
 } from '@support/ui/screen';
-import {isIos, tapNativeBackButton, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {tapNativeBackButton, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {by, element, expect, waitFor} from 'detox';
 
 class CreateOrEditChannelScreen {
@@ -52,14 +52,6 @@ class CreateOrEditChannelScreen {
     };
 
     openCreateChannel = async () => {
-        if (isIos()) {
-            try {
-                await waitFor(element(by.text('Not Now'))).toBeVisible().withTimeout(3000);
-                await element(by.text('Not Now')).tap();
-            } catch {
-                // No system alert.
-            }
-        }
 
         await ChannelListScreen.openPlusMenu();
         await waitForElementToBeVisible(ChannelListScreen.createNewChannelItem, timeouts.TEN_SEC);

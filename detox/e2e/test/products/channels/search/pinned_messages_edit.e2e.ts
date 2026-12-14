@@ -26,7 +26,7 @@ import {
     ThreadScreen,
     ChannelInfoScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {by, expect, waitFor} from 'detox';
 
 describe('Search - Pinned Messages', () => {
@@ -46,20 +46,18 @@ describe('Search - Pinned Messages', () => {
     beforeEach(async () => {
         // Recover from a prior test leaving Thread or Channel stacked above the list — Android
         // channel_list.screen can still exist behind channel.screen.
-        if (isAndroid()) {
-            for (let i = 0; i < 4; i++) {
-                try {
-                    // eslint-disable-next-line no-await-in-loop
-                    await waitFor(ChannelListScreen.channelListScreen).
-                        toBeVisible().
-                        withTimeout(timeouts.TWO_SEC);
-                    break;
-                } catch {
-                    // eslint-disable-next-line no-await-in-loop
-                    await device.pressBack();
-                    // eslint-disable-next-line no-await-in-loop
-                    await wait(timeouts.ONE_SEC);
-                }
+        for (let i = 0; i < 4; i++) {
+            try {
+                // eslint-disable-next-line no-await-in-loop
+                await waitFor(ChannelListScreen.channelListScreen).
+                    toBeVisible().
+                    withTimeout(timeouts.TWO_SEC);
+                break;
+            } catch {
+                // eslint-disable-next-line no-await-in-loop
+                await device.pressBack();
+                // eslint-disable-next-line no-await-in-loop
+                await wait(timeouts.ONE_SEC);
             }
         }
 
@@ -101,11 +99,7 @@ describe('Search - Pinned Messages', () => {
 
         // On Android the bridge stays busy during DB writes from the edit response,
         // so waitFor().toBeVisible() blocks on BridgeIdlingResource. Use polling instead.
-        if (isAndroid()) {
-            await waitForElementToBeVisible(updatedPostListPostItem, timeouts.TEN_SEC);
-        } else {
-            await waitFor(updatedPostListPostItem).toBeVisible().withTimeout(timeouts.FOUR_SEC);
-        }
+        await waitForElementToBeVisible(updatedPostListPostItem, timeouts.TEN_SEC);
         await ChannelScreen.assertPostMessageEdited(pinnedPost.id, updatedMessage, 'pinned_page');
 
         // # Open post options for updated pinned message and tap on reply option
@@ -133,9 +127,7 @@ describe('Search - Pinned Messages', () => {
         // On Android the WatermelonDB observer + React re-render cycle after the
         // isFollowing DB write can take a few hundred ms on CI emulators.
         // Give the UI a moment to settle before polling.
-        if (isAndroid()) {
-            await wait(timeouts.TWO_SEC);
-        }
+        await wait(timeouts.TWO_SEC);
         const {postListPostItem} = PinnedMessagesScreen.getPostListPostItem(pinnedPost.id);
 
         // Scope the reply-count text to the specific pinned post item: an unscoped

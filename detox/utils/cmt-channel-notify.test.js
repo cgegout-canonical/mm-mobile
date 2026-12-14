@@ -969,7 +969,7 @@ describe('cmt-channel-notify', () => {
             // Also verify CMT workflow passes per-server lane-job-filter to e2e/triage.
             const cmt = fs.readFileSync(path.join(repoRoot, '.github/workflows/compatibility-matrix-testing.yml'), 'utf8');
             const triageBlock = cmt.slice(cmt.indexOf('  tsio-triage:'));
-            assert.match(triageBlock, /mobile-cmt-ios-full-\$\{VER\}/);
+            assert.match(triageBlock, /mobile-cmt-android-full-\$\{VER\}/);
             assert.match(triageBlock, /lane-job-filter: \$\{\{ steps\.lanes\.outputs\.lane-job-filter \}\}/);
         });
 

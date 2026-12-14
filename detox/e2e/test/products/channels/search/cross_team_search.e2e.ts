@@ -27,7 +27,7 @@ import {
     ServerScreen,
     TeamDropdownMenuScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait, waitForElementToExist, waitForElementToHaveText} from '@support/utils';
+import {timeouts, wait, waitForElementToExist, waitForElementToHaveText} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Search - Cross Team Search', () => {
@@ -172,11 +172,7 @@ describe('Search - Cross Team Search', () => {
         // due to system bar insets. Use polling waitForElementToExist on Android to bypass
         // both the 50% threshold and bridge-idle synchronization that blocks waitFor().toExist()
         // when the team picker sheet animation keeps the bridge busy on API 35 CI emulators.
-        if (isAndroid()) {
-            await waitForElementToExist(TeamDropdownMenuScreen.getAllTeamsItem(), timeouts.HALF_MIN);
-        } else {
-            await waitFor(TeamDropdownMenuScreen.getAllTeamsItem()).toBeVisible().withTimeout(timeouts.TEN_SEC);
-        }
+        await waitForElementToExist(TeamDropdownMenuScreen.getAllTeamsItem(), timeouts.HALF_MIN);
         await TeamDropdownMenuScreen.getAllTeamsItem().tap();
 
         // * j) Verify the All Teams selection was applied. Tapping the item

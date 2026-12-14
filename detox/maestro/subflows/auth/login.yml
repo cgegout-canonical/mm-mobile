@@ -3,62 +3,16 @@
 # Requires: SITE_1_URL, TEST_USER_EMAIL, TEST_USER_PASSWORD env vars
 # Optional: MAESTRO_APP_ID (defaults to com.mattermost.rnbeta)
 #
-# iOS: clearState:true is used here. It simulates a fresh install and triggers
-# the native "Allow Notifications?" dialog — handled below with an optional tap.
 # Android: clearState:true wipes app data (including granted permissions) so a
 # stale session can't interfere, but it re-triggers the notification permission
 # dialog. The flow handles this with a timed wait + optional Allow tap.
 appId: ${MAESTRO_APP_ID}
 ---
 # # Relaunch the app from a clean state so no stale session interferes.
-# iOS: stopApp:true force-kills the app before relaunch. This clears any stuck
-# state from a previous test run (e.g. a blank WebRTC call screen with no
-# accessible elements). Safe on iOS — does NOT set Android's force-stopped flag.
 # Android: stopApp:false is required. Maestro 2.x with stopApp:true sets Android's
 # force-stopped flag and then immediately fails its own launch intent.
 # Android: clearState:true wipes app data so no stale session from a previous
 # seed run can interfere (equivalent to adb pm clear — does not set force-stop).
-# iOS in CI: the batch runner already reinstalled the app (reset_ios_app.sh) and waited until it
-# launches, because clearState's own reinstall can launch before FrontBoard knows the app.
-- runFlow:
-    when:
-      platform: iOS
-      true: ${typeof MAESTRO_APP_RESET_BY_RUNNER === 'undefined' || MAESTRO_APP_RESET_BY_RUNNER !== 'true'}
-    commands:
-      # # Retry iOS launchApp after a previous batch; do not retry the whole login.
-      - retry:
-          maxRetries: 3
-          commands:
-            - launchApp:
-                stopApp: true
-                clearState: true
-- runFlow:
-    when:
-      platform: iOS
-      true: ${typeof MAESTRO_APP_RESET_BY_RUNNER !== 'undefined' && MAESTRO_APP_RESET_BY_RUNNER === 'true'}
-    commands:
-      - launchApp:
-          stopApp: true
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      # # After clearState, the JS bundle loads fresh + notification dialog
-      # may appear. Wait longer for bundle + permission dialog.
-      - waitForAnimationToEnd:
-          timeout: 45000
-      # # Notification permission dialog — dismiss if present.
-      - tapOn:
-          text: "Allow"
-          optional: true
-      # * Verify the fresh install shows the server form once the JS bundle loads.
-      # iOS: FloatingTextInput testID (server_url.input) is NOT exposed to the
-      # native accessibility tree that Maestro queries — use display_help
-      # (a FormattedText) as the anchor instead. See connect_server.yml note.
-      - extendedWaitUntil:
-          visible:
-            id: "server_form.display_help"
-          timeout: 180000
 - runFlow:
     when:
       platform: Android
@@ -109,8 +63,7 @@ appId: ${MAESTRO_APP_ID}
 
 # # If on a channel screen (tab bar hidden inside channel nav stack), tap the
 # navigation back button to return to the channel list where the tab bar
-# becomes visible. Using the header back button because iOS swipe-back
-# gesture ('back') may be disabled on this screen by react-native-navigation.
+# becomes visible.
 - runFlow:
     when:
       visible:
@@ -129,8 +82,7 @@ appId: ${MAESTRO_APP_ID}
         id: "tab_bar.home.tab"
     file: logout.yml
 
-# # On iOS, logout navigates to the server list (not the login form).
-# Tap the first server to navigate to the login form.
+# # If logout lands on the server list, tap the first server to reach the login form.
 - runFlow:
     when:
       visible:
@@ -170,7 +122,7 @@ appId: ${MAESTRO_APP_ID}
     file: logout.yml
 
 # # Android: notification permission dialog may appear after the initial navigation
-# cleanup (dialog takes longer to surface than on iOS). Second optional dismiss
+# cleanup. Second optional dismiss
 # handles the case where the dialog was not yet visible on the first attempt above.
 - tapOn:
     text: "Allow"
@@ -180,15 +132,6 @@ appId: ${MAESTRO_APP_ID}
 # After a fresh DB wipe or first run, no server is registered and the form
 # shows empty. After logout the server stays in the DB and the login form
 # appears directly, bypassing this block entirely.
-# iOS uses connect_server_ios.yml: the URL must be re-entered on a retry (inputText can
-# drop characters) and a retry must be gated on the inline URL error so a slow-but-working
-# connect is never submitted twice. Android keeps connect_server.yml unchanged.
-- runFlow:
-    when:
-      platform: iOS
-      visible:
-        id: "server_form.display_help"
-    file: ../server/connect_server_ios.yml
 - runFlow:
     when:
       platform: Android
@@ -204,7 +147,7 @@ appId: ${MAESTRO_APP_ID}
         id: "tab_bar.home.tab"
     file: logout.yml
 
-# * Verify the login screen is shown — allow slow JS bundle load on iOS CI
+# * Verify the login screen is shown — allow slow JS bundle load in CI
 # (Release sim, no Metro).
 - extendedWaitUntil:
     visible:
@@ -214,70 +157,9 @@ appId: ${MAESTRO_APP_ID}
 # # Enter credentials
 - runFlow:
     when:
-      platform: iOS
-    commands:
-      # # Cold-start first Maestro batch: Next+inputText can miss the password
-      # field (FloatingTextInput + secureTextEntry). Empty password keeps
-      # testID login_form.signin.button.disabled — Maestro then fails waiting
-      # for login_form.signin.button.
-      - retry:
-          maxRetries: 4
-          commands:
-            - tapOn:
-                # # Full-string regex: the placeholder is assembled from server
-                # auth config (Email / Username / AD-LDAP segments), so match the
-                # stable ends rather than one server's exact composition.
-                text: "Email.*Username"
-            # # Dismiss iOS QuickPath keyboard onboarding when it covers the keyboard keys.
-            - runFlow:
-                when:
-                  visible:
-                    id: "UIContinuousPathIntroductionView"
-                commands:
-                  - tapOn:
-                      text: "Continue"
-                      optional: true
-            - eraseText: 80
-            - inputText: ${TEST_USER_EMAIL}
-            # # QuickPath onboarding can also surface after typing into the first field.
-            - runFlow:
-                when:
-                  visible:
-                    id: "UIContinuousPathIntroductionView"
-                commands:
-                  - tapOn:
-                      text: "Continue"
-                      optional: true
-            - tapOn:
-                text: "Next"
-            # # Erase first: on a retry the password field still holds the previous
-            # attempt's text, and inputText would append to it.
-            - eraseText: 80
-            - inputText: ${TEST_USER_PASSWORD}
-            # # Dismiss keyboard so Log In is on-screen (Detox taps this description).
-            - tapOn:
-                id: "login_options.description.enter_credentials"
-                optional: true
-            # * Empty password keeps testID login_form.signin.button.disabled.
-            - runFlow:
-                when:
-                  visible:
-                    id: "login_form.signin.button.disabled"
-                commands:
-                  - tapOn:
-                      text: "Password"
-                      optional: true
-                  - eraseText: 80
-                  - inputText: ${TEST_USER_PASSWORD}
-            - extendedWaitUntil:
-                visible:
-                  id: "login_form.signin.button"
-                timeout: 45000
-- runFlow:
-    when:
       platform: Android
     commands:
-      # # Same empty-password / dropped-keystroke failure as iOS: enabled
+      # # Avoid submitting an empty password: enabled
       # login_form.signin.button never appears (CI 33867825384, 10/10 Android
       # flows, ~270s). Keyboard can also cover Log In — connect_server.yml
       # already hideKeyboard on Android; Detox taps enter_credentials first.
@@ -320,12 +202,6 @@ appId: ${MAESTRO_APP_ID}
             notVisible:
               id: "tab_bar.home.tab"
           commands:
-            - runFlow:
-                when:
-                  platform: iOS
-                commands:
-                  - waitForAnimationToEnd:
-                      timeout: 8000
             # # Re-check after the animation wait: a slow login can land during those 8s,
             # at which point the button is gone and tapping it would fail the retry.
             - runFlow:
@@ -393,32 +269,9 @@ appId: ${MAESTRO_APP_ID}
       # * Verify login succeeded by waiting for the home tab.
       - runFlow:
           when:
-            platform: iOS
-          commands:
-            - extendedWaitUntil:
-                visible:
-                  id: "tab_bar.home.tab"
-                timeout: 100000
-      - runFlow:
-          when:
             platform: Android
           commands:
             - extendedWaitUntil:
                 visible:
                   id: "tab_bar.home.tab"
                 timeout: 20000
-
-# # iOS raises the Save Password sheet only once the login screen is torn down, a few
-# seconds after the dismissals above ran. Simulator autofill restrictions do not stop it.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible:
-            text: "Not Now"
-          timeout: 5000
-          optional: true
-      - tapOn:
-          text: "Not Now"
-          optional: true

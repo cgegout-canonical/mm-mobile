@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {isIos, timeouts} from '@support/utils';
+import {timeouts} from '@support/utils';
 import {waitFor} from 'detox';
 
 // testIDs are defined in app/components/channel_attribute_labels/index.tsx
@@ -36,11 +36,7 @@ class ChannelAttributeLabels {
     // Same dismissal as ThreadOptionsScreen.close(): swipe the sheet down on iOS,
     // hardware back on Android.
     closeOverflowSheet = async () => {
-        if (isIos()) {
-            await this.overflowSheet.swipe('down');
-        } else {
-            await device.pressBack();
-        }
+        await device.pressBack();
         await waitFor(this.overflowSheet).not.toBeVisible().withTimeout(timeouts.TEN_SEC);
     };
 

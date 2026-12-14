@@ -25,7 +25,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Search - Search Cycle', () => {
@@ -79,11 +79,7 @@ describe('Search - Search Cycle', () => {
 
         // * Verify search results contain the posted message
         const {postListPostItem: searchResultPostItem} = SearchMessagesScreen.getPostListPostItem(originalPost.id, searchTerm);
-        if (isAndroid()) {
-            await waitFor(searchResultPostItem).toExist().withTimeout(timeouts.TEN_SEC);
-        } else {
-            await expect(searchResultPostItem).toBeVisible();
-        }
+        await waitFor(searchResultPostItem).toExist().withTimeout(timeouts.TEN_SEC);
 
         // # Open post options for the search result and tap the reply option
         await SearchMessagesScreen.openPostOptionsFor(originalPost.id, searchTerm);

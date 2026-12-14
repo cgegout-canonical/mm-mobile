@@ -22,7 +22,7 @@ import {
     ServerScreen,
     SettingsScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, isIos, timeouts} from '@support/utils';
+import {getRandomId, timeouts} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Account - Settings - Auto-Responder Notification Settings', () => {
@@ -66,11 +66,7 @@ describe('Account - Settings - Auto-Responder Notification Settings', () => {
         // On Android edge-to-edge the navigation back button sits near the top of the
         // screen and can be partially covered by the status bar (<50% visible area).
         // Use toExist() on Android to confirm presence without the visibility threshold.
-        if (isAndroid()) {
-            await waitFor(AutoResponderNotificationSettingsScreen.backButton).toExist().withTimeout(timeouts.TEN_SEC);
-        } else {
-            await expect(AutoResponderNotificationSettingsScreen.backButton).toBeVisible();
-        }
+        await waitFor(AutoResponderNotificationSettingsScreen.backButton).toExist().withTimeout(timeouts.TEN_SEC);
         await expect(AutoResponderNotificationSettingsScreen.enableAutomaticRepliesOptionToggledOff).toBeVisible();
         await expect(AutoResponderNotificationSettingsScreen.messageInputDescription).toHaveText('Set a custom message that is automatically sent in response to direct messages, such as an out of office or vacation reply. Enabling this setting changes your status to Out of Office and disables notifications.');
     });
@@ -91,11 +87,7 @@ describe('Account - Settings - Auto-Responder Notification Settings', () => {
 
         // * Verify enable automatic replies option is toggled on and message is saved
         await expect(AutoResponderNotificationSettingsScreen.enableAutomaticRepliesOptionToggledOn).toBeVisible();
-        if (isIos()) {
-            await expect(AutoResponderNotificationSettingsScreen.messageInput).toHaveValue(message);
-        } else {
-            await expect(AutoResponderNotificationSettingsScreen.messageInput).toHaveText(message);
-        }
+        await expect(AutoResponderNotificationSettingsScreen.messageInput).toHaveText(message);
 
         // # Toggle enable automatic replies option off and tap on back button
         await AutoResponderNotificationSettingsScreen.toggleEnableAutomaticRepliesOptionOff();

@@ -107,11 +107,10 @@ async function createTestCycle(startDate, endDate, options = {}) {
 
 async function createTestExecutions(allTests, testCycle, options = {}) {
     const {
-        IOS,
         JIRA_PROJECT_KEY,
         ZEPHYR_ENVIRONMENT_NAME,
     } = process.env;
-    const platform = IOS === 'true' ? 'iOS' : 'Android';
+    const platform = 'Android';
     const framework = options.framework || 'Detox';
 
     const testCases = getTM4JTestCases(allTests);

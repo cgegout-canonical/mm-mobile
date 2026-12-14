@@ -21,7 +21,7 @@ import {
     PushNotificationSettingsScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Channel Settings - Channel Notifications', () => {
@@ -69,11 +69,7 @@ describe('Channel Settings - Channel Notifications', () => {
         //   use the hardware back key which triggers useAndroidHardwareBackHandler.
         // iOS 26: UITransitionView glass overlay blocks the 100% visibility threshold required
         //   to tap navigation.header.back; use swipe-back gesture instead.
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await PushNotificationSettingsScreen.pushNotificationSettingsScreen.swipe('right', 'fast', 0.8, 0.05, 0.5);
-        }
+        await device.pressBack();
         await wait(timeouts.ONE_SEC);
         await ChannelInfoScreen.close();
 

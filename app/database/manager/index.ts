@@ -6,8 +6,8 @@ import {Database, Q} from '@nozbe/watermelondb';
 import SQLiteAdapter from '@nozbe/watermelondb/adapters/sqlite';
 import logger from '@nozbe/watermelondb/utils/common/logger';
 import {nativeApplicationVersion, nativeBuildVersion} from 'expo-application';
-import {Directory, File, Paths} from 'expo-file-system';
-import {DeviceEventEmitter, Platform} from 'react-native';
+import {Directory, Paths} from 'expo-file-system';
+import {DeviceEventEmitter} from 'react-native';
 
 import {AiBotModel, AiThreadModel} from '@agents/database/models';
 import {Events} from '@constants';
@@ -32,7 +32,6 @@ import {PlaybookRunModel, PlaybookChecklistModel, PlaybookChecklistItemModel, Pl
 import {getActiveServer, getServer, getServerByIdentifier} from '@queries/app/servers';
 import {deleteFile} from '@utils/file';
 import {logDebug, logError} from '@utils/log';
-import {deleteIOSDatabase, getIOSAppGroupDetails, renameIOSDatabase} from '@utils/mattermost_managed';
 import {urlSafeBase64Encode} from '@utils/security';
 import {removeProtocol} from '@utils/url';
 
@@ -61,7 +60,7 @@ class DatabaseManagerSingleton {
             PlaybookRunModel, PlaybookChecklistModel, PlaybookChecklistItemModel, PlaybookRunPropertyFieldModel, PlaybookRunPropertyValueModel,
         ];
 
-        this.databaseDirectory = Platform.OS === 'ios' ? getIOSAppGroupDetails().appGroupDatabase : `${Paths.document.uri}/databases/`;
+        this.databaseDirectory = `${Paths.document.uri}/databases/`;
     }
 
     public initAppDatabase = async (): Promise<void> => {
@@ -102,9 +101,7 @@ class DatabaseManagerSingleton {
         try {
             const databaseName = APP_DATABASE;
 
-            if (Platform.OS === 'android') {
-                new Directory(this.databaseDirectory!).create({intermediates: true, idempotent: true});
-            }
+            new Directory(this.databaseDirectory!).create({intermediates: true, idempotent: true});
             const databaseFilePath = this.getDatabaseFilePath(databaseName);
             const modelClasses = this.appModels;
             const schema = appSchema;
@@ -409,7 +406,7 @@ class DatabaseManagerSingleton {
     };
 
     /**
-    * wipeServerData: Removes the *.db file from the App-Group directory for iOS or the files directory on Android,
+    * wipeServerData: Removes the *.db file from the database directory,
     * and drops the in-memory WatermelonDB client. The 'servers' row is left untouched so the wiped server
     * keeps its place in the active-server selection (used by Mobile Ephemeral Mode purge).
     * @param  {string} serverUrl
@@ -436,7 +433,7 @@ class DatabaseManagerSingleton {
     };
 
     /**
-    * deleteServerDatabase: Removes the *.db file from the App-Group directory for iOS or the files directory on Android.
+    * deleteServerDatabase: Removes the *.db file from the database directory.
     * Also, it sets the last_active_at to '0' entry in the 'servers' table from the APP database
     * @param  {string} serverUrl
     * @returns {Promise<void>}
@@ -460,7 +457,7 @@ class DatabaseManagerSingleton {
     };
 
     /**
-    * destroyServerDatabase: Removes the *.db file from the App-Group directory for iOS or the files directory on Android.
+    * destroyServerDatabase: Removes the *.db file from the database directory.
     * Also, removes the entry in the 'servers' table from the APP database
     * @param  {string} serverUrl
     * @returns {Promise<void>}
@@ -484,7 +481,7 @@ class DatabaseManagerSingleton {
     };
 
     /**
-    * deleteServerDatabaseFiles: Removes the *.db file from the App-Group directory for iOS or the files directory on Android.
+    * deleteServerDatabaseFiles: Removes the *.db file from the database directory.
     * @param  {string} serverUrl
     * @returns {Promise<void>}
     */
@@ -494,17 +491,11 @@ class DatabaseManagerSingleton {
     };
 
     /**
-    * deleteServerDatabaseFilesByName: Removes the *.db file from the App-Group directory for iOS or the files directory for Android, given the database name
+    * deleteServerDatabaseFilesByName: Removes the *.db file from the database directory, given the database name
     * @param {string} databaseName
     * @returns {Promise<void>}
     */
     private deleteServerDatabaseFilesByName = async (databaseName: string): Promise<void> => {
-        if (Platform.OS === 'ios') {
-            // On iOS, we'll delete the *.db file under the shared app-group/databases folder
-            await deleteIOSDatabase({databaseName});
-            return;
-        }
-
         // On Android, we'll delete the *.db, the *.db-shm, the *.db-wal and *.db-journal files
         const androidFilesDir = this.databaseDirectory;
         const databaseFile = `${androidFilesDir}${databaseName}.db`;
@@ -516,70 +507,6 @@ class DatabaseManagerSingleton {
         deleteFile(databaseShm);
         deleteFile(databaseWal);
         deleteFile(databaseJournal);
-    };
-
-    /**
-    * renameDatabase: Renames the *.db file from the App-Group directory for iOS or the files directory for Android
-    * @param {string} databaseName
-    * @param {string} newDBName
-    * @returns {Promise<void>}
-    */
-    private renameDatabase = async (databaseName: string, newDBName: string): Promise<void> => {
-        if (Platform.OS === 'ios') {
-            // On iOS, we'll move the *.db file under the shared app-group/databases folder
-            renameIOSDatabase(databaseName, newDBName);
-            return;
-        }
-
-        // On Android, we'll move the *.db, the *.db-shm and *.db-wal files
-        const androidFilesDir = this.databaseDirectory;
-        const databaseFile = `${androidFilesDir}${databaseName}.db`;
-        const databaseShm = `${androidFilesDir}${databaseName}.db-shm`;
-        const databaseWal = `${androidFilesDir}${databaseName}.db-wal`;
-
-        const newDatabaseFile = `${androidFilesDir}${newDBName}.db`;
-        const newDatabaseShm = `${androidFilesDir}${newDBName}.db-shm`;
-        const newDatabaseWal = `${androidFilesDir}${newDBName}.db-wal`;
-
-        if (new File(newDatabaseFile).info().exists) {
-            // Already renamed, do not try
-            return;
-        }
-
-        if (!new File(databaseFile).info().exists) {
-            // Nothing to rename, do not try
-            return;
-        }
-
-        try {
-            new File(databaseFile).move(new File(newDatabaseFile));
-            new File(databaseShm).move(new File(newDatabaseShm));
-            new File(databaseWal).move(new File(newDatabaseWal));
-        } catch (error) {
-            // Do nothing
-        }
-    };
-
-    /**
-    * factoryReset: Removes the databases directory and all its contents on the respective platform
-    * @param {boolean} shouldRemoveDirectory
-    * @returns {Promise<boolean>}
-    */
-    factoryReset = async (shouldRemoveDirectory: boolean): Promise<boolean> => {
-        try {
-            //On iOS, we'll delete the databases folder under the shared AppGroup folder
-            if (Platform.OS === 'ios') {
-                deleteIOSDatabase({shouldRemoveDirectory});
-                return true;
-            }
-
-            // On Android, we'll remove the databases folder under the Document Directory
-            const androidFilesDir = `${this.databaseDirectory}databases/`;
-            new Directory(androidFilesDir).delete();
-            return true;
-        } catch (e) {
-            return false;
-        }
     };
 
     /**
@@ -618,18 +545,8 @@ class DatabaseManagerSingleton {
         return migrationEvents;
     };
 
-    /**
-    * getDatabaseFilePath: Using the database name, this method will return the database file path for each platform.
-    * On iOS, it will point towards the AppGroup shared directory while on Android, it will point towards the Files Directory.
-    * Please note that in each case, the *.db files will be created/grouped under a 'databases' sub-folder.
-    * iOS Simulator : appGroup => /Users/{username}/Library/Developer/CoreSimulator/Devices/DA6F1C73/data/Containers/Shared/AppGroup/ACA65327/databases"}
-    * Android Device: file:///data/user/0/com.mattermost.rnbeta/files/databases
-    *
-    * @param {string} dbName
-    * @returns {string}
-    */
     private getDatabaseFilePath = (dbName: string): string => {
-        return Platform.OS === 'ios' ? `${this.databaseDirectory}/${dbName}.db` : `${this.databaseDirectory}${dbName}.db`;
+        return `${this.databaseDirectory}${dbName}.db`;
     };
 
     /**

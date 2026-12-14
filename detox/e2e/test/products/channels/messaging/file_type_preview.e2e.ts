@@ -24,21 +24,16 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 const FIXTURES_DIR = path.resolve(__dirname, '../../../../support/fixtures');
 
 // Dismiss the gallery and wait for the overlay to fully unmount.
 const dismissGallery = async () => {
-    if (isAndroid()) {
-        await device.pressBack();
-    } else {
-        // .atIndex(0) — RNGH Pressable exposes the same testID on wrapper + inner button.
-        await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-    }
+    await device.pressBack();
     await waitFor(element(by.id('gallery.header.close.button'))).not.toExist().withTimeout(timeouts.TEN_SEC);
-    await wait(isAndroid() ? timeouts.TWO_SEC : timeouts.ONE_SEC);
+    await wait(timeouts.TWO_SEC);
 };
 
 describe('Messaging - File Type Preview', () => {

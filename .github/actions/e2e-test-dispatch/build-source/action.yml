@@ -43,11 +43,8 @@ outputs:
     description: The run the lanes download the app from
     value: ${{ steps.source.outputs.artifact-run-id }}
   build-name:
-    description: The build's name, ios-simulator-build, android-debug-build or android-release-build, for run and cache
+    description: The build's name, android-debug-build or android-release-build, for run and cache
     value: ${{ steps.source.outputs.build-name }}
-  build-ios:
-    description: Whether this run builds the iOS simulator app
-    value: ${{ steps.source.outputs.build-ios }}
   build-android-detox:
     description: Whether this run builds the Android Detox APKs
     value: ${{ steps.source.outputs.build-android-detox }}

@@ -247,7 +247,7 @@ const ChannelHeader = ({
 
         buttons.push({
             id: 'channel-quick-actions',
-            iconName: Platform.select({android: 'dots-vertical', default: 'dots-horizontal'}),
+            iconName: 'dots-vertical',
             onPress: onChannelQuickAction,
             testID: 'channel_header.channel_quick_actions.button',
         });

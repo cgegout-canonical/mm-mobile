@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import RNUtils from '@mattermost/rnutils';
 import {DeviceEventEmitter} from 'react-native';
 
 import {markChannelAsViewed} from '@actions/local/channel';
@@ -28,6 +27,7 @@ import {getIsCRTEnabled} from '@queries/servers/thread';
 import {getCurrentUser} from '@queries/servers/user';
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore} from '@store/navigation_store';
+import {setTeamLoading} from '@store/team_load_store';
 import TestHelper from '@test/test_helper';
 
 import {handleFirstConnect, handleReconnect} from './index';
@@ -188,26 +188,16 @@ describe('WebSocket Index Actions', () => {
             expect(AppsManager.refreshAppBindings).toHaveBeenCalled();
             expect(handlePlaybookReconnect).toHaveBeenCalledWith(serverUrl);
             expect(SessionAttributesManager.refreshManifest).toHaveBeenCalledWith(serverUrl);
-            expect(RNUtils.beginDatabaseActivity).toHaveBeenCalledWith(serverUrl, 'doReconnect');
-            expect(RNUtils.endDatabaseActivity).toHaveBeenCalledWith('token-1');
+            expect(setTeamLoading).toHaveBeenLastCalledWith(serverUrl, false);
         });
 
-        it('should still end the database activity when reconnect fails', async () => {
-            jest.mocked(entry).mockResolvedValueOnce({error: new Error('entry failed')});
+        it('should clear team loading and return the entry error when reconnect fails', async () => {
+            const error = new Error('entry failed');
+            jest.mocked(entry).mockResolvedValueOnce({error});
 
-            await handleReconnect(serverUrl);
-
-            expect(RNUtils.beginDatabaseActivity).toHaveBeenCalledWith(serverUrl, 'doReconnect');
-            expect(RNUtils.endDatabaseActivity).toHaveBeenCalledWith('token-1');
-        });
-
-        it('should not end the database activity when no token was granted', async () => {
-            jest.mocked(RNUtils.beginDatabaseActivity).mockResolvedValueOnce(null);
-            jest.mocked(entry).mockResolvedValueOnce({error: new Error('entry failed')});
-
-            await handleReconnect(serverUrl);
-
-            expect(RNUtils.endDatabaseActivity).not.toHaveBeenCalled();
+            expect(await handleReconnect(serverUrl)).toBe(error);
+            expect(setTeamLoading).toHaveBeenNthCalledWith(1, serverUrl, true);
+            expect(setTeamLoading).toHaveBeenNthCalledWith(2, serverUrl, false);
         });
 
         it('should fetch posts for channel screen', async () => {

@@ -1,16 +1,27 @@
 # Mattermost Mobile v2
 
 - **Minimum Server versions:** Current ESR version (11.7.0+)
-- **Supported iOS versions:** 18.0+
-- **Supported Android versions:** 11.0+
+- **Supported Android versions:** 11.0+ on ARM64 (target device: Samsung Galaxy S22 Ultra SM-S908B/DS)
 
 Mattermost is an open source Slack-alternative used by thousands of companies around the world in 21 languages. Learn more at [https://mattermost.com](https://mattermost.com).
 
-You can download our apps from the [App Store](https://mattermost.com/mattermost-ios-app/) or [Google Play Store](https://mattermost.com/mattermost-android-app/), or [build them yourself](https://developers.mattermost.com/contribute/mobile/build-your-own/). 
+You can download the upstream Android app from [Google Play Store](https://mattermost.com/mattermost-android-app/), or [build the APK yourself](https://developers.mattermost.com/contribute/mobile/build-your-own/).
 
 We plan on releasing monthly updates with new features - check the [changelog](https://github.com/mattermost/mattermost-mobile/blob/master/CHANGELOG.md) for what features are currently supported! 
 
 **Important:** If you self-compile the Mattermost Mobile apps you also need to deploy your own [Mattermost Push Notification Service](https://github.com/mattermost/mattermost-push-proxy/releases). 
+
+## Build for the Galaxy S22 Ultra
+
+Use Node.js 24.15 and npm 11. Install JDK 17 and configure the Android SDK path with `ANDROID_HOME`. From the repository root, run:
+
+```sh
+npm ci
+cd android
+./gradlew :app:assembleRelease
+```
+
+The standalone APK is `android/app/build/outputs/apk/release/app-release.apk`. Gradle uses the local debug key unless you configure a release signing key. To inspect the packaged ABIs, run `unzip -Z1 app/build/outputs/apk/release/app-release.apk | cut -d/ -f1,2 | sort -u | grep '^lib/'` from `android/`. The only native library directory should be `lib/arm64-v8a`.
 
 # How to Contribute
 
@@ -20,7 +31,6 @@ To help with testing app updates before they're released, you can:
 
 1. Sign up to be a beta tester
    - [Android](https://play.google.com/apps/testing/com.mattermost.rnbeta)
-   - [iOS](https://testflight.apple.com/join/Q7Rx7K9P) - Open this link from your iOS device
 2. Install the `Mattermost Beta` app. New updates in the Beta app are released periodically. You will receive a notification when the new updates are available.
 3. File any bugs you find by filing a [GitHub issue](https://github.com/mattermost/mattermost-mobile/issues) with:
    - Device information
@@ -32,7 +42,6 @@ To help with testing app updates before they're released, you can:
    
 You can leave the Beta testing program at any time:
 - On Android, [click this link](https://play.google.com/apps/testing/com.mattermost.rnbeta) while logged in with your Google Play email address used to opt-in for the Beta program, then click **Leave the program**. 
-- On iOS, access the `Mattermost Beta` app page in TestFlight and click **Stop Testing**.
 
 ### Contribute Code 
 

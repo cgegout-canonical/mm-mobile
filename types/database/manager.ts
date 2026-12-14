@@ -35,10 +35,6 @@ export type DatabaseManager = {
 
     deleteServerDatabaseFilesByName: (databaseName: string) => Promise<void>;
 
-    renameDatabase: (databaseName: string, newDBName: string) => Promise<void>;
-
-    factoryReset: (shouldRemoveDirectory: boolean) => Promise<boolean>;
-
     getDatabaseFilePath: (dbName: string) => string;
 
     searchUrl: (toFind: string) => string | undefined;

@@ -69,10 +69,7 @@ test("stage lays the Detox APKs out at the manifest's paths, whatever root the a
     );
 });
 
-test("stage puts the iOS app at the root and the Maestro APK in the release directory", async () => {
-    const ios = await fixture(["Mattermost-simulator-arm64.app.zip"]);
-    await stage(env("ios", ios.src, ios.dest), io());
-    assert.deepEqual(await listing(ios.dest), ["Mattermost-simulator-arm64.app.zip"]);
+test("stage puts the Maestro APK in the release directory", async () => {
     const maestro = await fixture(["app-release.apk"]);
     await stage(env("android-maestro", maestro.src, maestro.dest), io());
     assert.deepEqual(await listing(maestro.dest), ["android/app/build/outputs/apk/release/app-release.apk"]);
@@ -91,7 +88,7 @@ test("stage refuses an artifact with a missing, repeated or extra file, and one 
             /other\.apk is not part of the android-detox build/,
         ],
         ["android-maestro", ["a.apk", "b/c.apk"], /matches 2 files/],
-        ["ios", [], /matches 0 files/],
+        ["android-maestro", [], /matches 0 files/],
     ];
     for (const [target, files, want] of cases) {
         const { src, dest } = await fixture(files);

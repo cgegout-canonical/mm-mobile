@@ -1,6 +1,6 @@
 # Cloud Agent — PR babysitter
 
-This VM is Linux-only and exists to watch and unstick pull requests. It can lint, typecheck, run Jest, and drive GitHub checks. It cannot build or run the native iOS/Android apps.
+This VM is Linux-only and exists to watch and unstick pull requests. It can lint, typecheck, run Jest, and drive GitHub checks. It cannot build or run the native Android app.
 
 Read [CLAUDE.md](../CLAUDE.md) for repository conventions. Do not try to run simulators, emulators, CocoaPods, Fastlane, Detox, or Maestro here.
 
@@ -35,10 +35,10 @@ NODE_OPTIONS=--max_old_space_size=4096 npx jest --verbose=false --forceExit --wo
 ## What this environment cannot run
 
 - `npm install` / `npm ci` without `--ignore-scripts` — Solidarity requires `ANDROID_HOME` and `emulator`
-- `npm run pod-install`, `npm run ios`, `npm run android`
-- `npm run build:ios`, `npm run build:android`
+- `npm run android`
+- `npm run build:android`
 - Detox / Maestro device tests (`npm run e2e:*`)
-- Xcode, CocoaPods, Android SDK, simulators, emulators
+- Android SDK, emulators
 - `actionlint` / `shellcheck` (diagnose workflow YAML from GitHub Actions logs)
 - Coverage comparison against `main` artifacts (`npm run test:ci:coverage` needs GHA cache)
 
@@ -54,7 +54,7 @@ Deps were installed during boot with `npm ci --ignore-scripts` plus the same fol
 
 `gh pr checks` without `--json` exits `8` while any check is pending — that is not an environment failure. Prefer `--json` and read `state`. Cursor's `gh` token is read-only (no merge/comment writes); push fixes with `git`.
 
-For iOS compile or E2E failures, diagnose from CI logs and push a targeted source fix. Do not attempt to reproduce native builds on this VM. Let GitHub's `macos-*` / E2E runners be the proof.
+Use the Android CI logs to diagnose native builds on this VM.
 
 ## Skip flags
 

@@ -27,10 +27,8 @@ import {
     ThreadOptionsScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts} from '@support/utils';
+import {getRandomId, timeouts} from '@support/utils';
 import {expect, waitFor} from 'detox';
-
-const itNotAndroid = isAndroid() ? it.skip : it;
 
 describe('Smoke Test - Threads', () => {
     const serverOneDisplayName = 'Server 1';
@@ -65,7 +63,7 @@ describe('Smoke Test - Threads', () => {
         await HomeScreen.logout();
     });
 
-    itNotAndroid('MM-T4811_2 - should be able to save/unsave a thread and open a thread in channel', async () => {
+    it.skip('MM-T4811_2 - should be able to save/unsave a thread and open a thread in channel', async () => {
         // # Create a thread, go back to channel list screen, then go to global threads screen, open thread options for thread, tap on save option, and tap on thread
         const parentMessage = `Message ${getRandomId()}`;
         await ChannelScreen.open(channelsCategory, testChannel.name);

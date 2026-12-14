@@ -14,8 +14,6 @@ class RNUtilsModule(context: ReactApplicationContext) :
 
     override fun getName(): String = RNUtilsModuleImpl.NAME
 
-    override fun getConstants(): MutableMap<String, Any> = implementation.getTypedExportedConstants()
-
     @ReactMethod
     fun addListener(eventType: String?) {
         // Keep: Required for RN built in Event Emitter Calls
@@ -66,21 +64,6 @@ class RNUtilsModule(context: ReactApplicationContext) :
         implementation.lockPortrait()
     }
 
-    @ReactMethod(isBlockingSynchronousMethod = true)
-    fun deleteDatabaseDirectory(databaseName: String?, shouldRemoveDirectory: Boolean): WritableMap {
-        return implementation.deleteDatabaseDirectory()
-    }
-
-    @ReactMethod(isBlockingSynchronousMethod = true)
-    fun renameDatabase(databaseName: String?, newDatabaseName: String?): WritableMap {
-        return implementation.renameDatabase(databaseName, newDatabaseName)
-    }
-
-    @ReactMethod(isBlockingSynchronousMethod = true)
-    fun deleteEntitiesFile(): Boolean {
-        return implementation.deleteEntitiesFile()
-    }
-
     @ReactMethod
     fun getDeliveredNotifications(promise: Promise?) {
         implementation.getDeliveredNotifications(promise)
@@ -99,16 +82,6 @@ class RNUtilsModule(context: ReactApplicationContext) :
     @ReactMethod
     fun removeServerNotifications(serverUrl: String?) {
         implementation.removeServerNotifications(serverUrl)
-    }
-
-    @ReactMethod
-    fun beginDatabaseActivity(serverUrl: String?, task: String?, promise: Promise?) {
-        implementation.beginDatabaseActivity(serverUrl, task, promise)
-    }
-
-    @ReactMethod
-    fun endDatabaseActivity(token: String?, promise: Promise?) {
-        implementation.endDatabaseActivity(token, promise)
     }
 
     @ReactMethod

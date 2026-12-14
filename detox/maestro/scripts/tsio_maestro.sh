@@ -11,7 +11,7 @@
 # `maestro` that runs `tsio_maestro.sh "$@"` first on PATH, and per flow this script, as `tsio_maestro.sh test ...`:
 #   1. confirms a config restore an earlier flow on this worker left pending (a flow killed at dispatch-run's
 #      maestro-timeout-ms never restores); while it is unconfirmed, the flow does not run
-#   2. resets the app: on iOS reinstalls it (reset_ios_app.sh), so the flows skip clearState's racy reinstall
+#   2. stops Chrome and the app before the flow starts
 #   3. patches the server config a config-gated flow needs (config_for_flow) and waits until the client config serves
 #      it, with CONFIG_CONFIRM_TIMED_OUT_WRITE=1 so a timed-out patch cannot land after the restore
 #   4. runs the real Maestro with dispatch-run's arguments, adding only --debug-output beside XML when
@@ -24,7 +24,7 @@
 # Each worker owns its server, so a flow's config only has to be restored before that worker's next flow.
 #
 # Usage:
-#   tsio_maestro.sh env --platform ios|android
+#   tsio_maestro.sh env --platform android
 #       dispatch-run's maestro-env, KEY=VALUE per line: the seed's values and the CI settings the flows read
 #   tsio_maestro.sh test <maestro test arguments, as above>
 #   tsio_maestro.sh restore
@@ -51,14 +51,14 @@ REDACTED_SECRETS="ADMIN_TOKEN TEST_USER_PASSWORD SYNC_TOKEN"
 SIMULATOR_TIMEZONE=America/New_York
 
 usage() {
-  echo "usage: $0 env --platform ios|android | test <maestro test arguments> | restore" >&2
+  echo "usage: $0 env --platform android | test <maestro test arguments> | restore" >&2
   exit 2
 }
 
 # Sets CFG_KEY, CFG_VALUE and CFG_PATCH (what the flow needs, and the client config value that proves it is in force)
 # and CFG_RESTORE_VALUE and CFG_RESTORE_PATCH (the baseline). Fails for a flow that needs no config of its own.
 config_for_flow() {
-  local flow=$1 platform=$2
+  local flow=$1
   CFG_PRE_FLOW=""
   case "$flow" in
     "$ACCOUNT_FLOWS/attach_logs_disabled_when_download_logs_off.yml")
@@ -69,16 +69,6 @@ config_for_flow() {
       CFG_PATCH='{"SupportSettings":{"AllowDownloadLogs":false}}'
       CFG_RESTORE_VALUE=true
       CFG_RESTORE_PATCH='{"SupportSettings":{"AllowDownloadLogs":true}}'
-      ;;
-    "$ACCOUNT_FLOWS/report_problem_action.yml")
-      # iOS only, as on the v1 lane: the default paid-tier path opens the native mail composer, which cannot open on
-      # iOS simulators (no Mail accounts); the link variant opens the report URL in the browser instead.
-      [[ "$platform" == ios ]] || return 1
-      CFG_KEY=ReportAProblemType
-      CFG_VALUE="link"
-      CFG_PATCH='{"SupportSettings":{"ReportAProblemType":"link"}}'
-      CFG_RESTORE_VALUE=default
-      CFG_RESTORE_PATCH='{"SupportSettings":{"ReportAProblemType":"default"}}'
       ;;
     "$ACCOUNT_FLOWS/report_problem_link_mode.yml")
       CFG_KEY=ReportAProblemType
@@ -119,7 +109,7 @@ load_env() {
 # The --env run_ci_batches.sh passes a batch, but MAESTRO_APP_RESET_BY_RUNNER, which `test` adds once it has reset the
 # app.
 print_env() {
-  [[ "${1:-}" == --platform && ( "${2:-}" == ios || "${2:-}" == android ) ]] || usage
+  [[ "${1:-}" == --platform && "${2:-}" == android ]] || usage
   load_env || { echo "::error::${ENV_FILE} is missing: run fixtures/seed.ts first" >&2; exit 1; }
   # shellcheck source=detox/maestro/lib/timezone_region.sh
   source "$REPO_ROOT/detox/maestro/lib/timezone_region.sh"
@@ -163,11 +153,7 @@ restore_pending() {
 
 # What run_ci_batches.sh does before each batch: a fresh iOS install, and on Android no browser or app left running.
 reset_app() {
-  if [[ "$PLATFORM" == ios && -n "$DEVICE" ]]; then
-    echo "==> Reinstalling $MAESTRO_APP_ID for a clean state"
-    bash "$SCRIPT_DIR/reset_ios_app.sh" "$DEVICE" "$MAESTRO_APP_ID" || return 1
-    EXTRA_ARGS+=(--env MAESTRO_APP_RESET_BY_RUNNER=true)
-  elif [[ "$PLATFORM" == android ]] && command -v adb > /dev/null 2>&1; then
+  if command -v adb > /dev/null 2>&1; then
     adb shell am force-stop com.android.chrome 2> /dev/null || true
     adb shell am force-stop "$MAESTRO_APP_ID" 2> /dev/null || true
     adb reverse tcp:8081 tcp:8081 2> /dev/null || true
@@ -211,16 +197,14 @@ redact_outputs() {
 
 run_test() {
   local args=("$@") out="" dir="" debug_dir="" flow="" i
-  DEVICE=""
   PLATFORM=""
   for ((i = 0; i < ${#args[@]}; i++)); do
     case "${args[$i]}" in
-      --device) DEVICE="${args[$((i + 1))]:-}"; i=$((i + 1)) ;;
       --platform) PLATFORM="${args[$((i + 1))]:-}"; i=$((i + 1)) ;;
       --output) out="${args[$((i + 1))]:-}"; i=$((i + 1)) ;;
       --test-output-dir) dir="${args[$((i + 1))]:-}"; i=$((i + 1)) ;;
       --debug-output) debug_dir="${args[$((i + 1))]:-}"; i=$((i + 1)) ;;
-      --env | --format) i=$((i + 1)) ;;
+      --env | --format | --device) i=$((i + 1)) ;;
       -*) ;;
       *) flow="${args[$i]}" ;;
     esac
@@ -230,8 +214,8 @@ run_test() {
     exit 2
   fi
   case "$PLATFORM" in
-    ios | android) ;;
-    *) echo "::error::--platform must be ios or android; got '${PLATFORM}'" >&2; exit 2 ;;
+    android) ;;
+    *) echo "::error::--platform must be android; got '${PLATFORM}'" >&2; exit 2 ;;
   esac
   local repo_flow
   repo_flow="$(cd "$(dirname "$flow")" && pwd)/$(basename "$flow")"
@@ -252,14 +236,13 @@ run_test() {
     exit 1
   fi
 
-  EXTRA_ARGS=()
   if ! reset_app; then
     echo "::error::Not run: could not reset $MAESTRO_APP_ID for ${repo_flow}"
     exit 1
   fi
 
   local gated=false rc=0 patch_rc=0
-  if config_for_flow "$repo_flow" "$PLATFORM"; then
+  if config_for_flow "$repo_flow"; then
     gated=true
     printf '%s\n%s\n%s\n' "$CFG_KEY" "$CFG_RESTORE_VALUE" "$CFG_RESTORE_PATCH" > "$MARKER"
     echo "==> Patching SupportSettings.${CFG_KEY}=${CFG_VALUE} on ${SITE_1_URL} for ${repo_flow}"
@@ -278,7 +261,7 @@ run_test() {
   fi
 
   if ((patch_rc == 0)); then
-    "$MAESTRO_BIN" test "${args[@]:0:${#args[@]}-1}" "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}" "${debug_args[@]+"${debug_args[@]}"}" "$flow" || rc=$?
+    "$MAESTRO_BIN" test "${args[@]:0:${#args[@]}-1}" "${debug_args[@]+"${debug_args[@]}"}" "$flow" || rc=$?
   else
     rc=1
   fi

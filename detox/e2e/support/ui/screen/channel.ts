@@ -16,12 +16,10 @@ import {
 import {dismissKnownModals} from '@support/ui/modal_dismiss';
 import {
     ChannelListScreen,
-    FindChannelsScreen,
-    HomeScreen,
-    PostOptionsScreen,
+    FindChannelsScreen, PostOptionsScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, isIos, isIpad, longPressWithScrollRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist, waitForElementToNotExist, withSynchronizationDisabled} from '@support/utils';
+import {disableSynchronization, enableSynchronization, longPressWithScrollRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
 import {by, element, expect, waitFor} from 'detox';
 
 import {logDebug} from '../../../../provision/log';
@@ -30,7 +28,7 @@ import InteractiveDialogScreen from './interactive_dialog';
 
 async function dismissErrorAlertIfPresent(): Promise<boolean> {
     try {
-        const ok = isAndroid() ? element(by.text('OK')) : element(by.label('OK')).atIndex(0);
+        const ok = element(by.text('OK'));
         await waitFor(ok).toBeVisible().withTimeout(timeouts.ONE_SEC);
         await ok.tap();
         await wait(timeouts.HALF_SEC);
@@ -175,7 +173,7 @@ class ChannelScreen {
         return this.postList.getPostMessageAtIndex(index);
     };
 
-    toBeVisible = async (timeout = isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC) => {
+    toBeVisible = async (timeout = timeouts.HALF_MIN) => {
         await wait(timeouts.ONE_SEC);
         await waitForElementToExist(this.channelScreen, timeout);
 
@@ -194,19 +192,11 @@ class ChannelScreen {
             return;
         }
 
-        if (isAndroid()) {
+        await device.pressBack();
+        try {
+            await waitFor(this.channelInfoQuickAction).not.toExist().withTimeout(timeouts.TWO_SEC);
+        } catch {
             await device.pressBack();
-            try {
-                await waitFor(this.channelInfoQuickAction).not.toExist().withTimeout(timeouts.TWO_SEC);
-            } catch {
-                await device.pressBack();
-            }
-        } else {
-            try {
-                await this.quickActions.swipe('down', 'fast');
-            } catch {
-                await this.channelInfoQuickAction.swipe('down', 'fast');
-            }
         }
 
         await waitForElementToNotExist(this.channelInfoQuickAction, timeouts.TEN_SEC);
@@ -298,7 +288,7 @@ class ChannelScreen {
     };
 
     back = async () => {
-        await wait(isIos() ? timeouts.TWO_SEC : timeouts.ONE_SEC);
+        await wait(timeouts.ONE_SEC);
         let navigated = false;
         let backButtonShown = false;
         try {
@@ -320,29 +310,10 @@ class ChannelScreen {
 
             // iOS: tap with synchronization disabled, the same way ChannelInfoScreen.close()
             // and PinnedMessagesScreen.back() already do.
-            if (isIos()) {
-                await withSynchronizationDisabled(tapBack);
-            } else {
-                await tapBack();
-            }
+            await tapBack();
         }
         if (!navigated) {
-            if (isAndroid()) {
-                await device.pressBack();
-            } else {
-                // Wait for the tab before tapping it: when a sheet is still covering the
-                // header the tab bar is not in the hierarchy yet, and a bare tap fails with
-                // "tab_bar.home.tab not found" instead of waiting the sheet out.
-                await waitForElementToExist(HomeScreen.channelListTab, timeouts.TEN_SEC);
-                await HomeScreen.channelListTab.tap();
-
-                // A tablet shows sidebar and channel together, so the home tab already *is* the
-                // channels view and never dismisses the channel. Assert we reached the list.
-                if (isIpad()) {
-                    await waitForElementToExist(ChannelListScreen.channelListScreen, timeouts.TEN_SEC);
-                    return;
-                }
-            }
+            await device.pressBack();
         }
         await waitFor(this.channelScreen).not.toBeVisible().withTimeout(timeouts.TEN_SEC);
     };
@@ -374,18 +345,10 @@ class ChannelScreen {
 
         await waitForElementToExist(postListPostItem, timeouts.HALF_MIN);
 
-        if (isAndroid()) {
-            try {
-                await this.postList.getFlatList().swipe('up', 'fast', 0.3);
-            } catch { /* ignore */ }
-            await wait(timeouts.TWO_SEC);
-        }
-
-        if (isIos()) {
-            // Dismiss the keyboard so the row can pass visibility; do not swipe the
-            // inverted list first — that can move an older post off-screen.
-            await this.dismissKeyboard();
-        }
+        try {
+            await this.postList.getFlatList().swipe('up', 'fast', 0.3);
+        } catch { /* ignore */ }
+        await wait(timeouts.TWO_SEC);
 
         const postTestID = `${this.testID.channelScreenPrefix}post_list.post.${postId}`;
         const longPressTarget = element(by.id(postTestID));
@@ -398,7 +361,7 @@ class ChannelScreen {
                     by.id(this.postList.testID.flatList),
                     PostOptionsScreen.postOptionsScreen,
                     8,
-                    isIos() ? Date.now() + timeouts.ONE_MIN : undefined,
+                    undefined,
                 );
                 await wait(timeouts.TWO_SEC);
             } catch (error) {
@@ -445,16 +408,6 @@ class ChannelScreen {
         await dismissKnownModals();
 
         await this.dismissScheduledPostTooltip();
-
-        if (isIos()) {
-            try {
-                await waitFor(this.postList.getFlatList()).toExist().withTimeout(timeouts.ONE_SEC);
-                await this.postList.getFlatList().tap({x: 5, y: 5});
-                await wait(timeouts.HALF_SEC);
-            } catch {
-                // Channel intro has no post list yet.
-            }
-        }
 
         try {
             await this.postInput.tap();
@@ -525,9 +478,7 @@ class ChannelScreen {
 
         // On Android the autocomplete suggestion row can still be intercepting input when send
         // fires, causing the text to post as plain text rather than execute as a slash command.
-        if (isAndroid()) {
-            await wait(timeouts.ONE_SEC);
-        }
+        await wait(timeouts.ONE_SEC);
         await this.sendButton.tap();
 
         // The first slash command after plugin install can race command registration. Retry only
@@ -557,9 +508,7 @@ class ChannelScreen {
 
             await this.composePostDraft(command);
             await waitForElementToBeVisible(this.sendButton, timeouts.FOUR_SEC);
-            if (isAndroid()) {
-                await wait(timeouts.ONE_SEC);
-            }
+            await wait(timeouts.ONE_SEC);
             await this.sendButton.tap();
             await waitForElementToBeVisible(InteractiveDialogScreen.interactiveDialogScreen, timeouts.HALF_MIN);
         }
@@ -581,14 +530,10 @@ class ChannelScreen {
         await this.dismissScheduledPostTooltip();
         await waitForElementToBeVisible(this.sendButton, timeouts.FOUR_SEC);
 
-        if (isAndroid()) {
-            try {
-                await this.postList.getFlatList().swipe('up', 'fast', 0.3);
-            } catch { /* ignore */ }
-            await wait(timeouts.ONE_SEC);
-        } else {
-            await this.dismissKeyboardForSchedulePicker();
-        }
+        try {
+            await this.postList.getFlatList().swipe('up', 'fast', 0.3);
+        } catch { /* ignore */ }
+        await wait(timeouts.ONE_SEC);
 
         await disableSynchronization();
         try {
@@ -604,57 +549,19 @@ class ChannelScreen {
     };
 
     dismissKeyboard = async () => {
-        if (isAndroid()) {
-            // Android (adjustResize + threshold 25%) already tapped fine before this fix;
-            // keep the original no-op-safe scroll so the passing Android path is unchanged.
-            try {
-                await this.postList.getFlatList().scroll(100, 'up', 0.5, 0.5);
-            } catch { /* list at boundary — nothing to scroll */ }
-            return;
-        }
+        // Android (adjustResize + threshold 25%) already tapped fine before this fix;
+        // keep the original no-op-safe scroll so the passing Android path is unchanged.
         try {
-            await this.introDisplayName.tap();
-        } catch {
-            try {
-                await this.postList.getFlatList().tap({x: 5, y: 5});
-            } catch { /* nothing to dismiss */ }
-        }
-        await wait(timeouts.ONE_SEC);
-    };
+            await this.postList.getFlatList().scroll(100, 'up', 0.5, 0.5);
+        } catch { /* list at boundary — nothing to scroll */ }
 
-    dismissKeyboardForSchedulePicker = async () => {
-        if (!isIos()) {
-            return;
-        }
-        try {
-            await this.postList.getFlatList().swipe('down', 'slow', 0.1);
-        } catch {
-            try {
-                await this.headerTitle.tap({x: 1, y: 1});
-            } catch { /* ignore */ }
-        }
-        await wait(timeouts.ONE_SEC);
     };
 
     tapScheduleOption = async (option: Detox.NativeElement) => {
-        await this.dismissKeyboardForSchedulePicker();
 
-        const bottomSheetMatcher = by.id(this.testID.scheduledPostOptionsBottomSheet);
         await waitForElementToExist(option, timeouts.HALF_MIN);
 
-        if (isIos()) {
-            try {
-                await waitFor(option).toBeVisible(50).whileElement(bottomSheetMatcher).scroll(100, 'down');
-            } catch {
-                try {
-                    await waitFor(option).toBeVisible(50).whileElement(bottomSheetMatcher).scroll(100, 'up');
-                } catch { /* option may already be in view */ }
-            }
-            await waitForElementToExist(option, timeouts.TEN_SEC);
-            await option.tap({x: 1, y: 1});
-        } else {
-            await option.tap();
-        }
+        await option.tap();
     };
 
     hasPostMessage = async (postId: string, postMessage: string) => {
@@ -757,13 +664,8 @@ class ChannelScreen {
     };
 
     closeScheduledMessageTooltip = async () => {
-        if (isIos()) {
-            await waitFor(this.scheduledDraftTooltipText).toBeVisible().withTimeout(timeouts.TEN_SEC);
-            await this.scheduledDraftTooltipText.tap();
-        } else {
-            await wait(timeouts.TEN_SEC);
-            await this.scheduleDraftInforMessage.tap();
-        }
+        await wait(timeouts.TEN_SEC);
+        await this.scheduleDraftInforMessage.tap();
     };
 
     assertPostMessageEdited = async (
@@ -788,7 +690,7 @@ class ChannelScreen {
         const postItemElement = `${postItemTestID}.${postId}`;
         const postItemMatcher = by.id(postItemElement);
         const escapedMessage = updatedMessage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const combinedPattern = new RegExp(`${escapedMessage}.*Edited`, isAndroid() ? 'is' : 'i');
+        const combinedPattern = new RegExp(`${escapedMessage}.*Edited`, 'is');
         const combinedMatcher = by.text(combinedPattern).withAncestor(postItemMatcher);
         await waitFor(element(combinedMatcher)).toExist().withTimeout(timeouts.HALF_MIN);
     };

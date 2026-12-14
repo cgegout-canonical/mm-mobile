@@ -78,12 +78,6 @@ appId: ${MAESTRO_APP_ID}
 # CI APK: FloatingTextInput testID may not be in the accessibility tree; label "Link" is.
 - runFlow:
     when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Link"
-- runFlow:
-    when:
       platform: Android
     commands:
       - tapOn:
@@ -107,14 +101,6 @@ appId: ${MAESTRO_APP_ID}
 - waitForAnimationToEnd:
     timeout: 2000
 
-# # Save the bookmark.
-# iOS: header NavigationButton testID tap may not fire onPress on CI builds; use label text.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Save"
 - runFlow:
     when:
       platform: Android
@@ -131,14 +117,6 @@ appId: ${MAESTRO_APP_ID}
 # * Verify the bookmark is visible in the channel info bookmark list.
 # iOS: the FlatList container exposes its testID; individual item testIDs are not in the tree.
 # Android: the FlatList container testID is not exposed; individual item testIDs are.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "channel_info.bookmarks.list"
-          timeout: 20000
 - runFlow:
     when:
       platform: Android
@@ -170,21 +148,6 @@ appId: ${MAESTRO_APP_ID}
     timeout: 3000
 - runFlow:
     when:
-      platform: iOS
-    commands:
-      # # iOS merges the bookmark's title Text into its parent Pressable, so
-      # channel_bookmark.<id>.title is absent from the tree while the Pressable's
-      # own testID is present. Match that instead of the display-name text: the
-      # 26-char suffix is the server-generated bookmark id, which is unknown at
-      # authoring time but cannot collide with channel_bookmark.options.*.
-      - longPressOn:
-          id: "channel_bookmark\\.[a-z0-9]{26}"
-      - extendedWaitUntil:
-          visible:
-            id: "channel_bookmark.options.edit"
-          timeout: 15000
-- runFlow:
-    when:
       platform: Android
     commands:
       - longPressOn:
@@ -194,14 +157,6 @@ appId: ${MAESTRO_APP_ID}
             id: "channel_bookmark.options.edit"
           timeout: 15000
 - takeScreenshot: bookmark-options-visible
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - swipe:
-          start: "50%, 60%"
-          end: "50%, 95%"
-          duration: 300
 - runFlow:
     when:
       platform: Android

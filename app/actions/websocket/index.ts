@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import RNUtils from '@mattermost/rnutils';
-
 import {markChannelAsViewed} from '@actions/local/channel';
 import {autoCacheCleanup} from '@actions/local/ephemeral_mode/cleanup';
 import {hasUnverifiedAttachmentPostsInThread} from '@actions/local/post';
@@ -70,9 +68,6 @@ async function doReconnect(serverUrl: string, groupLabel?: BaseRequestGroupLabel
     }
 
     const {database} = operator;
-
-    // Guards against RUNNINGBOARD 0xdead10cc if the app backgrounds mid-sync.
-    const activityToken = await RNUtils.beginDatabaseActivity(serverUrl, 'doReconnect');
 
     try {
         await SessionAttributesManager.refreshManifest(serverUrl);
@@ -145,9 +140,6 @@ async function doReconnect(serverUrl: string, groupLabel?: BaseRequestGroupLabel
         return undefined;
     } finally {
         setTeamLoading(serverUrl, false);
-        if (activityToken) {
-            RNUtils.endDatabaseActivity(activityToken);
-        }
     }
 }
 

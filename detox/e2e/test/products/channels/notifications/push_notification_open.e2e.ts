@@ -16,7 +16,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, isIos, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 type TapTarget = {
@@ -47,7 +47,7 @@ const buildTapPayload = ({serverUrl, channelId, teamId, postId, senderName, mess
         trigger: {type: 'push'},
         title: senderName,
         body: message,
-        payload: isIos() ? fields : {pushNotification: fields},
+        payload: {pushNotification: fields},
     };
 };
 
@@ -82,9 +82,7 @@ describe('Notifications - Open App via Push Notification', () => {
     it('MM-T3271 - should open the channel the notification came from when tapped from the background', async () => {
         // # Open a channel, then send the app to the background.
         await ChannelScreen.open(channelsCategory, testChannel.name);
-        if (isAndroid()) {
-            await device.sendToHome();
-        }
+        await device.sendToHome();
 
         // # Another user posts in the channel -- the post the notification is about
         const message = `push background ${getRandomId()}`;
@@ -92,7 +90,7 @@ describe('Notifications - Open App via Push Notification', () => {
 
         // # Tap the notification: bring the app back with it as the open reason.
         await device.launchApp({
-            newInstance: isAndroid(),
+            newInstance: true,
             userNotification: buildTapPayload({
                 serverUrl: serverOneUrl,
                 channelId: testChannel.id,

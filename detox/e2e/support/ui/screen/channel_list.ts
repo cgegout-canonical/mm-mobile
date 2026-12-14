@@ -10,8 +10,6 @@ import {
 import {dismissKnownModals} from '@support/ui/modal_dismiss';
 import {HomeScreen} from '@support/ui/screen';
 import {
-    isAndroid,
-    isIos,
     tapNativeBackButton,
     timeouts,
     wait,
@@ -67,7 +65,7 @@ class ChannelListScreen {
     channelList = element(by.id(this.testID.channelList));
 
     // On iOS the categories list grows to its full height inside this outer list, so only the outer one scrolls.
-    sidebarScroller = isIos() ? element(by.id(this.testID.sidebarScrollView)) : this.channelList;
+    sidebarScroller = this.channelList;
     serverIcon = element(by.id(this.testID.serverIcon));
     headerTeamDisplayName = element(by.id(this.testID.headerTeamDisplayName));
     headerServerDisplayName = element(by.id(this.testID.headerServerDisplayName));
@@ -193,39 +191,6 @@ class ChannelListScreen {
         const container = this.getChannelItem(category, channelName);
         const label = this.getChannelItemDisplayName(category, channelName);
 
-        if (isIos()) {
-            /* eslint-disable no-await-in-loop -- bounded visibility scan */
-            for (let attempt = 0; attempt < MAX_CHANNEL_ITEM_VISIBILITY_SCROLLS; attempt++) {
-                try {
-                    await expect(label).toBeVisible(40);
-                    break;
-                } catch {
-                    try {
-                        // Synchronized on purpose: the next loop iteration asserts visibility,
-                        // so the list has to settle first.
-                        await this.sidebarScroller.scroll(100, 'down', 0.5, 0.3);
-                    } catch {
-                        // The final assertion reports if the list edge still clips the row.
-                    }
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-            await expect(label).toBeVisible(40);
-
-            // Tap the label, mid-row: the edge tap below sits two pixels from the neighbouring
-            // row and can open the wrong channel.
-            try {
-                await label.tap();
-                return;
-            } catch {
-                // Clipped by the tab bar — fall through to the edge tap that handles that case.
-            }
-
-            // The last row can remain clipped by the tab bar, so tap its exposed top edge.
-            await container.tap({x: 20, y: 2});
-            return;
-        }
-
         /* eslint-disable no-await-in-loop -- bounded retry: scroll until the clipped row is visible */
         for (let attempt = 0; attempt < MAX_CHANNEL_ITEM_VISIBILITY_SCROLLS; attempt++) {
             try {
@@ -272,21 +237,6 @@ class ChannelListScreen {
 
     private dismissAnyOpenModals = async (): Promise<void> => {
         await dismissKnownModals(5);
-    };
-
-    private dismissPostOptionsIfOpen = async (): Promise<void> => {
-        const sheet = element(by.id('post_options.screen'));
-        try {
-            await waitForElementToExist(sheet, timeouts.ONE_SEC);
-        } catch {
-            return;
-        }
-        if (isIos()) {
-            await sheet.swipe('down');
-        } else {
-            await device.pressBack();
-        }
-        await waitForElementToNotExist(sheet, timeouts.FIVE_SEC);
     };
 
     private popBackUntilChannelList = async (): Promise<void> => {
@@ -369,9 +319,6 @@ class ChannelListScreen {
     toBeVisible = async (timeout = timeouts.HALF_MIN) => {
         const recoverAndWait = async () => {
             try {
-                if (isIos()) {
-                    await this.dismissPostOptionsIfOpen();
-                }
                 await this.dismissAnyOpenModals();
                 await this.popBackUntilChannelList();
             } catch {
@@ -396,11 +343,7 @@ class ChannelListScreen {
         };
 
         try {
-            if (isIos()) {
-                await withSynchronizationDisabled(recoverAndWait);
-            } else {
-                await recoverAndWait();
-            }
+            await recoverAndWait();
         } catch (firstError) {
             // eslint-disable-next-line no-console
             console.warn('[ChannelListScreen.toBeVisible] Channel list not found — attempting recovery relaunch');
@@ -450,19 +393,6 @@ class ChannelListScreen {
 
     open = async () => {
         // # Open channel list screen
-        if (isIos()) {
-            return withSynchronizationDisabled(async () => {
-                await this.dismissPostOptionsIfOpen();
-                try {
-                    await waitForElementToExist(HomeScreen.channelListTab, timeouts.TEN_SEC);
-                } catch {
-                    await this.popBackUntilChannelList();
-                    await waitForElementToExist(HomeScreen.channelListTab, timeouts.TEN_SEC);
-                }
-                await HomeScreen.channelListTab.tap();
-                return this.toBeVisible();
-            });
-        }
 
         try {
             await waitForElementToExist(HomeScreen.channelListTab, timeouts.TEN_SEC);
@@ -520,11 +450,7 @@ class ChannelListScreen {
         };
 
         // Depth-counted, so a caller that is already inside withSynchronizationDisabled keeps sync off too.
-        if (isAndroid()) {
-            await withSynchronizationDisabled(open);
-        } else {
-            await open();
-        }
+        await withSynchronizationDisabled(open);
     };
 
     draftsButton = {

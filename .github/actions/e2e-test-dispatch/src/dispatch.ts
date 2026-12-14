@@ -21,13 +21,7 @@ import type { Env, Io } from "./io.ts";
 import { envValue } from "./io.ts";
 
 const DEFAULT_LANES = LANES.join(",");
-const REQUIRED = [
-    "e2e-test/detox-ios",
-    "e2e-test/detox-android",
-    "e2e-test/detox-ipad",
-    "e2e-test/maestro-ios",
-    "e2e-test/maestro-android",
-] as const;
+const REQUIRED = ["e2e-test/detox-android", "e2e-test/maestro-android"] as const;
 
 /** Decides whether this ci result starts E2E Tests. A refusal of a hand run exits 1. */
 export async function decide(env: Env, gh: Gh, io: Io): Promise<void> {

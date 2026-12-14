@@ -14,7 +14,7 @@ description: >-
 
 inputs:
   key:
-    description: 'Manifest key, one per test suite (e.g. detox-ios, detox-android, detox-ipad)'
+    description: 'Manifest key, one per test suite (e.g. detox-android)'
     required: true
   bucket:
     description: 'S3 bucket name'

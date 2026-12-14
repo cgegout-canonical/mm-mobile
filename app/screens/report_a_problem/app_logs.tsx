@@ -5,16 +5,12 @@ import TurboLogger from '@mattermost/react-native-turbo-log';
 import RNUtils from '@mattermost/rnutils';
 import React, {useCallback, useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {View, Text, ActivityIndicator, Platform} from 'react-native';
-import Share from 'react-native-share';
+import {View, Text, ActivityIndicator} from 'react-native';
 
 import Button from '@components/button';
-import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
-import SecurityManager from '@managers/security_manager';
-import {deleteFile, pathWithPrefix} from '@utils/file';
+import {deleteFile} from '@utils/file';
 import {logDebug} from '@utils/log';
-import {EXCLUDE_THIS_APP_FROM_FILE_SHARE} from '@utils/share_targets';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
 import LogFileItem from './log_file_item';
@@ -35,7 +31,6 @@ const AppLogs = () => {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
     const intl = useIntl();
-    const serverUrl = useServerUrl();
 
     const [logFiles, setLogFiles] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -57,17 +52,7 @@ const AppLogs = () => {
         let zipFilePath = '';
         try {
             zipFilePath = await RNUtils.createZipFile(logFiles);
-            if (Platform.OS === 'android') {
-                await RNUtils.saveFile(zipFilePath);
-            } else {
-                await Share.open({
-                    url: pathWithPrefix('file://', zipFilePath),
-
-                    // If Allowing to save to Files app, save it there, otherwise show share dialog
-                    saveToFiles: SecurityManager.canSaveToLocation(serverUrl, 'FilesApp'),
-                    excludedActivityTypes: EXCLUDE_THIS_APP_FROM_FILE_SHARE,
-                });
-            }
+            await RNUtils.saveFile(zipFilePath);
         } catch (error) {
             logDebug('Failed to create save file', error);
         }
@@ -79,7 +64,7 @@ const AppLogs = () => {
                 logDebug('Failed to delete zip file', error);
             }
         }
-    }, [logFiles, serverUrl]);
+    }, [logFiles]);
 
     const hasLogs = logFiles.length > 0;
 

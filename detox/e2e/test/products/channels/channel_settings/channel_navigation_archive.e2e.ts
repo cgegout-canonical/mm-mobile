@@ -21,7 +21,7 @@ import {
     ServerScreen,
     HomeScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToNotExist} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToNotExist} from '@support/utils';
 import {waitFor} from 'detox';
 
 describe('Channels', () => {
@@ -85,10 +85,6 @@ describe('Channels', () => {
 
         // * Verify archived channel is not visible in the list
         const archivedChannelItem = ChannelListScreen.getChannelItemDisplayName(channelsCategory, archiveChannel.name);
-        if (isAndroid()) {
-            await waitForElementToNotExist(archivedChannelItem, timeouts.HALF_MIN);
-        } else {
-            await waitFor(archivedChannelItem).not.toBeVisible().withTimeout(timeouts.TEN_SEC);
-        }
+        await waitForElementToNotExist(archivedChannelItem, timeouts.HALF_MIN);
     });
 });

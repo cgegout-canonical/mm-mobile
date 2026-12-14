@@ -151,6 +151,14 @@ exports[`Section notice match snapshot 1`] = `
             accessible={true}
             collapsable={false}
             focusable={true}
+            nativeForegroundAndroid={
+              {
+                "borderless": false,
+                "color": 1392508927,
+                "rippleRadius": undefined,
+                "type": "RippleAndroid",
+              }
+            }
             onBlur={[Function]}
             onClick={[Function]}
             onFocus={[Function]}
@@ -274,6 +282,14 @@ exports[`Section notice match snapshot 1`] = `
             accessible={true}
             collapsable={false}
             focusable={true}
+            nativeForegroundAndroid={
+              {
+                "borderless": false,
+                "color": 1392508927,
+                "rippleRadius": undefined,
+                "type": "RippleAndroid",
+              }
+            }
             onBlur={[Function]}
             onClick={[Function]}
             onFocus={[Function]}
@@ -397,6 +413,14 @@ exports[`Section notice match snapshot 1`] = `
             accessible={true}
             collapsable={false}
             focusable={true}
+            nativeForegroundAndroid={
+              {
+                "borderless": false,
+                "color": 1392508927,
+                "rippleRadius": undefined,
+                "type": "RippleAndroid",
+              }
+            }
             onBlur={[Function]}
             onClick={[Function]}
             onFocus={[Function]}

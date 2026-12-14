@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait, waitForElementToExist, waitForElementToNotExist, withSynchronizationDisabled} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait, waitForElementToExist, waitForElementToNotExist, withSynchronizationDisabled} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class ChannelBookmarkScreen {
@@ -71,11 +71,7 @@ class ChannelBookmarkScreen {
      */
     dismissOptionsSheet = async () => {
         const sheet = this.optionsSheet;
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await sheet.swipe('down');
-        }
+        await device.pressBack();
         await waitFor(sheet).not.toExist().withTimeout(timeouts.FIVE_SEC);
     };
 
@@ -87,10 +83,6 @@ class ChannelBookmarkScreen {
     getTitleInput = () => this.titleInput;
 
     waitForTitleValue = async (value: string, timeout = timeouts.ONE_MIN) => {
-        if (device.getPlatform() === 'ios') {
-            await waitFor(this.titleInput).toHaveValue(value).withTimeout(timeout);
-            return;
-        }
 
         await waitFor(this.titleInput).toHaveText(value).withTimeout(timeout);
     };
@@ -141,17 +133,7 @@ class ChannelBookmarkScreen {
     };
 
     runUnsynchronized = async <T>(action: () => Promise<T>): Promise<T> => {
-        if (device.getPlatform() !== 'ios') {
-            return action();
-        }
-
-        await disableSynchronization();
-
-        try {
-            return await action();
-        } finally {
-            await enableSynchronization();
-        }
+        return action();
     };
 
     toBeVisible = async () => {
@@ -173,34 +155,32 @@ class ChannelBookmarkScreen {
         const searchInput = element(by.id(this.testID.emojiPickerSearchInput));
         const toolTipCloseButton = element(by.id(this.testID.emojiPickerToolTipCloseButton));
 
-        if (isAndroid()) {
-            // Only press back when the icon is not reachable — an unconditional
-            // pressBack with no keyboard up pops the edit modal instead.
-            let iconReachable = false;
-            try {
-                await waitFor(iconButton).toBeVisible().withTimeout(timeouts.ONE_SEC);
-                iconReachable = true;
-            } catch {
-                // Keyboard may be covering the icon.
-            }
-
-            if (!iconReachable) {
-                // Sync stays off only for the back press — keyboard teardown never settles the bridge.
-                await disableSynchronization();
-                try {
-                    await device.pressBack();
-                    await wait(timeouts.HALF_SEC);
-                } catch {
-                    // Keyboard may already be dismissed.
-                } finally {
-                    await enableSynchronization();
-                }
-            }
-
-            // Back may have popped the modal instead of the keyboard.
-            await waitForElementToExist(this.channelBookmarkScreen, timeouts.FIVE_SEC);
-            await waitForElementToExist(iconButton, timeouts.FIVE_SEC);
+        // Only press back when the icon is not reachable — an unconditional
+        // pressBack with no keyboard up pops the edit modal instead.
+        let iconReachable = false;
+        try {
+            await waitFor(iconButton).toBeVisible().withTimeout(timeouts.ONE_SEC);
+            iconReachable = true;
+        } catch {
+            // Keyboard may be covering the icon.
         }
+
+        if (!iconReachable) {
+            // Sync stays off only for the back press — keyboard teardown never settles the bridge.
+            await disableSynchronization();
+            try {
+                await device.pressBack();
+                await wait(timeouts.HALF_SEC);
+            } catch {
+                // Keyboard may already be dismissed.
+            } finally {
+                await enableSynchronization();
+            }
+        }
+
+        // Back may have popped the modal instead of the keyboard.
+        await waitForElementToExist(this.channelBookmarkScreen, timeouts.FIVE_SEC);
+        await waitForElementToExist(iconButton, timeouts.FIVE_SEC);
 
         const pickerAlreadyOpen = async () => {
             try {
@@ -260,11 +240,7 @@ class ChannelBookmarkScreen {
             await this.closeButton.tap();
         } catch {
             // device.pressBack() is Android-only; iOS falls back to retrying the tap.
-            if (isAndroid()) {
-                await device.pressBack();
-            } else {
-                await this.closeButton.tap();
-            }
+            await device.pressBack();
         }
         await waitForElementToNotExist(this.channelBookmarkScreen, timeouts.TWENTY_SEC);
     };

@@ -20,8 +20,8 @@ import {
     ChannelInfoScreen,
     ChannelSettingsScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
-import {expect, waitFor} from 'detox';
+import {getRandomId, timeouts, wait} from '@support/utils';
+import {waitFor} from 'detox';
 
 describe('Channels - Unarchive Channel', () => {
     const serverOneDisplayName = 'Server 1';
@@ -63,11 +63,7 @@ describe('Channels - Unarchive Channel', () => {
         await ChannelSettingsScreen.archivePrivateChannel({confirm: true});
 
         await ChannelInfoScreen.close();
-        if (isAndroid()) {
-            await waitFor(ChannelScreen.postDraftArchived).toExist().withTimeout(timeouts.TEN_SEC);
-        } else {
-            await waitForElementToBeVisible(ChannelScreen.postDraftArchived, timeouts.TEN_SEC);
-        }
+        await waitFor(ChannelScreen.postDraftArchived).toExist().withTimeout(timeouts.TEN_SEC);
 
         await ChannelInfoScreen.open();
         await ChannelInfoScreen.openChannelSettings();
@@ -77,12 +73,7 @@ describe('Channels - Unarchive Channel', () => {
         await waitFor(ChannelScreen.channelScreen).toExist().withTimeout(timeouts.TEN_SEC);
         await wait(timeouts.FOUR_SEC);
 
-        if (isAndroid()) {
-            await waitFor(ChannelScreen.postDraft).toExist().withTimeout(timeouts.TWENTY_SEC);
-        } else {
-            await ChannelScreen.toBeVisible();
-            await expect(ChannelScreen.postDraft).toBeVisible();
-        }
+        await waitFor(ChannelScreen.postDraft).toExist().withTimeout(timeouts.TWENTY_SEC);
         await ChannelScreen.back();
     });
 });

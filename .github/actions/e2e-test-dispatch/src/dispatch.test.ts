@@ -62,7 +62,7 @@ const hand = (over: Env = {}): Env => ({
     DISPATCH_REF: "main",
     INPUT_SHA: SHA,
     INPUT_PR: "",
-    INPUT_LANES: "detox-ios",
+    INPUT_LANES: "detox-android",
     INPUT_ACCOUNT: "prod",
     INPUT_CHANNEL: "v1",
     INPUT_SERVER: "master",
@@ -112,8 +112,8 @@ test("a fork pull request dispatches only the Detox lanes and skips the path fil
     assert.equal(out.outputs.decision, "dispatch");
     assert.equal(out.outputs.pr, "9");
     assert.equal(out.outputs.start, "true");
-    assert.equal(out.outputs.lanes, "detox-ios,detox-android");
-    assert.equal(out.outputs["unrun-lanes"], "detox-ipad,maestro-ios,maestro-android");
+    assert.equal(out.outputs.lanes, "detox-android");
+    assert.equal(out.outputs["unrun-lanes"], "maestro-android");
     assert.equal(out.outputs.fork, "true");
     assert.equal(out.outputs.account, "prod");
     assert.equal(out.outputs.channel, "v1");
@@ -136,7 +136,7 @@ test("a ci run calls prod on the v1 channel unless the account and channel input
     assert.equal(unset.outputs.decision, "dispatch");
     assert.equal(unset.outputs.account, "prod");
     assert.equal(unset.outputs.channel, "v1");
-    assert.equal(unset.outputs.lanes, "detox-ios,detox-ipad,detox-android,maestro-ios,maestro-android");
+    assert.equal(unset.outputs.lanes, "detox-android,maestro-android");
     assert.equal(unset.outputs["unrun-lanes"], "");
 
     const dev = io();
@@ -163,12 +163,7 @@ test("a hand run of only Maestro lanes for a fork pull request is refused", asyn
         base: { ref: "main" },
     };
     await assert.rejects(
-        () =>
-            decide(
-                hand({ INPUT_PR: "9", INPUT_LANES: "maestro-ios,maestro-android" }),
-                client({ json: () => pull }),
-                out,
-            ),
+        () => decide(hand({ INPUT_PR: "9", INPUT_LANES: "maestro-android" }), client({ json: () => pull }), out),
         (e: unknown) => e instanceof Halt && e.code === 1,
     );
     assert.equal(out.outputs.decision, "refuse");
@@ -208,7 +203,7 @@ test("E2E/Override skips and asks for the required statuses only when the variab
     assert.equal(skipped.outputs.start, "false");
 });
 
-test("a same-repo pull request runs only the iOS and Android Detox lanes and settles the others", async () => {
+test("a same-repo pull request runs only the Android Detox lane and settles the others", async () => {
     const pull = {
         state: "open",
         changed_files: 1,
@@ -236,8 +231,8 @@ test("a same-repo pull request runs only the iOS and Android Detox lanes and set
         out,
     );
     assert.equal(out.outputs.decision, "dispatch");
-    assert.equal(out.outputs.lanes, "detox-ios,detox-android");
-    assert.equal(out.outputs["unrun-lanes"], "detox-ipad,maestro-ios,maestro-android");
+    assert.equal(out.outputs.lanes, "detox-android");
+    assert.equal(out.outputs["unrun-lanes"], "maestro-android");
 });
 
 test("a hand run for a pull request keeps the lanes it names", async () => {
@@ -249,7 +244,7 @@ test("a hand run for a pull request keeps the lanes it names", async () => {
     };
     const out = io();
     await decide(
-        hand({ INPUT_PR: "4", INPUT_LANES: "maestro-ios,detox-ipad", PATHS: paths }),
+        hand({ INPUT_PR: "4", INPUT_LANES: "maestro-android", PATHS: paths }),
         client({
             json: (path) =>
                 path.includes("/workflows/ci.yml/runs")
@@ -259,7 +254,7 @@ test("a hand run for a pull request keeps the lanes it names", async () => {
         }),
         out,
     );
-    assert.equal(out.outputs.lanes, "maestro-ios,detox-ipad");
+    assert.equal(out.outputs.lanes, "maestro-android");
     assert.equal(out.outputs["unrun-lanes"], "");
 });
 
@@ -349,7 +344,7 @@ test("a documentation-only pull request skips, and a short file list does not", 
     assert.match(short.outputs.reason, /lists 1 of 2/);
 });
 
-test("start posts the workflow dispatch and statuses posts the five required contexts", async () => {
+test("start posts the workflow dispatch and statuses posts the two required contexts", async () => {
     const gh = client({});
     const out = io();
     await start(
@@ -357,7 +352,7 @@ test("start posts the workflow dispatch and statuses posts the five required con
             REF: "main",
             SHA,
             PR: "4",
-            LANES: "detox-ios,detox-android",
+            LANES: "detox-android",
             ACCOUNT: "prod",
             CHANNEL: "v1",
             SERVER: "master",
@@ -387,17 +382,11 @@ test("start posts the workflow dispatch and statuses posts the five required con
         gh,
         out,
     );
-    assert.equal(gh.posts.length, 5);
+    assert.equal(gh.posts.length, 2);
     assert.equal((gh.posts[0].body as { description: string }).description, "E2E tests skipped — E2E/Override");
     assert.deepEqual(
         gh.posts.map((post) => (post.body as { context: string }).context),
-        [
-            "e2e-test/detox-ios",
-            "e2e-test/detox-android",
-            "e2e-test/detox-ipad",
-            "e2e-test/maestro-ios",
-            "e2e-test/maestro-android",
-        ],
+        ["e2e-test/detox-android", "e2e-test/maestro-android"],
     );
 });
 
@@ -407,7 +396,7 @@ test("statuses settles only the lanes it is given as not run on pull requests", 
         {
             PR: "4",
             SHA,
-            ONLY_LANES: "detox-ipad,maestro-ios,maestro-android",
+            ONLY_LANES: "maestro-android",
             REPO: "mattermost/mattermost-mobile",
             URL: "https://example.test/run",
         },
@@ -416,7 +405,7 @@ test("statuses settles only the lanes it is given as not run on pull requests", 
     );
     assert.deepEqual(
         gh.posts.map((post) => (post.body as { context: string }).context),
-        ["e2e-test/detox-ipad", "e2e-test/maestro-ios", "e2e-test/maestro-android"],
+        ["e2e-test/maestro-android"],
     );
     assert.ok(gh.posts.every((post) => (post.body as { state: string }).state === "success"));
     assert.match((gh.posts[0].body as { description: string }).description, /not run on pull requests/);

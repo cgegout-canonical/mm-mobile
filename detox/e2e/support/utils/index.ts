@@ -13,22 +13,9 @@ import {createSynchronization} from './synchronization';
 export * from './email';
 export * from './detoxhelpers';
 export * from './offline_simulation';
-export * from './managed_config';
 
 export const wait = async (ms: number): Promise<any> => {
     return new Promise((resolve) => setTimeout(resolve, ms));
-};
-
-export const isAndroid = (): boolean => {
-    return device.getPlatform() === 'android';
-};
-
-export const isIos = (): boolean => {
-    return device.getPlatform() === 'ios';
-};
-
-export const isIpad = (): boolean => {
-    return isIos() && device.name.toLowerCase().includes('ipad');
 };
 
 export const getRandomId = (length = 6): string => {
@@ -134,24 +121,10 @@ export const {
     enable: enableDeviceSynchronization,
     reload: () => device.reloadReactNative(),
 
-    // The unset looper idling resource is Espresso's (Android); iOS synchronization has no such window.
     settle: async () => {
-        if (isAndroid()) {
-            await expect(element(by.id(SETTLE_PROBE_ID))).not.toExist();
-        }
+        await expect(element(by.id(SETTLE_PROBE_ID))).not.toExist();
     },
 });
-
-/**
- * Runs a whole action with synchronization off on Android and synchronized on iOS. Use it for every step of the
- * action at once, not around each tap: turning sync back on between two steps and off again is the race the
- * synchronization owner exists to avoid.
- * @param fn - the action
- * @returns what fn returns
- */
-export function withSynchronizationDisabledOnAndroid<T>(fn: () => Promise<T>): Promise<T> {
-    return isAndroid() ? withSynchronizationDisabled(fn) : fn();
-}
 
 async function screenExists(detoxElement: Detox.NativeElement, timeout: number = timeouts.THREE_SEC): Promise<boolean> {
     try {
@@ -189,11 +162,7 @@ export async function retryWithReload(
 
                     if (await screenExists(ChannelScreen.channelScreen)) {
                         logDebug('retryWithReload: channel visible after reload, popping to list');
-                        if (isAndroid()) {
-                            await device.pressBack();
-                        } else {
-                            await ChannelScreen.back();
-                        }
+                        await device.pressBack();
                         await wait(timeouts.TWO_SEC);
                     }
 
@@ -225,40 +194,13 @@ export async function retryWithReload(
     }
 }
 
-// Scroll a post row into the visible viewport before long-press (iOS header/draft clip).
+// Scroll a post row into the visible viewport before long-press.
 export async function scrollElementIntoView(
     target: Detox.NativeElement,
     scrollContainer: Detox.NativeMatcher,
     maxScrolls = 15,
 ): Promise<void> {
-    const visibilityThreshold = isIos() ? 40 : 25;
-    const {expect: detoxExpect} = require('detox');
-
-    if (isIos()) {
-        await withSynchronizationDisabled(async () => {
-            /* eslint-disable no-await-in-loop -- bounded scroll; waitFor(whileElement) can ignore withTimeout */
-            // Inverted channel list: down travels toward older posts/intro, up toward newest.
-            // Alternating directions nets ~0 movement and never reveals an off-screen row.
-            const downCount = Math.ceil(maxScrolls / 2);
-            for (let i = 0; i < maxScrolls; i++) {
-                try {
-                    await detoxExpect(target).toBeVisible(visibilityThreshold);
-                    return;
-                } catch {
-                    const direction = i < downCount ? 'down' : 'up';
-                    try {
-                        await element(scrollContainer).scroll(200, direction, 0.5, 0.5);
-                    } catch {
-                        // List edge.
-                    }
-                    await wait(timeouts.HALF_SEC);
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-        });
-        await waitForElementToBeVisible(target, timeouts.FIVE_SEC, timeouts.HALF_SEC, visibilityThreshold);
-        return;
-    }
+    const visibilityThreshold = 25;
 
     /* eslint-disable no-await-in-loop */
     for (let i = 0; i < maxScrolls; i++) {
@@ -281,11 +223,6 @@ export async function scrollElementIntoView(
     await waitForElementToBeVisible(target, timeouts.FIVE_SEC, timeouts.HALF_SEC, visibilityThreshold);
 }
 
-const isIosHittableError = (error: unknown) => {
-    const msg = String(error);
-    return msg.includes('hittable') || msg.includes('visibility percent');
-};
-
 // Long-press with scroll/swipe retry for flaky post-option gestures after keyboard dismiss.
 export async function longPressWithScrollRetry(
     target: Detox.NativeElement,
@@ -299,37 +236,21 @@ export async function longPressWithScrollRetry(
         if (deadlineMs !== undefined && Date.now() > deadlineMs) {
             throw new Error(`longPressWithScrollRetry exceeded deadline after ${attempt - 1} attempts`);
         }
+        await scrollElementIntoView(target, scrollContainer);
+
         try {
-            await scrollElementIntoView(target, scrollContainer);
-        } catch (scrollError) {
-            if (!isIos() || attempt === maxAttempts) {
-                throw scrollError;
-            }
-            continue;
-        }
+            await element(scrollContainer).swipe('down', 'slow', 0.2);
+        } catch { /* ignore */ }
+        try {
+            await element(scrollContainer).scroll(100, 'down', 0.5, 0.5);
+        } catch { /* ignore */ }
 
-        if (isAndroid()) {
-            try {
-                await element(scrollContainer).swipe('down', 'slow', 0.2);
-            } catch { /* ignore */ }
-            try {
-                await element(scrollContainer).scroll(100, 'down', 0.5, 0.5);
-            } catch { /* ignore */ }
-        }
-
-        const waitDuration = isAndroid() ? timeouts.TWO_SEC : timeouts.THREE_SEC;
-        const pressDuration = isAndroid() ? timeouts.FOUR_SEC : timeouts.FIVE_SEC;
+        const waitDuration = timeouts.TWO_SEC;
+        const pressDuration = timeouts.FOUR_SEC;
         await wait(waitDuration);
 
         const pressAndAwaitSheet = async (): Promise<boolean> => {
-            try {
-                await target.longPress(pressDuration);
-            } catch (pressError) {
-                if (isIos() && attempt < maxAttempts && isIosHittableError(pressError)) {
-                    return false;
-                }
-                throw pressError;
-            }
+            await target.longPress(pressDuration);
             try {
                 await waitForElementToExist(checkElement, timeouts.TEN_SEC);
                 return true;
@@ -341,9 +262,7 @@ export async function longPressWithScrollRetry(
             }
         };
 
-        // Keep sync off through the sheet wait. Re-enabling after the press lets
-        // the next expect()/disableSynchronization() sit on a wedged idle timer.
-        const opened = isIos() ? await withSynchronizationDisabled(pressAndAwaitSheet) : await pressAndAwaitSheet();
+        const opened = await pressAndAwaitSheet();
         if (opened) {
             return;
         }
@@ -362,45 +281,13 @@ export async function longPressWithRetry(
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         if (scrollContainer) {
             await scrollElementIntoView(target, scrollContainer);
-            if (isAndroid()) {
-                try {
-                    await element(scrollContainer).swipe('down', 'slow', 0.2);
-                } catch { /* ignore */ }
-            }
-            await wait(isAndroid() ? timeouts.TWO_SEC : timeouts.ONE_SEC);
+            try {
+                await element(scrollContainer).swipe('down', 'slow', 0.2);
+            } catch { /* ignore */ }
+            await wait(timeouts.TWO_SEC);
         }
 
-        const pressDuration = isAndroid() ? timeouts.FOUR_SEC : timeouts.TWO_SEC;
-
-        const pressAndAwaitSheet = async (): Promise<boolean> => {
-            try {
-                await target.longPress(pressDuration);
-            } catch (error) {
-                if (attempt === maxAttempts) {
-                    throw error;
-                }
-                await wait(timeouts.THREE_SEC);
-                return false;
-            }
-            try {
-                await waitForElementToExist(checkElement, timeouts.TEN_SEC);
-                return true;
-            } catch {
-                if (attempt === maxAttempts) {
-                    throw new Error(`Element did not appear after ${maxAttempts} longPress attempts`);
-                }
-                await wait(timeouts.THREE_SEC);
-                return false;
-            }
-        };
-
-        if (isIos()) {
-            const opened = await withSynchronizationDisabled(pressAndAwaitSheet);
-            if (opened) {
-                return;
-            }
-            continue;
-        }
+        const pressDuration = timeouts.FOUR_SEC;
 
         await disableSynchronization();
         try {
@@ -433,9 +320,9 @@ export async function longPressWithRetry(
 // Poll for visibility without waiting for the RN bridge to idle.
 export async function waitForElementToBeVisible(
     detoxElement: Detox.NativeElement,
-    timeout: number = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC,
+    timeout: number = timeouts.TWENTY_SEC,
     pollInterval: number = timeouts.HALF_SEC,
-    visibilityThreshold = isAndroid() ? 15 : 75,
+    visibilityThreshold = 15,
 ): Promise<void> {
     const {expect: detoxExpect} = require('detox');
     const startTime = Date.now();
@@ -569,9 +456,8 @@ async function isElementPresentNow(detoxElement: Detox.NativeElement): Promise<b
 }
 
 /**
- * Waits up to timeoutMs for whichever candidate appears first; one check each when timeoutMs is 0. On iOS the
- * polling runs with synchronization off, so a busy app cannot stretch a short probe. Android keeps it on: there
- * a disable right after a reload or enable is the looper race synchronization.ts describes.
+ * Waits up to timeoutMs for whichever candidate appears first; one check each when timeoutMs is 0.
+ * Poll with synchronization enabled to avoid racing Espresso after a reload.
  * @param candidates - keyed elements, earlier ones win when several exist
  * @param timeoutMs - how long to wait for one of them
  * @returns the key of the element found, or undefined
@@ -581,8 +467,7 @@ export async function waitForFirstPresent<K extends string>(
     timeoutMs = 0,
 ): Promise<K | undefined> {
     const probes = candidates.map(([key, detoxElement]) => [key, () => isElementPresentNow(detoxElement)] as const);
-    const probe = () => findFirst(probes, {timeoutMs, pollIntervalMs: timeouts.HALF_SEC});
-    return isIos() ? withSynchronizationDisabled(probe) : probe();
+    return findFirst(probes, {timeoutMs, pollIntervalMs: timeouts.HALF_SEC});
 }
 
 /**
@@ -620,22 +505,16 @@ export async function waitForElementToHaveText(
     await detoxExpect(detoxElement).toHaveText(text);
 }
 
-// Platform back: Android uses hardware back; iOS taps the native-stack chevron.
 export async function pressBack(): Promise<void> {
-    if (isAndroid()) {
-        await device.pressBack();
-    } else {
-        await wait(timeouts.TWO_SEC);
-        await element(by.id('navigation.header.back')).tap();
-    }
+    await device.pressBack();
 }
 
 // Poll visibility then assert with the same platform threshold as waitForElementToBeVisible;
 // Detox's default 75% flakes on Android edge-to-edge even after a successful poll.
 export async function expectVisible(
     detoxElement: Detox.NativeElement,
-    timeout: number = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC,
-    visibilityThreshold = isAndroid() ? 15 : 75,
+    timeout: number = timeouts.TWENTY_SEC,
+    visibilityThreshold = 15,
 ): Promise<void> {
     await waitForElementToBeVisible(detoxElement, timeout, timeouts.HALF_SEC, visibilityThreshold);
     const {expect: detoxExpect} = require('detox');

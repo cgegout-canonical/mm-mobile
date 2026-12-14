@@ -22,7 +22,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {device, expect, waitFor} from 'detox';
 
 import {logDebug} from '../../../../provision/log';
@@ -139,11 +139,7 @@ describe('Agents - Channel Summary', () => {
 
         // # Close the summary sheet, then the channel
         await wait(timeouts.ONE_SEC);
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await element(by.id('agents.channel_summary.option.unreads')).swipe('down', 'fast');
-        }
+        await device.pressBack();
 
         // # Navigate back to channel list
         await ChannelScreen.back();

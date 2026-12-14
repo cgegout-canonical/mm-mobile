@@ -72,25 +72,9 @@ appId: ${MAESTRO_APP_ID}
 # Android: Recent -> search by name -> file (via android_picker sub-flow)
 - runFlow:
     when:
-      platform: iOS
-    file: channel_bookmark_file_ios_picker.yml
-- runFlow:
-    when:
       platform: Android
     file: channel_bookmark_file_android_picker.yml
 
-# # Wait for the picker to close and the bookmark screen to return.
-# The app uploads the file — wait for the upload to finish (save button appears
-# enabled with "Save" text — the button is disabled/loading during upload).
-# iOS new-architecture can take 30-60s to navigate back from the document picker.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "channel_bookmark.screen"
-          timeout: 60000
 - runFlow:
     when:
       platform: Android
@@ -124,14 +108,6 @@ appId: ${MAESTRO_APP_ID}
       id: "channel_bookmark.file.upload_complete"
     timeout: 195000
 
-# # Tap Save to create the bookmark.
-# iOS: header NavigationButton testID tap may not fire onPress on CI builds; use label text.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Save"
 - runFlow:
     when:
       platform: Android
@@ -150,14 +126,6 @@ appId: ${MAESTRO_APP_ID}
 # * Verify the bookmark is visible in the channel info bookmarks list.
 # iOS: FlatList container exposes its testID; individual item testIDs are not in the tree.
 # Android: FlatList container testID is not exposed; individual item testIDs are.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "channel_info.bookmarks.list"
-          timeout: 20000
 - runFlow:
     when:
       platform: Android

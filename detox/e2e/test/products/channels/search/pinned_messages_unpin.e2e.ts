@@ -24,7 +24,7 @@ import {
     ServerScreen,
     ChannelInfoScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Search - Pinned Messages', () => {
@@ -44,20 +44,18 @@ describe('Search - Pinned Messages', () => {
     beforeEach(async () => {
         // Recover from a prior test leaving Thread or Channel stacked above the list — Android
         // channel_list.screen can still exist behind channel.screen.
-        if (isAndroid()) {
-            for (let i = 0; i < 4; i++) {
-                try {
-                    // eslint-disable-next-line no-await-in-loop
-                    await waitFor(ChannelListScreen.channelListScreen).
-                        toBeVisible().
-                        withTimeout(timeouts.TWO_SEC);
-                    break;
-                } catch {
-                    // eslint-disable-next-line no-await-in-loop
-                    await device.pressBack();
-                    // eslint-disable-next-line no-await-in-loop
-                    await wait(timeouts.ONE_SEC);
-                }
+        for (let i = 0; i < 4; i++) {
+            try {
+                // eslint-disable-next-line no-await-in-loop
+                await waitFor(ChannelListScreen.channelListScreen).
+                    toBeVisible().
+                    withTimeout(timeouts.TWO_SEC);
+                break;
+            } catch {
+                // eslint-disable-next-line no-await-in-loop
+                await device.pressBack();
+                // eslint-disable-next-line no-await-in-loop
+                await wait(timeouts.ONE_SEC);
             }
         }
 

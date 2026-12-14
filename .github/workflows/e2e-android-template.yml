@@ -66,11 +66,6 @@ on:
         description: "The third test server URL (SITE_3); optional, no automatic fallback"
         required: false
         type: string
-      MM_OTHER_PLATFORM_POOL_URL:
-        description: "The other platform's SITE_1 server, used as this platform's pool SITE_2; empty falls back to SITE_1"
-        required: false
-        type: string
-        default: ""
       MM_TEST_USER_NAME:
         description: "The admin username of the test instance"
         required: false
@@ -198,7 +193,7 @@ env:
   ADMIN_PASSWORD: ${{ inputs.MM_TEST_PASSWORD || secrets.MM_MOBILE_E2E_ADMIN_PASSWORD }}
   BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
   COMMIT_HASH: ${{ github.sha }}
-  DEVICE_NAME: ${{ inputs.android_avd_name }} # This is needed to split tests as same code is used in iOS job
+  DEVICE_NAME: ${{ inputs.android_avd_name }}
   DEVICE_OS_VERSION: ${{ inputs.android_api_level }}
   DETOX_AWS_S3_BUCKET: "mattermost-detox-report"
   HEADLESS: "true"
@@ -216,7 +211,6 @@ env:
   # whole run, by the tsio-channel-notify rollup.
   WEBHOOK_URL: ${{ (inputs.tsio-config == '' || vars.TSIO_UPLOAD_ENABLED == 'false') && secrets.MM_MOBILE_E2E_WEBHOOK_URL || '' }}
   FAILURE_MESSAGE: "Something has failed"
-  IOS: "false"
   RUNNING_E2E: "true"
   AVD_NAME: ${{ inputs.android_avd_name }}
   SDK_VERSION: ${{ inputs.android_api_level }}
@@ -269,8 +263,7 @@ jobs:
           bucket: ${{ env.DETOX_AWS_S3_BUCKET }}
           mode: restore
 
-      # Server B gets a mutation shard when it is distinct from A. Android has no
-      # site3 mutation target; its specs whose iosTarget is site3 run on B.
+      # Server B gets a mutation shard when it is distinct from A.
       - name: Resolve mutation server targets
         id: mutation-targets
         env:
@@ -302,7 +295,6 @@ jobs:
           device_name: ${{ env.AVD_NAME }}
           device_os_version: ${{ env.SDK_VERSION }}
           durations_file: ${{ inputs.durations_key != '' && 'detox/artifacts/spec-durations.json' || '' }}
-          platform: android
           mutation_targets: ${{ steps.mutation-targets.outputs.targets }}
 
       # e2e-test-stack only, before any server is created: code under test from before e2e-test-stack provisioning
@@ -415,18 +407,11 @@ jobs:
           SERVER_A: ${{ inputs.MM_TEST_SERVER_URL }}
           SERVER_B: ${{ inputs.MM_TEST_SERVER_URL_2 }}
           SERVER_SHARED: ${{ inputs.MM_TEST_SERVER_URL_3 }}
-          OTHER_PLATFORM_POOL: ${{ inputs.MM_OTHER_PLATFORM_POOL_URL }}
         run: |
           case "$ROLE" in
             pool)
               SITE_1_URL="$SERVER_A"; SITE_1_LABEL="server-a"
-              if [ -n "$OTHER_PLATFORM_POOL" ]; then
-                SITE_2_URL="$OTHER_PLATFORM_POOL"; SITE_2_LABEL="other-platform-a"
-              else
-                # Never SITE_3: on iOS it is also a mutation target.
-                echo "::warning::MM_OTHER_PLATFORM_POOL_URL is empty; pool SITE_2 falls back to this shard's own server A"
-                SITE_2_URL="$SERVER_A"; SITE_2_LABEL="server-a"
-              fi
+              SITE_2_URL="$SERVER_A"; SITE_2_LABEL="server-a"
               SITE_3_URL="$SERVER_SHARED"; SITE_3_LABEL="site3"
               GUARD="enforce"
               ;;
@@ -686,10 +671,6 @@ jobs:
         # Attempt 2 retries failed/unrun files only. Cold-boots only if the emulator is dead.
         run: |
           chmod +x detox/scripts/run_android_ci_shard.sh detox/create_android_emulator.sh
-          # Split on whitespace into an array, then expand quoted: an unquoted
-          # $MATRIX_SPECS is also subject to pathname expansion, so a spec path
-          # containing a glob character would silently become a different argument
-          # list (or vanish). Matches the iOS template's read -ra handling.
           read -ra specs <<< "$MATRIX_SPECS"
           # The output is also kept for the triage evidence step below. Not a pipe
           # into tee: the shard script leaves the emulator, adb and Metro running,
@@ -720,8 +701,6 @@ jobs:
           name: triage-evidence-${{ inputs.tsio-shard-name }}-${{ needs.generate-specs.outputs.workflow_hash }}-${{ matrix.runId }}
           path: detox/artifacts/triage-evidence/
 
-      # Second attempt for the same reason as the iOS template: losing this upload to a
-      # transient ETIMEDOUT reports the shard as having produced no results at all.
       - name: Upload Android Test Report
         id: upload-android-report
         if: always() && hashFiles('detox/artifacts/**') != ''
@@ -731,7 +710,6 @@ jobs:
           name: android-results-${{ needs.generate-specs.outputs.workflow_hash }}-${{ matrix.runId }}
           path: detox/artifacts/
 
-      # Same two-retry sequence as the iOS template (see there).
       - name: Await results service
         if: |
           !cancelled() &&

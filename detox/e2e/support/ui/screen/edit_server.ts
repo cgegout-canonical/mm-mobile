@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {isAndroid, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 class EditServerScreen {
@@ -50,7 +50,7 @@ class EditServerScreen {
     // .atIndex(0) because on Android secureTextEntry matches two native views under one testID
     // (the ReactEditText wrapper plus the inner EditText), which otherwise fails as ambiguous.
     getPreauthSecretInputElement = () => (
-        isAndroid() ? element(by.id(this.testID.preauthSecretInput)).atIndex(0) : this.preauthSecretInput
+        element(by.id(this.testID.preauthSecretInput)).atIndex(0)
     );
 
     toggleAdvancedOptions = async () => {

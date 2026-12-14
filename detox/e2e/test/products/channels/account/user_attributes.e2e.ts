@@ -27,7 +27,6 @@ import {
     waitForEditProfileCustomAttributes,
     type UserAttributesFieldIds,
 } from '@support/user_attributes_test_helper';
-import {isAndroid} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Account - User Attributes', () => {
@@ -82,7 +81,6 @@ describe('Account - User Attributes', () => {
         // FeatureFlagCustomProfileAttributes — relaunch so login picks up the flag.
         await device.launchApp({
             newInstance: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
         await ServerScreen.connectToServer(serverOneUrl, serverOneDisplayName);
         await LoginScreen.login(testUser);
@@ -94,7 +92,6 @@ describe('Account - User Attributes', () => {
         // to force full re-init which re-reads stored config.
         await device.launchApp({
             newInstance: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
         await ChannelListScreen.toBeVisible();
 
@@ -124,45 +121,20 @@ describe('Account - User Attributes', () => {
         const [bioFieldId, deptFieldId, teamFieldId] = fieldIds!;
         await waitForEditProfileCustomAttributes(bioFieldId);
 
-        if (isAndroid()) {
-            const fillField = async (fieldId: string, value: string, scrollAmount: number) => {
-                const input = getCustomAttributeInput(fieldId);
-                await waitFor(input).
-                    toBeVisible().
-                    whileElement(by.id(EditProfileScreen.testID.scrollView)).
-                    scroll(scrollAmount, 'down');
-                await input.tap();
-                await input.clearText();
-                await input.replaceText(value);
-                await expect(input).toHaveText(value);
-            };
-            await fillField(bioFieldId, attrValue1, 300);
-            await fillField(deptFieldId, attrValue2, 200);
-            await fillField(teamFieldId, attrValue3, 200);
-        } else {
-            const bioInput = getCustomAttributeInput(bioFieldId);
-            const deptInput = getCustomAttributeInput(deptFieldId);
-            const teamInput = getCustomAttributeInput(teamFieldId);
-
-            await waitFor(bioInput).
+        const fillField = async (fieldId: string, value: string, scrollAmount: number) => {
+            const input = getCustomAttributeInput(fieldId);
+            await waitFor(input).
                 toBeVisible().
                 whileElement(by.id(EditProfileScreen.testID.scrollView)).
-                scroll(300, 'down');
-
-            // clearText before every typeText: these fields arrive pre-filled with the
-            // API-seeded values, and typeText appends. Without this the saved attribute
-            // became "Mobile engineerMobile engineer" and MM-T5781_2 then failed reading it
-            // back. The Android branch above already clears for the same reason.
-            await bioInput.tap();
-            await bioInput.clearText();
-            await bioInput.typeText(`${attrValue1}\n`);
-            await deptInput.tap();
-            await deptInput.clearText();
-            await deptInput.typeText(`${attrValue2}\n`);
-            await teamInput.tap();
-            await teamInput.clearText();
-            await teamInput.typeText(attrValue3);
-        }
+                scroll(scrollAmount, 'down');
+            await input.tap();
+            await input.clearText();
+            await input.replaceText(value);
+            await expect(input).toHaveText(value);
+        };
+        await fillField(bioFieldId, attrValue1, 300);
+        await fillField(deptFieldId, attrValue2, 200);
+        await fillField(teamFieldId, attrValue3, 200);
 
         await EditProfileScreen.saveButton.tap();
         await AccountScreen.toBeVisible();

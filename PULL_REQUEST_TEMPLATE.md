@@ -32,5 +32,5 @@ This PR was tested on: <!-- Device name(s), OS version(s) -->
 
 #### Screenshots
 <!--
-If the PR includes UI changes, include screenshots/GIFs (for both iOS and Android if possible).
+If the PR includes UI changes, include screenshots/GIFs from Android.
 -->

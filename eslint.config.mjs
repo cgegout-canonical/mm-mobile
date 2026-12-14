@@ -33,7 +33,6 @@ export default defineConfig([
     "build/",
     "coverage/",
     "android/",
-    "ios/",
     ".github/",
     "detox/artifacts/",
   ]),

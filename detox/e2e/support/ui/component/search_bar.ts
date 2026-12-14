@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {isAndroid} from '@support/utils';
-
 class SearchBar {
     testID = {
         searchBarSuffix: 'search_bar',
@@ -20,10 +18,7 @@ class SearchBar {
     };
 
     getCancelButton = (screenPrefix: string) => {
-        if (isAndroid()) {
-            return element(by.id(`${screenPrefix}${this.testID.cancelButtonSuffix}`)).atIndex(0);
-        }
-        return element(by.text('Cancel').withAncestor(by.id(`${screenPrefix}${this.testID.searchBarSuffix}`))).atIndex(0);
+        return element(by.id(`${screenPrefix}${this.testID.cancelButtonSuffix}`)).atIndex(0);
     };
 
     getClearButton = (screenPrefix: string) => {

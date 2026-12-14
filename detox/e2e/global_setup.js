@@ -1,96 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// Wraps Detox globalSetup: shuts down zombie iOS simulator clones from aborted runs.
-
-const {execFileSync, execSync} = require('child_process');
-const fs = require('fs');
 const http = require('http');
 const https = require('https');
-const os = require('os');
-const path = require('path');
 
 const axios = require('axios');
 
 const {isRetriableCloudWarmupError} = require('../utils/retriable_cloud_error');
 
-const DEVICE_REGISTRY_PATH = path.join(
-    os.homedir(),
-    'Library', 'Detox', 'device.registry.json',
-);
-
-function isPidAlive(pid) {
-    try {
-        process.kill(pid, 0);
-        return true;
-    } catch {
-        return false; // ESRCH = no such process
-    }
-}
-
-function getZombieDeviceUdids() {
-    try {
-        const raw = fs.readFileSync(DEVICE_REGISTRY_PATH, 'utf8');
-        const entries = JSON.parse(raw);
-        return entries.
-            filter((entry) => entry.pid && !isPidAlive(entry.pid)).
-            map((entry) => entry.id);
-    } catch {
-        return []; // registry missing or malformed — nothing to clean
-    }
-}
-
-function shutdownZombieSimulators() {
-    if (process.platform !== 'darwin') {
-        return;
-    }
-
-    const zombieIds = getZombieDeviceUdids();
-    if (zombieIds.length === 0) {
-        return;
-    }
-
-    // Parse simulator list once.
-    let simsByUdid;
-    try {
-        const json = execSync('xcrun simctl list devices -j', {stdio: 'pipe'}).toString();
-        const {devices} = JSON.parse(json);
-        simsByUdid = {};
-        for (const sims of Object.values(devices)) {
-            for (const sim of sims) {
-                simsByUdid[sim.udid] = sim;
-            }
-        }
-    } catch {
-        return; // simctl unavailable — non-fatal
-    }
-
-    for (const udid of zombieIds) {
-        const sim = simsByUdid[udid];
-        if (!sim) {
-            continue; // not a simulator (could be an Android emulator ID)
-        }
-        if (sim.state !== 'Booted') {
-            continue; // already Shutdown — nothing to do
-        }
-
-        try {
-            execFileSync('xcrun', ['simctl', 'shutdown', udid], {stdio: 'pipe'});
-            process.stdout.write(`[globalSetup] Shut down zombie Detox simulator: ${sim.name} (${udid})\n`);
-        } catch {
-            process.stderr.write(`[globalSetup] Could not shut down ${udid} — continuing\n`);
-        }
-    }
-}
-
-// One-time server health check and CI config before tests load.
-
-// Resolve the health-check URL the same way test_config does: an explicit SITE_1_URL
-// wins (CI sets it per shard); otherwise fall back to the platform-specific URL so a
-// local .env without SITE_1_URL still works on both iOS and Android runs.
-const _isIos = process.env.IOS === 'true';
-const _platformSiteOneUrl = _isIos ? process.env.IOS_SITE_1_URL : process.env.ANDROID_SITE_1_URL;
-const SITE_URL = process.env.SITE_1_URL || _platformSiteOneUrl || 'http://localhost:8065';
+const SITE_URL = process.env.SITE_1_URL || process.env.ANDROID_SITE_1_URL || 'http://localhost:8065';
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'sysadmin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Sys@dmin-sample1';
 
@@ -340,7 +258,6 @@ async function serverSetup() {
 }
 
 module.exports = async () => {
-    shutdownZombieSimulators();
     await serverSetup();
     return require('detox/runners/jest/globalSetup')();
 };

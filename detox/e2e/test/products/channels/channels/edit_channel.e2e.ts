@@ -26,7 +26,6 @@ import {
     ServerScreen,
     ChannelSettingsScreen,
 } from '@support/ui/screen';
-import {isAndroid, isIos} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Channels - Edit Channel', () => {
@@ -108,26 +107,14 @@ describe('Channels - Edit Channel', () => {
         await CreateOrEditChannelScreen.openEditChannel();
 
         // * Verify current values of fields
-        if (isIos()) {
-            await expect(CreateOrEditChannelScreen.displayNameInput).toHaveValue(testChannel.display_name);
-            await expect(CreateOrEditChannelScreen.purposeInput).toHaveValue(`Channel purpose: ${testChannel.display_name.toLowerCase()}`);
-            await expect(CreateOrEditChannelScreen.headerInput).toHaveValue(`Channel header: ${testChannel.display_name.toLowerCase()}`);
-        } else {
-            await expect(CreateOrEditChannelScreen.displayNameInput).toHaveText(testChannel.display_name);
-            await expect(CreateOrEditChannelScreen.purposeInput).toHaveText(`Channel purpose: ${testChannel.display_name.toLowerCase()}`);
-            await expect(CreateOrEditChannelScreen.headerInput).toHaveText(`Channel header: ${testChannel.display_name.toLowerCase()}`);
-        }
+        await expect(CreateOrEditChannelScreen.displayNameInput).toHaveText(testChannel.display_name);
+        await expect(CreateOrEditChannelScreen.purposeInput).toHaveText(`Channel purpose: ${testChannel.display_name.toLowerCase()}`);
+        await expect(CreateOrEditChannelScreen.headerInput).toHaveText(`Channel header: ${testChannel.display_name.toLowerCase()}`);
 
         // # Edit channel info and save changes
-        if (isAndroid()) {
-            await CreateOrEditChannelScreen.displayNameInput.replaceText(`${testChannel.display_name} name`);
-            await CreateOrEditChannelScreen.purposeInput.replaceText(`Channel purpose: ${testChannel.display_name.toLowerCase()} purpose`);
-            await CreateOrEditChannelScreen.headerInput.replaceText(`Channel header: ${testChannel.display_name.toLowerCase()}\nheader1\nheader2`);
-        } else {
-            await CreateOrEditChannelScreen.displayNameInput.typeText(' name');
-            await CreateOrEditChannelScreen.purposeInput.typeText(' purpose');
-            await CreateOrEditChannelScreen.headerInput.typeText('\nheader1\nheader2');
-        }
+        await CreateOrEditChannelScreen.displayNameInput.replaceText(`${testChannel.display_name} name`);
+        await CreateOrEditChannelScreen.purposeInput.replaceText(`Channel purpose: ${testChannel.display_name.toLowerCase()} purpose`);
+        await CreateOrEditChannelScreen.headerInput.replaceText(`Channel header: ${testChannel.display_name.toLowerCase()}\nheader1\nheader2`);
         await CreateOrEditChannelScreen.saveButton.tap();
 
         // * Verify on channel info screen and changes have been saved
@@ -143,9 +130,7 @@ describe('Channels - Edit Channel', () => {
         await expect(ChannelInfoScreen.publicPrivateTitleDisplayName).toHaveText(`${testChannel.display_name} name`);
         await expect(ChannelInfoScreen.publicPrivateTitlePurpose).toHaveText(`Channel purpose: ${testChannel.display_name.toLowerCase()} purpose`);
 
-        if (isAndroid()) {
-            await ChannelInfoScreen.scrollView.scrollTo('top');
-        }
+        await ChannelInfoScreen.scrollView.scrollTo('top');
         await expect(element(by.text(`Channel header: ${testChannel.display_name.toLowerCase()}\nheader1\nheader2`))).toBeVisible();
 
         // # Go back to channel screen

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {AppState, DeviceEventEmitter, Platform} from 'react-native';
+import {AppState, DeviceEventEmitter} from 'react-native';
 
 import {storeDeviceToken} from '@actions/app/global';
 import {markChannelAsViewed} from '@actions/local/channel';
@@ -37,7 +37,6 @@ const mockNotifications = {
     events: () => events,
     isRegisteredForRemoteNotifications: jest.fn(),
     registerRemoteNotifications: jest.fn(),
-    setCategories: jest.fn(),
     postLocalNotification: jest.fn(),
     cancelLocalNotification: jest.fn(),
 };
@@ -48,16 +47,8 @@ const NotificationBackgroundFetchResult = {
     FAILED: 'failed',
 };
 
-class mockNotificationAction {
-}
-
-class mockNotificationCategory {
-}
-
 jest.mock('react-native-notifications', () => ({
     Notifications: mockNotifications,
-    NotificationAction: mockNotificationAction,
-    NotificationCategory: mockNotificationCategory,
     NotificationBackgroundFetchResult,
 }));
 
@@ -65,10 +56,6 @@ jest.mock('@actions/app/global');
 jest.mock('@actions/local/channel');
 jest.mock('@actions/local/thread');
 jest.mock('@actions/remote/notifications');
-jest.mock('@utils/general', () => ({
-    ...jest.requireActual('@utils/general'),
-    isBetaApp: jest.fn(),
-}));
 jest.mock('@utils/helpers', () => ({
     ...jest.requireActual('@utils/helpers'),
     isMainActivity: jest.fn(),
@@ -127,20 +114,8 @@ describe('PushNotifications', () => {
     });
 
     describe('onRemoteNotificationsRegistered', () => {
-        it('should store device token with correct prefix for iOS', async () => {
-            Platform.OS = 'ios';
-            const deviceToken = 'test-token';
-
-            await pushNotifications.onRemoteNotificationsRegistered({deviceToken});
-
-            expect(storeDeviceToken).toHaveBeenCalledWith(
-                `apple_rnbeta-v2:${deviceToken}`,
-            );
-        });
-
         it('should store device token with correct prefix for Android', async () => {
             pushNotifications.configured = false;
-            Platform.OS = 'android';
             const deviceToken = 'test-token';
 
             await pushNotifications.onRemoteNotificationsRegistered({deviceToken});
@@ -405,9 +380,7 @@ describe('PushNotifications', () => {
             const completion = jest.fn();
 
             // Control when processing resolves so we can assert the ordering:
-            // completion must not be called while the DB write is still in
-            // flight, or iOS can re-suspend the app while the App Group SQLite
-            // lock is held (RUNNINGBOARD 0xdead10cc).
+            // Keep the database write pending until the test explicitly resolves it.
             let resolveProcessing: () => void = () => {};
             const processing = new Promise<void>((resolve) => {
                 resolveProcessing = resolve;
@@ -641,13 +614,12 @@ describe('PushNotifications', () => {
             const notification = {
                 fireDate: new Date('2025-01-01').getTime(),
             };
-            Platform.OS = 'ios';
 
             pushNotifications.scheduleNotification(notification as any);
 
             expect(mockNotifications.postLocalNotification).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    fireDate: new Date('2025-01-01').toISOString(),
+                    fireDate: notification.fireDate,
                 }),
             );
         });

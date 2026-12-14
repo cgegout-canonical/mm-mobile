@@ -22,13 +22,9 @@ jest.mock('@mattermost/react-native-emm', () => ({
     getManagedConfig: jest.fn(() => ({})),
     isDeviceSecured: jest.fn(),
     openSecuritySettings: jest.fn(),
-    setAppGroupId: jest.fn(),
 }));
 jest.mock('expo-device', () => ({
     isRootedExperimentalAsync: jest.fn(),
-}));
-jest.mock('@utils/mattermost_managed', () => ({
-    getIOSAppGroupDetails: jest.fn(() => ({appGroupIdentifier: 'group.test'})),
 }));
 jest.mock('@utils/log', () => ({
     logDebug: jest.fn(),

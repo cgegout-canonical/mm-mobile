@@ -47,43 +47,6 @@ appId: ${MAESTRO_APP_ID}
     direction: DOWN
     timeout: 10000
 
-# # Leave the report screen and return to Settings.
-# On iOS 26.3 Maestro's `back` does not dismiss modal-presented screens; relaunching
-# (stopApp + clearState:false) restarts the app without wiping data, so the user stays
-# logged in and lands on the Home tab.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      # # Relaunch until the app is actually back on the Home tab.
-      # The readiness checks belong inside the retry: a relaunch that starts but
-      # never reaches the Home tab has to trigger another relaunch, and it cannot
-      # if the wait sits after the retry block has already succeeded.
-      - retry:
-          maxRetries: 3
-          commands:
-            - launchApp:
-                stopApp: true
-                clearState: false
-            - waitForAnimationToEnd:
-                timeout: 30000
-            - extendedWaitUntil:
-                visible:
-                  id: "tab_bar.home.tab"
-                timeout: 30000
-      - runFlow: ../../subflows/navigation/open_account.yml
-      - extendedWaitUntil:
-          visible:
-            id: "account.settings.option"
-          timeout: 15000
-      - tapOn:
-          id: "account.settings.option"
-      # # Relaunch is a second cold start; wait for Settings before scrolling
-      # to Report a Problem (the row is config-gated and can be below the fold).
-      - extendedWaitUntil:
-          visible:
-            id: "settings"
-          timeout: 15000
 - runFlow:
     when:
       platform: Android

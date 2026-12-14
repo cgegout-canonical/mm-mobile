@@ -6,15 +6,6 @@
     }
   },
   "apps": {
-    "ios.debug": {
-      "type": "ios.app",
-      "binaryPath": "../mobile-artifacts/Mattermost.app"
-    },
-    "ios.release": {
-      "type": "ios.app",
-      "binaryPath": "../ios/Build/Products/Release-iphonesimulator/Mattermost.app",
-      "build": "cd .. && npm run build:ios-sim && cd detox"
-    },
     "android.debug": {
       "type": "android.apk",
       "binaryPath": "../android/app/build/outputs/apk/debug/app-debug.apk",
@@ -27,18 +18,6 @@
     }
   },
   "devices": {
-    "ios.simulator": {
-      "type": "ios.simulator",
-      "device": {
-        "type": "iPhone 17 Pro"
-      }
-    },
-    "ios.ipad": {
-      "type": "ios.simulator",
-      "device": {
-        "type": "iPad Pro 13-inch (M5)"
-      }
-    },
     "android.emulator": {
       "type": "android.emulator",
       "device": {
@@ -47,75 +26,13 @@
     }
   },
   "configurations": {
-    "ios.sim.debug": {
-      "device": "ios.simulator",
-      "app": "ios.debug",
-      "testRunner": {
-        "args": {
-          "testPathIgnorePatterns": [
-            "\\.ipad\\.e2e\\.ts$",
-            "\\.android\\.e2e\\.ts$"
-          ]
-        }
-      }
-    },
-    "ios.sim.release": {
-      "device": "ios.simulator",
-      "app": "ios.release",
-      "testRunner": {
-        "args": {
-          "testPathIgnorePatterns": [
-            "\\.ipad\\.e2e\\.ts$",
-            "\\.android\\.e2e\\.ts$"
-          ]
-        }
-      }
-    },
-    "ios.ipad.debug": {
-      "device": "ios.ipad",
-      "app": "ios.debug",
-      "testRunner": {
-        "args": {
-          "_": [
-            "\\.ipad\\.e2e\\.ts$"
-          ]
-        }
-      }
-    },
-    "ios.ipad.release": {
-      "device": "ios.ipad",
-      "app": "ios.release",
-      "testRunner": {
-        "args": {
-          "_": [
-            "\\.ipad\\.e2e\\.ts$"
-          ]
-        }
-      }
-    },
     "android.emu.debug": {
       "device": "android.emulator",
-      "app": "android.debug",
-      "testRunner": {
-        "args": {
-          "testPathIgnorePatterns": [
-            "\\.ipad\\.e2e\\.ts$",
-            "\\.ios\\.e2e\\.ts$"
-          ]
-        }
-      }
+      "app": "android.debug"
     },
     "android.emu.release": {
       "device": "android.emulator",
-      "app": "android.release",
-      "testRunner": {
-        "args": {
-          "testPathIgnorePatterns": [
-            "\\.ipad\\.e2e\\.ts$",
-            "\\.ios\\.e2e\\.ts$"
-          ]
-        }
-      }
+      "app": "android.release"
     }
   },
   "artifacts": {

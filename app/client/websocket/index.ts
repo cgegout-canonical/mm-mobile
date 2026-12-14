@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import {type ClientHeaders, getOrCreateWebSocketClient, type WebSocketClientInterface, WebSocketReadyState} from '@mattermost/react-native-network-client';
-import {Platform} from 'react-native';
 
 import * as ClientConstants from '@client/rest/constants';
 import {WebsocketEvents} from '@constants';
@@ -141,12 +140,7 @@ export default class WebSocketClient {
         this.shouldSkipSync = shouldSkipSync;
 
         try {
-            const headers: ClientHeaders = {origin};
-            if (Platform.OS === 'android') {
-                // Required to properly handled the reliableWebsocket reconnection
-                // iOS is using he underlying cookieJar
-                headers.Authorization = `Bearer ${this.token}`;
-            }
+            const headers: ClientHeaders = {origin, Authorization: `Bearer ${this.token}`};
 
             // Add shared password header if available, only over TLS
             if (this.preauthSecret && isSecureUrl(this.url)) {

@@ -23,7 +23,6 @@ import {
     ServerScreen,
     TableScreen,
 } from '@support/ui/screen';
-import {isIos} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Markdown Table', () => {
@@ -82,13 +81,7 @@ describe('Messaging - Markdown Table', () => {
 
         // * Verify table screen is scrollable to the bottom
         const expectedElement = element(by.text('Right VS last'));
-        if (isIos()) {
-            await waitFor(expectedElement).toBeVisible().whileElement(by.id(TableScreen.testID.tableScrollView)).scroll(150, 'down');
-            await expect(element(by.text('Header VS last'))).not.toBeVisible();
-            await waitFor(expectedElement).toBeVisible(50).whileElement(by.id(TableScreen.testID.tableScrollView)).scroll(50, 'down');
-        } else {
-            await expect(expectedElement).toExist();
-        }
+        await expect(expectedElement).toExist();
 
         // # Go back to channel list screen
         await TableScreen.back();

@@ -1,7 +1,7 @@
 ---
 name: E2E Tests lanes
 description: >-
-  The v2 lanes' required commit statuses (e2e-test/detox-ios and the rest), the device each description names, their
+  The v2 lanes' required commit statuses (e2e-test/detox-android and e2e-test/maestro-android), the device each description names, their
   template device inputs, and the builds' statuses, all from the one lane-to-device mapping in the bundle. Reads nothing
   and posts nothing. Node 26 must be set up first.
 author: Mattermost

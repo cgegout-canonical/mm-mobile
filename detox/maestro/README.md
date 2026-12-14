@@ -57,7 +57,6 @@ Maestro uses the **same simulators and emulators as Detox**. Targets are defined
 
 | Platform | Device | Notes |
 |---|---|---|
-| iOS | iPhone 17 Pro, iOS 26.2 | Release simulator build with embedded JS bundle (no Metro in CI) |
 | Android | `detox_pixel_8_api_35` (API 35) | Release APK with embedded JS bundle (no Metro in CI) |
 
 ### 1. Install Maestro CLI
@@ -97,61 +96,12 @@ export MAESTRO_APP_ID="com.mattermost.rnbeta"   # optional, defaults to rnbeta
 
 ### 4. Build and install the app
 
-Maestro **does not build the app**. Install a build that matches CI: **release simulator
-.app on iOS** and **release APK on Android**, both with `RUNNING_E2E=true` baked into the
-JS bundle at build time. See [Building the app for Maestro](#building-the-app-for-maestro).
+Install the release APK with `RUNNING_E2E=true` set at build time. See [Building the app for Maestro](#building-the-app-for-maestro).
 
 > **Important:** `RUNNING_E2E` is read via `@env` at **bundle time**. Set `RUNNING_E2E=true`
 > in a repo-root `.env` file **before** building — not only when running Maestro.
 
-### 5. Configure the simulator for stable test runs (iOS)
-
-These settings mirror what CI applies automatically. For CI-parity boot, install, and
-pre-warm, use [`detox/scripts/ios_sim_prep.sh`](../scripts/ios_sim_prep.sh)
-after placing the `.app` under `mobile-artifacts/`:
-
-```bash
-echo "RUNNING_E2E=true" > .env
-# Build release sim .app (same as CI build-ios-simulator job):
-cd fastlane && bundle exec fastlane ios simulator --env ios.simulator && cd ..
-unzip -o Mattermost-simulator-*.app.zip -d mobile-artifacts/
-
-DEVICE_NAME="iPhone 17 Pro" DEVICE_OS_VERSION="iOS 26.2" \
-  bash detox/scripts/ios_sim_prep.sh
-```
-
-#### Stage the channel-bookmark fixture (required for `channel_bookmark_file.yml`)
-
-The iOS document picker in `channel_bookmark_file.yml` browses the AppGroup
-`FileProvider.LocalStorage` "File Provider Storage" directory — the same place CI stages
-the fixture (step "Push test fixture into iOS simulator" in
-`.github/workflows/e2e-maestro-template.yml`). If the fixture is missing there the picker
-step cannot select the file and the flow fails. Run this once per booted simulator,
-**after the app has been launched at least once** (the AppGroup container is created on
-first launch), before concluding an upload failure is an app bug:
-
-```bash
-SIMULATOR_ID=<udid>
-APP_GROUP=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIMULATOR_ID/data/Containers/Shared/AppGroup" \
-  -name ".com.apple.mobile_container_manager.metadata.plist" \
-  -exec grep -l "FileProvider.LocalStorage" {} \; | head -1 | xargs dirname)
-if [ -z "$APP_GROUP" ] || [ ! -d "$APP_GROUP" ]; then
-  echo "error: Mattermost App Group container was not found (APP_GROUP=${APP_GROUP:-empty}). Launch the app once on this simulator, then retry." >&2
-  exit 1
-fi
-mkdir -p "$APP_GROUP/File Provider Storage"
-cp detox/e2e/support/fixtures/image.png "$APP_GROUP/File Provider Storage/test_bookmark.png"
-```
-
-Additional local tweaks (optional):
-
-```bash
-# Disable auto-correct and predictive text (prevents unexpected input mutations)
-xcrun simctl spawn booted defaults write -g KeyboardAutocorrection -bool false
-xcrun simctl spawn booted defaults write -g UIKeyboardPrediction -bool false
-```
-
-### 6. Seed test data
+### 5. Seed test data
 
 ```bash
 # From the detox directory (tsx is a detox devDependency) after
@@ -180,39 +130,16 @@ source detox/maestro/.maestro-test-env.sh
 
 End-to-end steps that mirror CI (recommended before opening a Maestro PR):
 
-### iOS
-
-```bash
-# 1. Server + seed (Matterwick cloud)
-export SITE_URL="https://...site-1....test.mattermost.cloud"
-export ADMIN_USERNAME=admin ADMIN_PASSWORD="..."
-./detox/maestro/scripts/setup_local.sh
-source detox/maestro/.maestro-test-env.sh
-
-# 2. Build + boot simulator (CI-parity)
-echo "RUNNING_E2E=true" > .env
-cd fastlane && bundle exec fastlane ios simulator --env ios.simulator && cd ..
-unzip -o Mattermost-simulator-*.app.zip -d mobile-artifacts/
-DEVICE_NAME="iPhone 17 Pro" DEVICE_OS_VERSION="iOS 26.2" \
-  bash detox/scripts/ios_sim_prep.sh
-
-# 2b. Stage the channel-bookmark fixture into the File Provider Storage dir
-#     (required by flows/channels/channel_bookmark_file.yml — see Setup step 5)
-
-# 3. Run flows
-~/.maestro/bin/maestro test --platform ios detox/maestro/flows/
-```
-
 ### Android
 
 ```bash
-# 1. Server + seed (same as iOS)
+# 1. Server + seed
 ./detox/maestro/scripts/setup_local.sh
 source detox/maestro/.maestro-test-env.sh
 
 # 2. Build release APK + boot emulator (CI-parity)
 echo "RUNNING_E2E=true" > .env
-cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 && cd ..
+cd android && ./gradlew assembleRelease && cd ..
 cd detox
 BOOTSTRAP_ONLY=true MAESTRO_ANDROID=true CI=true \
   ./create_android_emulator.sh 35 detox_pixel_8
@@ -222,12 +149,10 @@ cd ..
 ~/.maestro/bin/maestro test --platform android detox/maestro/flows/
 ```
 
-Use `-PreactNativeArchitectures=arm64-v8a` (or your device ABI) when testing on a physical
-Android device instead of the x86_64 emulator.
 
 ### Fast iteration (debug builds)
 
-For quick local iteration you may use debug builds + Metro (`npm run ios` / `npm run android`).
+For quick local iteration you may use debug builds + Metro (`npm run android`).
 CI always uses release builds with embedded bundles; validate with the official workflow above
 before relying on a PR E2E run.
 
@@ -237,33 +162,17 @@ before relying on a PR E2E run.
 
 Maestro has **no build step of its own**. It runs against an app that is already built and
 installed. **CI and the official local workflow use release builds with embedded JS bundles**
-— the same model as the iOS simulator artifact Detox and Maestro share.
+for repeatable tests.
 
 ### Summary
 
 | Platform | CI build job | Artifact | Metro at test time? |
 |---|---|---|---|
-| iOS | `build-ios-simulator` | `ios-build-simulator-<run_id>` (release `.app`) | No — shared with Detox |
 | Android (Maestro) | `build-android-apk-maestro` | `android-maestro-build-files-<run_id>` (release APK) | No |
 | Android (Detox) | `build-android-apk` | `android-build-files-<run_id>` (debug APK + androidTest) | Yes |
 
 Maestro Android **does not** reuse Detox's debug APK. Detox needs Metro; Maestro uses a
 parallel release build (see `.github/actions/build-android-maestro-apk`).
-
-### iOS — local
-
-**CI-parity (recommended):**
-
-```bash
-echo "RUNNING_E2E=true" > .env
-cd fastlane && bundle exec fastlane ios simulator --env ios.simulator
-# Produces Mattermost-simulator-*.app.zip in repo root; unzip to mobile-artifacts/
-unzip -o Mattermost-simulator-*.app.zip -d mobile-artifacts/
-DEVICE_NAME="iPhone 17 Pro" DEVICE_OS_VERSION="iOS 26.2" \
-  bash detox/scripts/ios_sim_prep.sh
-```
-
-**Quick debug build:** `npm run ios` after `echo "RUNNING_E2E=true" > .env` (Metro required).
 
 ### Android — local
 
@@ -272,7 +181,7 @@ DEVICE_NAME="iPhone 17 Pro" DEVICE_OS_VERSION="iOS 26.2" \
 ```bash
 echo "RUNNING_E2E=true" > .env
 cd android
-./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+./gradlew assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
@@ -281,7 +190,7 @@ fixtures — same as CI):
 
 ```bash
 echo "RUNNING_E2E=true" > .env
-cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 && cd ..
+cd android && ./gradlew assembleRelease && cd ..
 cd detox
 BOOTSTRAP_ONLY=true MAESTRO_ANDROID=true CI=true \
   ./create_android_emulator.sh 35 detox_pixel_8
@@ -299,11 +208,10 @@ running with `adb reverse tcp:8081 tcp:8081`. That path is for Detox only.
 
 # Run all flows
 cd detox/maestro
-npm run test:ios          # --platform ios flows/
 npm run test:android      # --platform android flows/
 
 # Run a specific suite or single flow
-~/.maestro/bin/maestro test --platform ios detox/maestro/flows/calls/call_ui_permission.yml
+~/.maestro/bin/maestro test --platform android detox/maestro/flows/calls/call_ui_permission.yml
 
 # Dry-run (validate YAML syntax without executing on a device)
 npm run dry-run           # maestro test --dry-run flows/
@@ -313,8 +221,7 @@ DEVICE_A_UDID=<udid-a> DEVICE_B_UDID=<udid-b> \
   bash detox/maestro/scripts/run_two_device.sh
 ```
 
-When multiple simulators are booted, pass `--device <UDID>` (same as CI). After
-`ios_sim_prep.sh`, use the printed `SIMULATOR_ID`.
+When multiple devices are connected, pass `--device <serial>`.
 
 ### Running on Android
 
@@ -331,7 +238,6 @@ When multiple simulators are booted, pass `--device <UDID>` (same as CI). After
    ~/.maestro/bin/maestro test --platform android detox/maestro/flows/
    ~/.maestro/bin/maestro test --platform android detox/maestro/flows/account/help_url.yml
    ```
-   Use `--platform android` when both an iOS simulator and Android emulator are running.
 
 ---
 
@@ -375,7 +281,7 @@ appId: ${MAESTRO_APP_ID}
 | `TEST_USER_EMAIL` | — | Test user email for login |
 | `TEST_USER_PASSWORD` | — | Test user password for login |
 | `TEST_CHANNEL_NAME` | — | Channel name to navigate to |
-| `MAESTRO_APP_ID` | `com.mattermost.rnbeta` | iOS bundle ID or Android package |
+| `MAESTRO_APP_ID` | `com.mattermost.rnbeta` | Android package |
 | `SYNC_TOKEN` | random 8-char string | Unique token for multi-device sync |
 | `DEVICE_A_UDID` | — | UDID of first device (multi-device only) |
 | `DEVICE_B_UDID` | — | UDID of second device (multi-device only) |
@@ -435,14 +341,13 @@ SITE_1_URL=... ADMIN_USERNAME=... ADMIN_PASSWORD=... npm run maestro:server-setu
 
 | Job | Output artifact | Used by |
 |---|---|---|
-| `build-ios-simulator` | `ios-build-simulator-<run_id>` | Detox iOS + Maestro iOS |
 | `build-android-apk` | `android-build-files-<run_id>` | Detox Android only (debug APK + androidTest) |
 | `build-android-apk-maestro` | `android-maestro-build-files-<run_id>` | Maestro Android only (release APK) |
 | `provision-servers` | — | Detox + Maestro (license, plugins) |
 | `validate-maestro-flow-headers` | — | Maestro (header contract) |
 
 The Maestro Android build runs `.github/actions/build-android-maestro-apk`: sets
-`RUNNING_E2E=true` in `.env`, then `./gradlew assembleRelease -PreactNativeArchitectures=x86_64`.
+`RUNNING_E2E=true` in `.env`, then `./gradlew assembleRelease`.
 No Detox dependency is installed (see `android/settings.gradle`).
 
 ### Phase 2 — tests (parallel)
@@ -456,34 +361,13 @@ No Detox dependency is installed (see `android/settings.gradle`).
 
 | Platform | Runner | Bootstrap |
 |---|---|---|
-| iOS | `macos-26`, iPhone 17 Pro / iOS 26.2 | `ios_sim_prep.sh` with `IOS_SIM_PREWARM=0`, then `listapps` readiness poll |
 | Android | `ubuntu-latest-8-cores`, `detox_pixel_8_api_35` | `detox/create_android_emulator.sh` with `BOOTSTRAP_ONLY=true` + `MAESTRO_ANDROID=true` (no Metro) |
-
-### iOS CI runtime (optional parallelization)
-
-Maestro iOS currently runs ~8 sequential batches on one `macos-26` runner (~60+ minutes).
-Each batch repeats `login.yml` with `clearState:true`, which dominates wall time.
-
-**Option A — matrix split (recommended if infra approves):** add a `batch-range` input to
-`e2e-maestro-template.yml` and run 2–3 parallel macOS jobs (e.g. batches 1–3 / 4–6 / 7–8).
-Wall time drops roughly proportionally; runner cost increases. Requires separate JUnit merge
-across matrix legs (already supported via `mergeMaestroJunitReports`).
-
-**Option B — smoke gate:** run `account/login.yml` + one channel flow on every PR; run the
-full suite only when labeled or on master/CMT runs.
-
-**Option C — combine stable batches:** merge attach_logs batches (already split on Android
-for isolation). Risk: one wedged flow blocks the whole combined batch.
-
-Discuss Option A with GitHub infra + Maestro owners before enabling — parallel simulators on
-one host are not supported; each matrix leg needs its own runner + simulator UDID.
 
 ### Test servers (PR runs)
 
 Matterwick provisions five servers and dispatches them with explicit topology inputs:
 
 - `ANDROID_SITE_1_URL` and `ANDROID_SITE_2_URL`
-- `IOS_SITE_1_URL` and `IOS_SITE_2_URL`
 - `SITE_3_URL` (shared)
 
 Maestro uses the first server for its platform. Detox rotates each platform's first and
@@ -495,45 +379,36 @@ PR vs nightly vs manual coverage is summarized below (and in `config/exclude_tag
 
 | Tier | Zephyr label (recommended) | Meaning |
 |------|---------------------------|---------|
-| PR Maestro (iOS + Android) | `automated-e2e-pr-maestro` | In default `run_ci_batches.sh` on both platforms |
-| PR Maestro (Android only) | `automated-e2e-pr-maestro-android-only` | Calls flows — iOS skips `flows/calls/` |
+| PR Maestro (Android) | `automated-e2e-pr-maestro` | In default `run_ci_batches.sh` on both platforms |
 | Dedicated workflow step | `automated-e2e-nightly-maestro` | e.g. MM-T67856_4, start_call, file_type_preview |
 | Two physical devices | `automated-e2e-manual-maestro` | MM-T3055/3056, MM-T4830/4831 |
 | Detox only | `automated-e2e-detox` | Bookmarks MM-T5602–5612, MM-T5725, MM-T107, MM-T3251 |
 
-**PR Maestro flow count (approx.):** iOS ~8 batches, Android ~11 batches (Android includes calls/).
 
 - Default flow dirs live in `detox/maestro/scripts/run_ci_batches.sh`; override with `FLOW_PATH` or workflow `flow-path` input.
-- One flow per `maestro test` batch on iOS and Android.
+- One flow per `maestro test` batch on Android.
 - **Skipped in default PR batch** (`should_skip_flow` in `run_ci_batches.sh`):
   - `flows/multi_device/*` — two-device manual (`run_two_device.sh`, `run_calls_two_device.sh`)
   - `*_picker.yml` — sub-flows invoked by parent flows
   - `attach_logs_disabled_when_download_logs_off.yml` — dedicated step (MM-T67856_4)
   - `file_type_preview.yml` — needs `seed_file_preview.ts`
   - `start_call.yml` — needs `calls_seed.ts`
-  - **iOS only:** entire `flows/calls/` directory (CallKit/WebRTC unreliable on simulator)
 - `MM-T67856_4` needs `AllowDownloadLogs=false`; the flow patches it in `onFlowStart` and restores it in `onFlowComplete` (`fixtures/set_allow_download_logs.js`), so `maestro test` of that file is self-contained locally and in CI. Tag `MM-T67856_4` is listed in `detox/maestro/config/exclude_tags.json` (`default` key) so the default batch does not run it.
 - Multi-device sync (`MM-T3055`/`MM-T3056`) requires two physical devices via `run_two_device.sh`.
-
-#### Known flake: QUIC transport on the iOS Simulator
-
-Intermittent connect/login failures on the iOS Simulator are HTTP/3 (QUIC) transport teardown — **not** certificate trust, and not a defect in whatever flow happened to be running. The tell is `-1005 NSURLErrorNetworkConnectionLost` on a request to the server, surfacing in-app as “The network connection was lost”. Trust evaluation succeeds every time it completes; `-1202`/`-1203` strings and “Cancelled during verify block” lines in the device log are benign noise, not evidence of a TLS problem.
-
-If you hit it: re-run. Do not exclude the tag, and do not work around it in the flow. A potential app-side fix (disabling or falling back from HTTP/3, `RUNNING_E2E`-gated) is tracked separately as a Product Engineering decision.
 
 #### Dedicated MM-T67856_4 step
 
 Intentional topology, not a flake to “fix” by returning the tag to the default PR batch.
 
 - **Flow:** `detox/maestro/flows/account/attach_logs_disabled_when_download_logs_off.yml` sets `SupportSettings.AllowDownloadLogs=false` in `onFlowStart` and restores `true` in `onFlowComplete` through `fixtures/set_allow_download_logs.js` (Maestro `runScript`, using its built-in `http` client and the `SITE_1_URL` / `ADMIN_TOKEN` env). Same behaviour whether the file is run by CI or by hand.
-- **CI:** `.github/workflows/e2e-maestro-template.yml` — each of the iOS and Android Maestro jobs runs that flow in a dedicated step (`continue-on-error: true`; the main batch report is the source of truth) and keeps a standalone `always()` step that restores `true`. That step exists for runner hard-kills, which never reach `onFlowComplete`; a job that dies mid-flip would otherwise leave the flag `false` for every later `attach_logs` run on a shared server.
+- **CI:** `.github/workflows/e2e-maestro-template.yml` — the Android Maestro job runs that flow in a dedicated step (`continue-on-error: true`; the main batch report is the source of truth) and keeps a standalone `always()` step that restores `true`. That step exists for runner hard-kills, which never reach `onFlowComplete`; a job that dies mid-flip would otherwise leave the flag `false` for every later `attach_logs` run on a shared server.
 - **Local:** `source detox/maestro/.maestro-test-env.sh`, then `maestro test` that flow. No manual curl.
 
 ### Reports
 
 - JUnit XML: `build/maestro-report.xml`
 - HTML report + screenshots uploaded to S3 and as GitHub Actions artifacts
-- Commit status: `maestro-ios` / `maestro-android` (per-job; posted by `tsio-report-status.js` after upload)
+- Commit status: `maestro-android` (per-job; posted by `tsio-report-status.js` after upload)
 
 ---
 
@@ -585,7 +460,6 @@ detox/maestro/
     channels/
       channel_bookmark_file.yml        # MM-T5603
       channel_bookmark_file_android_picker.yml  # sub-flow (skipped in PR batch)
-      channel_bookmark_file_ios_picker.yml      # sub-flow (skipped in PR batch)
       channel_bookmark_link_external.yml        # MM-T5611
       file_type_preview.yml            # MM-T3244 (nightly — seed_file_preview.ts)
     multi_device/
@@ -597,5 +471,5 @@ detox/maestro/
       clock_display.yml                # MM-T1325
   scripts/
     run_two_device.sh                  # Orchestrate two-device tests
-    run_timezone_test.sh               # Timezone test with simctl timezone setup
+    run_timezone_test.sh               # Timezone test with Android emulator timezone setup
 ```

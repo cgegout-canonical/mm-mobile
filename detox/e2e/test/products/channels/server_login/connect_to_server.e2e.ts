@@ -8,12 +8,11 @@
 // *******************************************************************
 
 import {serverOneUrl} from '@support/test_config';
-import {Alert} from '@support/ui/component';
 import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Server Login - Connect to Server', () => {
@@ -76,9 +75,7 @@ describe('Server Login - Connect to Server', () => {
 
         // * Verify invalid url error
         await waitFor(serverUrlInputError).toExist().withTimeout(timeouts.TEN_SEC);
-        const expectedErrorText = isIos()
-            ? 'URLSessionTask failed with error: A server with the specified hostname could not be found.'
-            : 'Unable to resolve host "invalid": No address associated with hostname';
+        const expectedErrorText = 'Unable to resolve host "invalid": No address associated with hostname';
 
         await expect(serverUrlInputError).toHaveText(expectedErrorText);
     });
@@ -104,16 +101,6 @@ describe('Server Login - Connect to Server', () => {
         await serverDisplayNameInput.replaceText('Server 1');
         await connectButton.tap();
         await wait(timeouts.ONE_SEC);
-
-        if (isIos() && !process.env.CI) {
-            // # Tap alert okay button (may not appear if server has push notifications configured)
-            try {
-                await waitFor(Alert.okayButton).toExist().withTimeout(timeouts.TEN_SEC);
-                await Alert.okayButton.tap();
-            } catch {
-                // Alert did not appear — server has push notifications configured
-            }
-        }
 
         // * Verify on login screen
         await LoginScreen.toBeVisible();

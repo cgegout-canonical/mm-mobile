@@ -14,8 +14,7 @@ navigate to the `detox` folder and run `npm install`
 
 ## Configure your server details
 `detox/e2e/support/test_config.ts` defaults to one local server on port `8065`.
-For iOS, both the test runner and simulator use `http://localhost:8065`. For
-Android, the test runner uses `http://localhost:8065` while the emulator uses
+The test runner uses `http://localhost:8065` while the emulator uses
 `http://10.0.2.2:8065`.
 
 If you use a remote server, set the logical site variable to a URL reachable
@@ -41,8 +40,7 @@ You can instead create a `detox/.env` file:
 `SITE_2_URL` and `SITE_3_URL` are only needed for tests that add distinct
 Mattermost servers, such as `server_login/server_list.e2e.ts`. If they are
 unset, their URL helpers alias site 1 and tests that require distinct servers
-are skipped. The five-server `ANDROID_SITE_*` and `IOS_SITE_*` topology is
-assigned by CI and is not required for ordinary local runs.
+are skipped. CI assigns `ANDROID_SITE_*` URLs for its test servers.
 
 ## Android
 
@@ -84,114 +82,9 @@ Local runs now default to a lower-memory setup so they coexist better with other
 - Android Detox builds cap Gradle heap at `3072MB` and use at most `2` Gradle workers unless you override `MM_GRADLE_XMX_MB` or `MM_GRADLE_WORKERS_MAX`.
 - Android emulator RAM defaults to `3072MB` when created or refreshed; override with `MM_ANDROID_EMULATOR_RAM_MB`.
 
-## iOS
-
-### Build iOS Simulator
-
-To build the iOS simulator for Detox, from the project folder run:
-
-```sh
-npm run e2e:ios-build
-```
-
-This will build the Simulator .zip file at the root folder.
-
-Create a folder named `mobile-artifacts` at the project root. Move the zip file under `mobile-artifacts` and unzip it there.
-
-```sh
-# From project root
-mkdir mobile-artifacts
-```
-
-### Configure your local
-Update `detox/.detoxrc.json` to specify which device you want to run it. Change:
-```json
- "device": {
-     "type": "__DEVICE_NAME__",
-     "os": "__DEVICE_OS_VERSION__"
- },
-```
-to something like:
-```json
- "device": {
-     "type": "iPhone 17 Pro",
-     "os": "iOS 26.4"
- },
-```
-
-To get your values run `xcrun simctl list devices` to find both the device and iOS version.
-
-### Prepare the simulator
-
-Maestro CI prepares its simulator with `scripts/ios_sim_prep.sh`. Detox CI still prepares the simulator in its own
-workflow. Run the script locally to get that Maestro starting state, so a system alert covering the app shows up
-before CI:
-
-```sh
-# Needs the app in ../mobile-artifacts/*.app, and applesimutils on PATH
-# (brew tap wix/brew && brew install applesimutils).
-DEVICE_OS_VERSION="iOS 26.5" npm run e2e:ios-sim-prep   # DEVICE_NAME defaults to "iPhone 17 Pro"
-```
-
-It owns the state of the simulator itself: it finds (or creates) the device, restricts Password AutoFill while the
-device is shut down (otherwise the AutoFill keyboard bar covers the app), boots it, dismisses the keyboard
-onboarding, seeds Passwords defaults, installs the app, grants it the notification permission and launches it once so
-the first launch is not the slow one. It fails if the AutoFill restriction did not hold or the notification grant
-failed. The "Save Password?" sheet is a separate prompt; the login flow dismisses it when the defaults do not.
-The script prints `SIMULATOR_ID` and, outside GitHub Actions, does not export it. Pass that value and the same OS
-version into config generation, or Detox picks a device by name and can land on a different runtime:
-
-```sh
-export DEVICE_OS_VERSION="iOS 26.5"
-export SIMULATOR_ID=<udid printed by ios_sim_prep>
-npm run detox:config-gen
-```
-
-Detox grants the notification permission again at every launch. The script reuses a matching simulator you already
-have, so it shuts that one down and reboots it.
-
-### Run iOS Tests
-
-To execute the Detox tests on iOS, navigate to the `detox` folder and run:
-
-```sh
-npm run e2e:ios-test
-
-# To run a particular tests
-
-npm run e2e:android-test path to test file.
-```
-
-### Disabling Password Autofill
-
-from iOS v26 password autofill can interfere with login tests by automatically filling credentials. To disable this feature on your simulator:
-
-```sh
-# Interactive mode - select simulator from list
-npm run e2e:ios-disable-autofill
-
-# Or specify simulator ID directly
-npm run e2e:ios-disable-autofill -- --simulator-id SIMULATOR_UDID
-```
-
-**When to use this:**
-- if using iOS 26 or later
-- Before running iOS E2E tests if you notice password fields being auto-filled
-- When login tests fail unexpectedly due to autofill interference
-- After creating a new iOS simulator for testing
-
-**Note:** CI environments automatically disable this setting, so this is only needed for local development.
-
-**Finding your simulator ID:**
-```sh
-xcrun simctl list devices | grep Booted
-```
-
-#### TIP : For iOS, you can download the simulator from `~Mobile: Test build` or `~Release: Mobile Apps` channel in the community.
-
 ### Results
 
-The Local Runs generate artifacts under `detox/artifacts/ios-debug-**` or `detox/artifacts/android-debug-**`.
+The Local Runs generate artifacts under `detox/artifacts/android-debug-**`.
 You can see the html report, failure screenshot under that folder.
 
 ## Webhook sidecar (mm_blocks / interactive dialog specs)

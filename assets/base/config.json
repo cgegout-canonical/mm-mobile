@@ -13,7 +13,6 @@
     "RudderApiKey": "",
 
     "SentryEnabled": false,
-    "SentryDsnIos": "",
     "SentryDsnAndroid": "",
     "SentryOptions": {
         "deactivateStacktraceMerging": true,

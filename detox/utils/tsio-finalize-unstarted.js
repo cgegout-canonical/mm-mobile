@@ -34,12 +34,7 @@ const UPSTREAM_AFFECTED_KEYS = [
     {
         job: 'validate-maestro-flow-headers',
         isFailure: (result) => result !== 'success',
-        keys: () => ['maestro-ios-e2e', 'maestro-android-e2e'],
-    },
-    {
-        job: 'build-ios-simulator',
-        isFailure: (result) => !BUILD_OK_STATES.has(result),
-        keys: () => ['detox-ios', 'detox-ipad', 'maestro-ios-e2e'],
+        keys: () => ['maestro-android-e2e'],
     },
     {
         job: 'build-android-apk',

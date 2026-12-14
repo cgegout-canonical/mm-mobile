@@ -24,7 +24,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos} from '@support/utils';
+import {getRandomId} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Message Draft', () => {
@@ -71,11 +71,7 @@ describe('Messaging - Message Draft', () => {
         await ThreadScreen.postInput.replaceText(replyMessage);
 
         // * Verify reply message exists in post draft and is not yet added to post list
-        if (isIos()) {
-            await expect(ThreadScreen.postInput).toHaveValue(replyMessage);
-        } else {
-            await expect(ThreadScreen.postInput).toHaveText(replyMessage);
-        }
+        await expect(ThreadScreen.postInput).toHaveText(replyMessage);
         const {post} = await Post.apiGetLastPostInChannel(siteOneUrl, testChannel.id);
         const {postListPostItem: replyPostListPostItem} = ThreadScreen.getPostListPostItem(post.id, replyMessage);
         await expect(replyPostListPostItem).not.toExist();
@@ -85,11 +81,7 @@ describe('Messaging - Message Draft', () => {
         await parentPostListPostItem.tap();
 
         // * Verify reply message draft still exists in post draft
-        if (isIos()) {
-            await expect(ThreadScreen.postInput).toHaveValue(replyMessage);
-        } else {
-            await expect(ThreadScreen.postInput).toHaveText(replyMessage);
-        }
+        await expect(ThreadScreen.postInput).toHaveText(replyMessage);
 
         // # Clear reply post draft and go back to channel list screen
         await ThreadScreen.postInput.clearText();

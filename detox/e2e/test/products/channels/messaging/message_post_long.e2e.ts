@@ -19,7 +19,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Message Post', () => {
@@ -62,9 +62,7 @@ describe('Messaging - Message Post', () => {
 
         // # Dismiss Android keyboard so the show-more button isn't hidden behind the draft input.
         // Show-more requires multiple layout cycles to appear, so wait up to 10s.
-        if (isAndroid()) {
-            await device.pressBack();
-        }
+        await device.pressBack();
         await waitFor(postListPostItemShowMoreButton).toExist().withTimeout(timeouts.TEN_SEC);
 
         // # Tap on show more button on long message post.

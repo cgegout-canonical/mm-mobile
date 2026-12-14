@@ -40,29 +40,6 @@ appId: ${MAESTRO_APP_ID}
 - tapOn:
     id: "settings.help.option"
 
-# * Verify a browser opened on iOS, then dismiss it.
-# Dismisses SFSafariViewController (same branches as attach_logs.yml).
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - runFlow:
-          when:
-            visible:
-              id: "breadcrumb"
-          commands:
-            - takeScreenshot: help-browser-opened
-            - tapOn:
-                id: "breadcrumb"
-      - runFlow:
-          when:
-            visible:
-              text: "Done"
-          commands:
-            - takeScreenshot: help-browser-opened
-            - tapOn:
-                text: "Done"
-
 # * Verify Settings was left for the browser on Android, then dismiss back.
 # Chrome Custom Tab — dismiss ads/FRE overlays before Back.
 - runFlow:

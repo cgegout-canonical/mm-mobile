@@ -49,9 +49,6 @@ function checkManifest(manifest, specs) {
         if (!TARGETS.has(entry.target)) {
             problems.push(`${spec} has target ${JSON.stringify(entry.target)}; expected one of ${[...TARGETS].join(', ')}`);
         }
-        if (entry.iosTarget !== undefined && !TARGETS.has(entry.iosTarget)) {
-            problems.push(`${spec} has iosTarget ${JSON.stringify(entry.iosTarget)}; expected one of ${[...TARGETS].join(', ')}`);
-        }
         if (!(spec in specs)) {
             problems.push(`${spec} does not exist`);
         } else if (!MARKER.test(specs[spec])) {

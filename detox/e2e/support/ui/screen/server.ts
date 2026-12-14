@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {Alert} from '@support/ui/component';
-import {isAndroid, isIos, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class ServerScreen {
@@ -59,43 +59,8 @@ class ServerScreen {
         await this.serverDisplayNameInput.replaceText(serverDisplayName);
         await this.tapConnectButton();
 
-        if (isAndroid()) {
-            await this.waitForAndroidLoginAvailable(timeouts.ONE_MIN);
-        } else {
-            // iOS: retry if the server returns "Cannot connect" (transient infra issue).
-            // Re-entering the URL re-validates the form and re-enables the Connect button.
-            const MAX_CONNECT_ATTEMPTS = 3;
-            let lastError: unknown;
-            /* eslint-disable no-await-in-loop -- sequential retry: each attempt must complete before deciding to retry */
-            for (let attempt = 1; attempt <= MAX_CONNECT_ATTEMPTS; attempt++) {
-                if (attempt > 1) {
-                    await this.serverUrlInput.clearText();
-                    await wait(timeouts.TWO_SEC);
-                    await this.serverUrlInput.replaceText(serverUrl);
-                    await wait(timeouts.ONE_SEC);
-                    await this.tapConnectButton();
-                }
-                try {
-                    await waitForElementToExist(this.usernameInput, timeouts.HALF_MIN);
-                    lastError = undefined;
-                    break;
-                } catch (e) {
-                    lastError = e;
-                    if (attempt < MAX_CONNECT_ATTEMPTS) {
-                        // eslint-disable-next-line no-console
-                        console.warn(`[connectToServer] Attempt ${attempt}/${MAX_CONNECT_ATTEMPTS} — login form did not appear, retrying`);
-                    }
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-            if (lastError) {
-                throw lastError;
-            }
-        }
+        await this.waitForAndroidLoginAvailable(timeouts.ONE_MIN);
 
-        if (isIos()) {
-            await this.dismissIosNotificationsAlert();
-        }
     };
 
     /**
@@ -232,7 +197,7 @@ class ServerScreen {
         // views under the same testID (the ReactEditText wrapper + the inner EditText).
         // Use atIndex(0) to unambiguously target the first match and avoid the
         // "AmbiguousMatcher" failure. On iOS there is always exactly one match.
-        const input = isAndroid() ? element(by.id(this.testID.preauthSecretInput)).atIndex(0) : this.preauthSecretInput;
+        const input = element(by.id(this.testID.preauthSecretInput)).atIndex(0);
         await waitFor(input).toExist().withTimeout(timeouts.TEN_SEC);
         await input.replaceText(secret);
     };
@@ -251,18 +216,11 @@ class ServerScreen {
         // Connect
         await this.tapConnectButton();
 
-        if (isAndroid()) {
-            // Same routine connectToServer uses. A single dismissal attempt is not enough:
-            // the push-proxy alert can animate in after the probe window, and a tap that
-            // misses leaves it covering the login form.
-            await this.waitForAndroidLoginAvailable(timeouts.ONE_MIN);
-            return;
-        }
+        // Same routine connectToServer uses. A single dismissal attempt is not enough:
+        // the push-proxy alert can animate in after the probe window, and a tap that
+        // misses leaves it covering the login form.
+        await this.waitForAndroidLoginAvailable(timeouts.ONE_MIN);
 
-        await this.dismissIosNotificationsAlert();
-
-        // Wait for the login form to appear after server connection with preauth.
-        await waitFor(this.usernameInput).toExist().withTimeout(timeouts.HALF_MIN);
     };
 }
 

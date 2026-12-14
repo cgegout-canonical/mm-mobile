@@ -7,7 +7,7 @@ const {describe, it} = require('node:test');
 const {statusOwner, mayWriteStatus, ownedTarget, readEnv, laneDescription} = require('./prime-failure-status');
 
 const REPO = 'mattermost/mattermost-mobile';
-const CONTEXT = 'e2e-test/detox-ios-iphone-17-pro';
+const CONTEXT = 'e2e-test/detox-android-iphone-17-pro';
 const runUrl = (id) => `https://github.com/${REPO}/actions/runs/${id}`;
 
 describe('prime-failure-status', () => {
@@ -79,8 +79,8 @@ describe('prime-failure-status', () => {
     });
 
     it('should name a pending status as running and a pre-triage status as failed', () => {
-        assert.equal(laneDescription('detox-ios', 'pending'), 'Mobile E2E on e2e-test-stack (detox-ios): running');
-        assert.equal(laneDescription('detox-ios', 'failure'), 'Mobile E2E on e2e-test-stack (detox-ios): failed');
+        assert.equal(laneDescription('detox-android', 'pending'), 'Mobile E2E on e2e-test-stack (detox-android): running');
+        assert.equal(laneDescription('detox-android', 'failure'), 'Mobile E2E on e2e-test-stack (detox-android): failed');
         assert.ok(laneDescription('maestro-android', 'pending').length <= 140);
     });
 
@@ -89,7 +89,7 @@ describe('prime-failure-status', () => {
             REPO,
             COMMIT_SHA: 'a'.repeat(40),
             CONTEXT,
-            LANE: 'detox-ios',
+            LANE: 'detox-android',
             TARGET_URL: runUrl('50'),
             GITHUB_RUN_ID: '50',
             GITHUB_RUN_ATTEMPT: '1',
@@ -97,6 +97,6 @@ describe('prime-failure-status', () => {
         assert.deepEqual(readEnv(env).sha, 'a'.repeat(40));
         assert.throws(() => readEnv({...env, COMMIT_SHA: '$(curl)'}));
         assert.throws(() => readEnv({...env, CONTEXT: 'ci/circleci'}));
-        assert.throws(() => readEnv({...env, LANE: 'detox-ios;rm'}));
+        assert.throws(() => readEnv({...env, LANE: 'detox-android;rm'}));
     });
 });

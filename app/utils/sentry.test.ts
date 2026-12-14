@@ -3,7 +3,6 @@
 
 // Import necessary dependencies and functions
 import Sentry from '@sentry/react-native'; // Importing Sentry as module mock
-import {Platform} from 'react-native';
 
 import Config from '@assets/config.json';
 import ClientError from '@client/rest/error';
@@ -29,7 +28,6 @@ jest.mock('@sentry/react-native', () => ({
 jest.mock('@assets/config.json', () => ({
     SentryEnabled: true,
     SentryDsnAndroid: 'YOUR_ANDROID_DSN_HERE',
-    SentryDsnIos: 'YOUR_IOS_DSN_HERE',
     SentryOptions: {
         severityLevelFilter: ['error', 'warning'],
     },
@@ -84,7 +82,6 @@ describe('initializeSentry function', () => {
     it('should log a warning if DSN is missing', () => {
         Config.SentryEnabled = true;
         Config.SentryDsnAndroid = '';
-        Config.SentryDsnIos = '';
 
         initializeSentry();
 
@@ -94,14 +91,12 @@ describe('initializeSentry function', () => {
     it('should initialize Sentry correctly', () => {
         Config.SentryEnabled = true;
         Config.SentryDsnAndroid = 'YOUR_ANDROID_DSN_HERE';
-        Config.SentryDsnIos = 'YOUR_IOS_DSN_HERE';
 
         initializeSentry();
 
         expect(Sentry.init).toHaveBeenCalled();
-        Platform.OS = 'ios';
         expect(Sentry.init).toHaveBeenCalledWith({
-            dsn: 'YOUR_IOS_DSN_HERE',
+            dsn: 'YOUR_ANDROID_DSN_HERE',
             sendDefaultPii: false,
             environment: 'beta', // Assuming isBetaApp() returns true in this test
             tracesSampleRate: 1.0,

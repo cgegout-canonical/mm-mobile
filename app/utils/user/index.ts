@@ -10,7 +10,6 @@ import {Ringtone} from '@constants/calls';
 import {CustomStatusDurationEnum} from '@constants/custom_status';
 import {DEFAULT_LOCALE, getLocalizedMessage} from '@i18n';
 import {safeParseJSON, toTitleCase} from '@utils/helpers';
-import {logError} from '@utils/log';
 
 import type {CustomProfileFieldModel, CustomProfileAttributeModel} from '@database/models/server';
 import type {CustomAttribute, CustomAttributeSet} from '@typings/api/custom_profile_attributes';
@@ -583,39 +582,6 @@ export const convertProfileAttributesToCustomAttributes = (
 };
 
 /**
- * Convert display values back to option IDs for select/multiselect fields
- * @param displayValue - The display value (option names)
- * @param fieldType - The field type ('select' or 'multiselect')
- * @param optionsMap - Map of option IDs to option names
- * @returns The option IDs as string (select) or JSON array string (multiselect)
- */
-export const convertDisplayValueToOptionIds = (displayValue: string, fieldType: string, optionsMap: Record<string, string>): string => {
-    if (!displayValue || !optionsMap) {
-        return displayValue;
-    }
-
-    // Create reverse map (option names to IDs)
-    const reverseOptionsMap: Record<string, string> = {};
-    Object.entries(optionsMap).forEach(([id, name]) => {
-        reverseOptionsMap[name] = id;
-    });
-
-    if (fieldType === 'select') {
-        // Single select: return the option ID for the name
-        return reverseOptionsMap[displayValue] || displayValue;
-    }
-
-    if (fieldType === 'multiselect') {
-        // Multi-select: split display names and convert to IDs
-        const optionNames = displayValue.split(',').map((name) => name.trim()).filter((name) => name !== '');
-        const optionIds = optionNames.map((name) => reverseOptionsMap[name] || name);
-        return JSON.stringify(optionIds);
-    }
-
-    return displayValue;
-};
-
-/**
  * Get selected option IDs from a custom attribute value
  * @param value - The stored value (option ID or JSON array string)
  * @param fieldType - The field type ('select' or 'multiselect')
@@ -631,17 +597,11 @@ export const getSelectedOptionIds = (value: string, fieldType: string): string[]
     }
 
     if (fieldType === 'multiselect') {
-        try {
-            const parsed: unknown = safeParseJSON(value);
-            if (Array.isArray(parsed)) {
-                return parsed;
-            }
-
-            // Fallback to comma-separated string
-            return value.split(',').map((id) => id.trim()).filter((id) => id !== '');
-        } catch (error) {
-            return value.split(',').map((id) => id.trim()).filter((id) => id !== '');
+        const parsed: unknown = safeParseJSON(value);
+        if (Array.isArray(parsed)) {
+            return parsed;
         }
+        return value.split(',').map((id) => id.trim()).filter((id) => id !== '');
     }
 
     return [];
@@ -692,37 +652,6 @@ export const convertValueForServer = (value: string, fieldType: string): string|
         return parsed;
     }
     return [];
-};
-
-/**
- * Convert server response values to the format expected by the UI
- * @param value - The value from server (string or array)
- * @param fieldType - The field type ('select' or 'multiselect')
- * @returns String representation for UI storage
- */
-export const convertValueFromServer = (value: string | string[], fieldType: string): string => {
-    if (value === null || value === undefined) {
-        return '';
-    }
-
-    if (fieldType === 'select') {
-        return Array.isArray(value) ? (value[0] || '') : String(value);
-    }
-
-    if (fieldType === 'multiselect') {
-        if (Array.isArray(value)) {
-            try {
-                return JSON.stringify(value);
-            } catch (error) {
-                logError('Error converting value from server to string', error);
-                return '';
-            }
-        }
-
-        return String(value);
-    }
-
-    return String(value);
 };
 
 export const isCustomFieldSamlLinked = (customField?: CustomProfileFieldModel): boolean => {

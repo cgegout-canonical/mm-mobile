@@ -20,7 +20,7 @@ import {
     PostOptionsScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Save and Unsave Message', () => {
@@ -68,9 +68,7 @@ describe('Messaging - Save and Unsave Message', () => {
         // * Verify saved text is displayed on the post pre-header
         await wait(timeouts.ONE_SEC);
         const {postListPostItemPreHeaderText} = ChannelScreen.getPostListPostItem(post.id, message);
-        if (isAndroid()) {
-            await waitForElementToExist(postListPostItemPreHeaderText, timeouts.TEN_SEC);
-        }
+        await waitForElementToExist(postListPostItemPreHeaderText, timeouts.TEN_SEC);
         await expect(postListPostItemPreHeaderText).toHaveText(savedText);
 
         // # Open post options for message and tap on unsave option

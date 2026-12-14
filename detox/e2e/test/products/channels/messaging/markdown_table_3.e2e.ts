@@ -23,7 +23,7 @@ import {
     ServerScreen,
     TableScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Markdown Table', () => {
@@ -95,15 +95,7 @@ describe('Messaging - Markdown Table', () => {
         await waitFor(element(by.text('Header last'))).toBeVisible(50).whileElement(by.id(TableScreen.testID.tableScrollView)).scroll(150, 'right');
         await expect(element(by.text('Right last'))).not.toBeVisible();
         const expectedElement = element(by.text('Right last'));
-        if (isIos()) {
-            // Full-view tables render every row, so waitFor(toExist) returns before any
-            // scroll. Drive the scroller until the header leaves the viewport, then until
-            // the last cell is actually visible.
-            await waitFor(element(by.text('Header last'))).not.toBeVisible().whileElement(by.id(TableScreen.testID.tableScrollView)).scroll(200, 'down');
-            await waitFor(expectedElement).toBeVisible(25).whileElement(by.id(TableScreen.testID.tableScrollView)).scroll(200, 'down');
-        } else {
-            await expect(expectedElement).toExist();
-        }
+        await expect(expectedElement).toExist();
 
         // # Go back to channel list screen
         await TableScreen.back();

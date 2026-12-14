@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {Platform, StyleSheet, View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
 
 import {Screens} from '@constants';
 import {navigateToScreen} from '@screens/navigation';
@@ -35,30 +35,8 @@ describe('MarkdownTable', () => {
         jest.mocked(navigateToScreen).mockClear();
     });
 
-    const originalOS = Platform.OS;
-
     afterEach(() => {
-        Platform.OS = originalOS;
         CallbackStore.removeCallback();
-    });
-
-    it('should open a 3-column full table as flex on iOS', async () => {
-        const {getByTestId} = renderWithIntlAndTheme(
-            <MarkdownTable numColumns={3}>
-                {tableRows(3)}
-            </MarkdownTable>,
-        );
-
-        await act(async () => {
-            await Promise.resolve();
-        });
-
-        fireEvent.press(getByTestId('markdown_table'));
-
-        expect(navigateToScreen).toHaveBeenCalledWith(
-            Screens.TABLE,
-            expect.objectContaining({renderAsFlex: true}),
-        );
     });
 
     it('should open an 8-column full table with an explicit width', async () => {
@@ -81,8 +59,6 @@ describe('MarkdownTable', () => {
     });
 
     it('should keep Android expanded tables on an explicit width', async () => {
-        Platform.OS = 'android';
-
         const {getByTestId} = renderWithIntlAndTheme(
             <MarkdownTable numColumns={3}>
                 {tableRows(3)}

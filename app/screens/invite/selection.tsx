@@ -264,7 +264,6 @@ export default function Selection({
         return typeof item === 'string' ? (
             <TouchableWithFeedback
                 key={key}
-                index={key}
                 onPress={() => onSelectItem(item)}
                 underlayColor={changeOpacity(theme.buttonBg, 0.08)}
                 type='native'

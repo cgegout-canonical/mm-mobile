@@ -19,7 +19,6 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Account - Edit Profile', () => {
@@ -55,21 +54,12 @@ describe('Account - Edit Profile', () => {
         await expect(EditProfileScreen.saveButton).toBeVisible();
         await expect(EditProfileScreen.getEditProfilePicture(testUser.id)).toExist();
         await waitFor(EditProfileScreen.firstNameInput).toExist().withTimeout(2000);
-        if (isIos()) {
-            await expect(EditProfileScreen.firstNameInput).toHaveValue(testUser.first_name);
-            await expect(EditProfileScreen.lastNameInput).toHaveValue(testUser.last_name);
-            await expect(EditProfileScreen.usernameInput).toHaveValue(testUser.username);
-            await expect(EditProfileScreen.emailInputDisabled).toHaveValue(testUser.email);
-            await expect(EditProfileScreen.nicknameInput).toHaveValue(testUser.nickname);
-            await expect(EditProfileScreen.positionInput).toHaveValue(testUser.position);
-        } else {
-            await expect(EditProfileScreen.firstNameInput).toHaveText(testUser.first_name);
-            await expect(EditProfileScreen.lastNameInput).toHaveText(testUser.last_name);
-            await expect(EditProfileScreen.usernameInput).toHaveText(testUser.username);
-            await expect(EditProfileScreen.emailInputDisabled).toHaveText(testUser.email);
-            await expect(EditProfileScreen.nicknameInput).toHaveText(testUser.nickname);
-            await expect(EditProfileScreen.positionInput).toHaveText(testUser.position);
-        }
+        await expect(EditProfileScreen.firstNameInput).toHaveText(testUser.first_name);
+        await expect(EditProfileScreen.lastNameInput).toHaveText(testUser.last_name);
+        await expect(EditProfileScreen.usernameInput).toHaveText(testUser.username);
+        await expect(EditProfileScreen.emailInputDisabled).toHaveText(testUser.email);
+        await expect(EditProfileScreen.nicknameInput).toHaveText(testUser.nickname);
+        await expect(EditProfileScreen.positionInput).toHaveText(testUser.position);
         await expect(EditProfileScreen.emailInputDescription).toHaveText('Email must be updated using a web client or desktop application.');
 
         // # Go back to account screen

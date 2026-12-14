@@ -35,7 +35,7 @@ inputs:
   triage-lanes:
     description: Comma-separated commit-status contexts the one PR-wide triage check summarises
     required: false
-    default: e2e-test/detox-ios,e2e-test/detox-ipad,e2e-test/detox-android,e2e-test/maestro-ios,e2e-test/maestro-android
+    default: e2e-test/e2e-test/e2e-test/detox-android,e2e-test/e2e-test/maestro-android
   rerun-attempts:
     description: Automatic re-runs a lane red only on infrastructure may get (see e2e-tests-rerun.yml); 0 turns it off. The calling job needs actions read.
     required: false
@@ -98,7 +98,7 @@ runs:
         triage-status-context: ${{ inputs.triage-status-context }}
         triage-lanes: ${{ inputs.triage-lanes }}
         lane: ${{ inputs.job-key }}
-        lane-job-filter: ${{ inputs.lane-job-filter || (contains(inputs.job-key, 'maestro-ios') && 'maestro-ios,Maestro iOS,build-ios-simulator,provision,Validate Maestro' || (contains(inputs.job-key, 'maestro-android') && 'maestro-android,Maestro Android,build-android-apk-maestro,provision,Validate Maestro' || (contains(inputs.job-key, 'detox-ios') && 'detox-ios,Detox iOS,build-ios-simulator,provision' || (contains(inputs.job-key, 'detox-ipad') && 'detox-ipad,build-ios-simulator,provision' || (contains(inputs.job-key, 'detox-android') && 'detox-android,Detox Android,build-android-apk,provision,!maestro' || inputs.job-key))))) }}
+        lane-job-filter: ${{ inputs.lane-job-filter || (contains(inputs.job-key, 'maestro-android') && 'maestro-android,Maestro Android,build-android-apk-maestro,provision,Validate Maestro' || (contains(inputs.job-key, 'detox-android') && 'detox-android,Detox Android,build-android-apk,provision,!maestro' || inputs.job-key)) }}
         history-lane: ${{ inputs.history-lane }}
         history-report: ${{ inputs.history-report }}
         evidence-dir: triage-evidence

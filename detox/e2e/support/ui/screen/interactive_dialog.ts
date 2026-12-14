@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {isAndroid, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class InteractiveDialogScreen {
@@ -20,7 +20,7 @@ class InteractiveDialogScreen {
     closeButton = element(by.id(this.testID.closeButton));
     cancelButton = element(by.id(this.testID.cancelButton));
 
-    platformCancelButton = isAndroid() ? element(by.text('CANCEL')) : element(by.label('Cancel')).atIndex(0);
+    platformCancelButton = element(by.text('CANCEL'));
 
     appsFormCloseButton = element(by.id('close.interactive_dialog.button'));
     integrationSelectorCancel = element(by.id(this.testID.integrationSelectorCancel));
@@ -152,12 +152,7 @@ class InteractiveDialogScreen {
                     await expect(this.cancelButton).toExist();
                     await this.cancelButton.tap();
                 } catch {
-                    if (isAndroid()) {
-                        await device.pressBack();
-                    } else {
-                        await expect(this.platformCancelButton).toExist();
-                        await this.platformCancelButton.tap();
-                    }
+                    await device.pressBack();
                 }
             }
         }

@@ -29,7 +29,7 @@ internal fun insertPostInChannel(db: WMDatabase, channelId: String, earliest: Do
                 (id, channel_id, earliest, latest, _changed, _status) 
                 VALUES (?, ?, ?, ?, '', 'created')
                 """.trimIndent(),
-                arrayOf(id, channelId, earliest, latest))
+                arrayOf<Any?>(id, channelId, earliest, latest))
 
         val map = Arguments.createMap()
         map.putString("id", id)
@@ -83,7 +83,7 @@ internal fun handlePostsInChannel(db: WMDatabase, channelId: String, earliest: D
             if (chunk != null) {
                 db.execute(
                         "UPDATE PostsInChannel SET earliest = ?, latest = ?, _status = 'updated' WHERE id = ?",
-                        arrayOf(
+                        arrayOf<Any?>(
                                 minOf(earliest, chunk.getDouble("earliest")),
                                 maxOf(latest, chunk.getDouble("latest")),
                                 chunk.getString("id")

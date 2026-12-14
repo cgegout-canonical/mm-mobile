@@ -8,7 +8,7 @@ description: >-
 author: Mattermost
 inputs:
   target:
-    description: The build, ios, android-detox or android-maestro
+    description: The build, android-detox or android-maestro
     required: true
   src:
     description: The directory the build's artifact was downloaded into, an absolute path

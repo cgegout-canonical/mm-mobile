@@ -3,7 +3,7 @@
 
 import {Alert} from '@support/ui/component';
 import {ChannelListScreen, HomeScreen, LoginScreen, ServerScreen} from '@support/ui/screen';
-import {isAndroid, isIos, timeouts, wait} from '@support/utils';
+import {timeouts} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class TermsOfServiceScreen {
@@ -20,7 +20,7 @@ class TermsOfServiceScreen {
     declineButton = element(by.id(this.testID.declineButton));
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.ONE_MIN : timeouts.HALF_MIN;
+        const timeout = timeouts.ONE_MIN;
 
         await waitFor(this.termsOfServiceScreen).toExist().withTimeout(timeout);
         await waitFor(this.acceptButton).toExist().withTimeout(timeout);
@@ -48,26 +48,11 @@ class TermsOfServiceScreen {
         await LoginScreen.signinButton.tap();
 
         // Optional post-login system / push-proxy alerts can cover the ToS modal.
-        if (isIos()) {
-            try {
-                await element(by.label('Not Now')).tap();
-                await wait(timeouts.HALF_SEC);
-            } catch {
-                // not present
-            }
-            try {
-                await element(by.label('Okay')).tap();
-                await wait(timeouts.HALF_SEC);
-            } catch {
-                // not present
-            }
-        } else {
-            try {
-                await waitFor(Alert.okayButton).toExist().withTimeout(timeouts.TWO_SEC);
-                await Alert.okayButton.tap();
-            } catch {
-                // not present
-            }
+        try {
+            await waitFor(Alert.okayButton).toExist().withTimeout(timeouts.TWO_SEC);
+            await Alert.okayButton.tap();
+        } catch {
+            // not present
         }
 
         // Assert the post-login destination first: the channel list exists underneath the

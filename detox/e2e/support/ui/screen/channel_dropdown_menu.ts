@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {BrowseChannelsScreen} from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, waitForElementToExist} from '@support/utils';
 import {expect} from 'detox';
 
 class ChannelDropdownMenuScreen {
@@ -28,16 +28,11 @@ class ChannelDropdownMenuScreen {
         // # Open channel dropdown menu screen
         await waitForElementToExist(BrowseChannelsScreen.channelDropdown, timeouts.TEN_SEC);
 
-        const disableSync = isAndroid();
-        if (disableSync) {
-            await disableSynchronization();
-        }
+        await disableSynchronization();
         try {
             await BrowseChannelsScreen.channelDropdown.tap();
         } finally {
-            if (disableSync) {
-                await enableSynchronization();
-            }
+            await enableSynchronization();
         }
 
         return this.toBeVisible();

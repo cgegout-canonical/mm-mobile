@@ -22,7 +22,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Message Draft', () => {
@@ -61,11 +61,7 @@ describe('Messaging - Message Draft', () => {
         await ChannelScreen.postInput.replaceText(message);
 
         // * Verify message draft exists in post draft
-        if (isIos()) {
-            await expect(ChannelScreen.postInput).toHaveValue(message);
-        } else {
-            await expect(ChannelScreen.postInput).toHaveText(message);
-        }
+        await expect(ChannelScreen.postInput).toHaveText(message);
 
         // # Go back to channel list, then fully close and re-open the app.
         await ChannelScreen.back();
@@ -77,11 +73,7 @@ describe('Messaging - Message Draft', () => {
         await ChannelScreen.open(channelsCategory, testChannel.name);
 
         // * Verify message draft still exists in post draft
-        if (isIos()) {
-            await expect(ChannelScreen.postInput).toHaveValue(message);
-        } else {
-            await expect(ChannelScreen.postInput).toHaveText(message);
-        }
+        await expect(ChannelScreen.postInput).toHaveText(message);
 
         // # Clear post draft and go back to channel list screen
         await ChannelScreen.postInput.clearText();

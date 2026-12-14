@@ -57,10 +57,7 @@ jobs:
           branch: ${{ env.TRUNK }}
           suites: >-
             [{"name": "mobile-main-detox-android", "test_root": "."},
-             {"name": "mobile-main-detox-ios", "test_root": "."},
-             {"name": "mobile-main-detox-ipad", "test_root": "."},
-             {"name": "mobile-main-maestro-android-e2e", "test_root": "."},
-             {"name": "mobile-main-maestro-ios-e2e", "test_root": "."}]
+             {"name": "mobile-main-maestro-android-e2e", "test_root": "."}]
           github-token: ${{ github.token }}
           label: e2e-autofix
           extra-labels: AI/babysit,AI/ConflictsBabysit

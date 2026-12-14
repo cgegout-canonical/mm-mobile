@@ -22,7 +22,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, isIos, reloadApp, timeouts, wait} from '@support/utils';
+import {reloadApp, timeouts, wait} from '@support/utils';
 import {withTransportRetry} from '@support/utils/transport_retry';
 import {waitFor} from 'detox';
 
@@ -103,9 +103,6 @@ describe('Channels - Channel Bookmarks', () => {
         await ChannelListScreen.tapSidebarPublicChannelDisplayName(channel.name);
         await ChannelScreen.dismissScheduledPostTooltip();
         const channelScreen = await ChannelScreen.toBeVisible();
-        if (isIos()) {
-            await wait(timeouts.TWO_SEC);
-        }
         return channelScreen;
     };
 
@@ -179,37 +176,35 @@ describe('Channels - Channel Bookmarks', () => {
 
     afterEach(async () => {
         // Android safety net: Back up to 4x only if channel_list.screen not visible.
-        if (isAndroid()) {
-            try {
-                await waitFor(ChannelBookmarkScreen.addErrorTitle).toBeVisible().withTimeout(timeouts.TWO_SEC);
-                await ChannelBookmarkScreen.errorOkButton.tap();
-            } catch {
-                // No bookmark error alert is present.
-            }
+        try {
+            await waitFor(ChannelBookmarkScreen.addErrorTitle).toBeVisible().withTimeout(timeouts.TWO_SEC);
+            await ChannelBookmarkScreen.errorOkButton.tap();
+        } catch {
+            // No bookmark error alert is present.
+        }
 
-            // Back-press until the channel list is reached, then reload if it never is. TWO_SEC
-            // detection: a 1s probe missed the fresh channel_list.screen and minimized the app.
-            for (let i = 0; i < 4; i++) {
-                try {
-                    // eslint-disable-next-line no-await-in-loop
-                    await waitFor(element(by.id('channel_list.screen'))).
-                        toExist().
-                        withTimeout(timeouts.TWO_SEC);
-                    break; // Channel list is already showing — stop pressing back
-                } catch {
-                    // Not at channel list yet — dismiss the top-most layer
-                    // eslint-disable-next-line no-await-in-loop
-                    await device.pressBack();
-                    // eslint-disable-next-line no-await-in-loop
-                    await wait(timeouts.ONE_SEC);
-                }
-            }
+        // Back-press until the channel list is reached, then reload if it never is. TWO_SEC
+        // detection: a 1s probe missed the fresh channel_list.screen and minimized the app.
+        for (let i = 0; i < 4; i++) {
             try {
-                await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TWO_SEC);
+                // eslint-disable-next-line no-await-in-loop
+                await waitFor(element(by.id('channel_list.screen'))).
+                    toExist().
+                    withTimeout(timeouts.TWO_SEC);
+                break; // Channel list is already showing — stop pressing back
             } catch {
-                await reloadApp();
-                await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TEN_SEC);
+                // Not at channel list yet — dismiss the top-most layer
+                // eslint-disable-next-line no-await-in-loop
+                await device.pressBack();
+                // eslint-disable-next-line no-await-in-loop
+                await wait(timeouts.ONE_SEC);
             }
+        }
+        try {
+            await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TWO_SEC);
+        } catch {
+            await reloadApp();
+            await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TEN_SEC);
         }
         try {
             await HomeScreen.channelListTab.tap();

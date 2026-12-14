@@ -21,7 +21,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts} from '@support/utils';
+import {getRandomId, timeouts} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Message Reply', () => {
@@ -61,11 +61,7 @@ describe('Messaging - Message Reply', () => {
         const {post} = await ChannelScreen.postMessageAndVerify(message, testChannel.id, siteOneUrl);
         const {postListPostItem} = ChannelScreen.getPostListPostItem(post.id, message);
         await waitFor(postListPostItem).toExist().withTimeout(timeouts.FOUR_SEC);
-        if (isAndroid()) {
-            await waitFor(postListPostItem).toBeVisible(15).withTimeout(timeouts.FOUR_SEC);
-        } else {
-            await waitFor(postListPostItem).toBeVisible().withTimeout(timeouts.FOUR_SEC);
-        }
+        await waitFor(postListPostItem).toBeVisible(15).withTimeout(timeouts.FOUR_SEC);
 
         await postListPostItem.tap();
 

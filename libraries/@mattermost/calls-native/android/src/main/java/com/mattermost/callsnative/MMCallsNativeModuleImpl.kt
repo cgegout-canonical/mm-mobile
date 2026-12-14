@@ -58,26 +58,6 @@ class MMCallsNativeModuleImpl(private val context: ReactApplicationContext) {
     private var btActive = false
 
     // -------------------------------------------------------------------------
-    // Call UI stubs — iOS-only (Telecom/ConnectionService not yet implemented)
-    // -------------------------------------------------------------------------
-
-    fun reportOutgoingCall(promise: Promise?) {
-        promise?.resolve(null)
-    }
-
-    fun reportConnected(promise: Promise?) {
-        promise?.resolve(null)
-    }
-
-    fun reportEnded(promise: Promise?) {
-        promise?.resolve(null)
-    }
-
-    fun setMuted(promise: Promise?) {
-        promise?.resolve(null)
-    }
-
-    // -------------------------------------------------------------------------
     // Foreground service
     // -------------------------------------------------------------------------
 

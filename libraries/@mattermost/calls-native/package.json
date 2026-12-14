@@ -1,7 +1,7 @@
 {
   "name": "@mattermost/calls-native",
   "version": "0.0.0",
-  "description": "Native PushKit + CallKit bridge for Mattermost Calls",
+  "description": "Android audio and foreground service bridge for Mattermost Calls",
   "main": "src/index",
   "codegenConfig": {
     "name": "MMCallsNativeSpec",

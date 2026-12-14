@@ -5,6 +5,9 @@
     "scheme": "mattermost",
     "plugins": [
       "expo-router"
+    ],
+    "platforms": [
+      "android"
     ]
   }
 }

@@ -83,9 +83,6 @@ export type StateContext = {
     // Enabled flag - allows disabling keyboard event processing when screen is not focused
     isEnabled: SharedValue<boolean>;
 
-    // Spurious event detection - tracks maximum progress to detect backwards progress
-    maxKeyboardProgress: SharedValue<number>;
-
     // Scroll tracking
     postInputTranslateY: SharedValue<number>; // Input container position (also drives scroll padding via useAnimatedProps)
     scrollOffset: SharedValue<number>; // Scroll offset for iOS contentInset compensation

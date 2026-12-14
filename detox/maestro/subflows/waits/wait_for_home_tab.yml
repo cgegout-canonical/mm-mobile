@@ -23,11 +23,3 @@ appId: ${MAESTRO_APP_ID}
           visible:
             id: "tab_bar.home.tab"
           timeout: 180000
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "tab_bar.home.tab"
-          timeout: 180000

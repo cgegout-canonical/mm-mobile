@@ -21,7 +21,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isIos, timeouts, wait, waitForElementToExist, waitForElementToHaveText} from '@support/utils';
+import {timeouts, waitForElementToExist, waitForElementToHaveText} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Channels - Channel Post List', () => {
@@ -55,28 +55,6 @@ describe('Channels - Channel Post List', () => {
         await expect(ChannelScreen.backButton).toExist();
         await expect(ChannelScreen.headerTitle).toHaveText(testChannel.display_name);
 
-        if (isIos()) {
-            await disableSynchronization();
-            try {
-                /* eslint-disable no-await-in-loop -- bounded scroll toward the intro footer */
-                for (let i = 0; i < 6; i++) {
-                    try {
-                        await expect(ChannelScreen.introDisplayName).toExist();
-                        break;
-                    } catch {
-                        try {
-                            await ChannelScreen.postList.getFlatList().scroll(250, 'down', 0.5, 0.5);
-                        } catch {
-                            // List edge.
-                        }
-                        await wait(timeouts.HALF_SEC);
-                    }
-                }
-                /* eslint-enable no-await-in-loop */
-            } finally {
-                await enableSynchronization();
-            }
-        }
         await ChannelScreen.waitForIntro(
             () => waitForElementToHaveText(ChannelScreen.introDisplayName, testChannel.display_name, timeouts.HALF_MIN),
             {category: 'channels', channelName: testChannel.name},

@@ -32,7 +32,7 @@ import {
     ServerScreen,
     ServerListScreen,
 } from '@support/ui/screen';
-import {isAndroid, isIos, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect} from 'detox';
 
 const itWithThreeServers = hasThreeDistinctServers ? it : it.skip;
@@ -232,17 +232,9 @@ describe('Server Login - Server List', () => {
         await ServerListScreen.tapAddServerButton();
         await waitForElementToExist(ServerScreen.headerTitleAddServer, timeouts.TEN_SEC);
         await ServerScreen.serverUrlInput.replaceText(serverTwoUrl);
-        if (isAndroid()) {
-            await ServerScreen.serverUrlInput.tapReturnKey();
-        }
+        await ServerScreen.serverUrlInput.tapReturnKey();
         await ServerScreen.serverDisplayNameInput.replaceText(serverTwoDisplayName);
-        if (isAndroid()) {
-            await ServerScreen.serverDisplayNameInput.tapReturnKey();
-        }
-
-        if (isIos()) {
-            await ServerScreen.tapConnectButton();
-        }
+        await ServerScreen.serverDisplayNameInput.tapReturnKey();
 
         // * Verify same name server error
         const sameNameServerError = 'You are using this name for another server.';
@@ -250,17 +242,9 @@ describe('Server Login - Server List', () => {
 
         // # Attempt to add a server already logged in and with active session, with the same server display name
         await ServerScreen.serverUrlInput.replaceText(serverOneUrl);
-        if (isAndroid()) {
-            await ServerScreen.serverUrlInput.tapReturnKey();
-        }
+        await ServerScreen.serverUrlInput.tapReturnKey();
         await ServerScreen.serverDisplayNameInput.replaceText(serverOneDisplayName);
-        if (isAndroid()) {
-            await ServerScreen.serverDisplayNameInput.tapReturnKey();
-        }
-
-        if (isIos()) {
-            await ServerScreen.tapConnectButton();
-        }
+        await ServerScreen.serverDisplayNameInput.tapReturnKey();
 
         // * Verify same name server error
         await expect(ServerScreen.serverDisplayNameInputError).toHaveText(sameNameServerError);

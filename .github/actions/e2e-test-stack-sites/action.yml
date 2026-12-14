@@ -13,7 +13,7 @@ description: >-
 
 inputs:
   batch:
-    description: The batch create named, e.g. dt-ios-pr
+    description: The batch create named, e.g. dt-andr-pr
     required: true
   shard:
     description: The shard's 1-based run id; its own server is index shard - 1
@@ -147,7 +147,7 @@ runs:
         echo "role=${ROLE:-none}: SITE_1=server $server, SITE_2=server $site2_index, SITE_3=${site3_label}, pool_guard=$GUARD"
 
     # Each worker owns server SHARD-1. SITE_2 and SITE_3 are the first two of servers 0-2 that are not the worker's; a
-    # batch of fewer than 3 (iPad, whose specs use neither) leaves the missing ones unset. Specs sign in to them with
+    # batch of fewer than 3 leaves the missing ones unset. Specs sign in to them with
     # ADMIN_*, so their admin must be SITE_1's, as create's shared admin password makes it.
     - name: assign-sites-v2
       if: inputs.layout == 'v2'

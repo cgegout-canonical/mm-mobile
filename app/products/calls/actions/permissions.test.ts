@@ -1,17 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Platform} from 'react-native';
 import Permissions from 'react-native-permissions';
 
 import {hasBluetoothPermission, hasMicrophonePermission} from './permissions';
 
 jest.mock('react-native-permissions', () => ({
     PERMISSIONS: {
-        IOS: {
-            BLUETOOTH: 'ios.bluetooth',
-            MICROPHONE: 'ios.microphone',
-        },
         ANDROID: {
             BLUETOOTH_CONNECT: 'android.bluetooth_connect',
             RECORD_AUDIO: 'android.record_audio',
@@ -30,7 +25,6 @@ jest.mock('react-native-permissions', () => ({
 describe('Permissions', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        Platform.select = jest.fn((options) => options.ios);
     });
 
     describe('hasBluetoothPermission', () => {
@@ -55,7 +49,6 @@ describe('Permissions', () => {
         });
 
         it('should handle Android permissions', async () => {
-            Platform.select = jest.fn((options: Record<string, unknown>) => options.default);
             jest.mocked(Permissions.check).mockResolvedValue(Permissions.RESULTS.GRANTED);
             await hasBluetoothPermission();
             expect(Permissions.check).toHaveBeenCalledWith(Permissions.PERMISSIONS.ANDROID.BLUETOOTH_CONNECT);
@@ -84,7 +77,6 @@ describe('Permissions', () => {
         });
 
         it('should handle Android permissions', async () => {
-            Platform.select = jest.fn((options: Record<string, unknown>) => options.default);
             jest.mocked(Permissions.check).mockResolvedValue(Permissions.RESULTS.GRANTED);
             await hasMicrophonePermission();
             expect(Permissions.check).toHaveBeenCalledWith(Permissions.PERMISSIONS.ANDROID.RECORD_AUDIO);

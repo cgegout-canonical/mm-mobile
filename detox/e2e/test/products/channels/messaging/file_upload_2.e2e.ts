@@ -22,7 +22,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, isIos, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - File Upload', () => {
@@ -100,11 +100,7 @@ describe('Messaging - File Upload', () => {
         await waitFor(galleryCloseButton).toExist().withTimeout(timeouts.TEN_SEC);
 
         // # Dismiss gallery — .atIndex(0) on iOS for RNGH duplicate testID (see MM-T325_1).
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-        }
+        await device.pressBack();
         await waitFor(galleryCloseButton).not.toExist().withTimeout(timeouts.TEN_SEC);
         await wait(timeouts.ONE_SEC);
 
@@ -112,33 +108,4 @@ describe('Messaging - File Upload', () => {
         await ChannelScreen.back();
     });
 
-    it('MM-T330_1 - iOS only — inline image with size specified renders in the channel', async () => {
-        if (!isIos()) {
-            return;
-        }
-
-        // # Post a markdown image with explicit pixel dimensions via API (`![alt](url =WxH)`)
-        const imageUrl = 'https://www.mattermost.com/wp-content/uploads/2022/02/logoHorizontal.png';
-        const markdownMessage = `![Mattermost Logo](${imageUrl} =100x100)`;
-        const {post} = await Post.apiCreatePost(siteOneUrl, {
-            channelId: testChannel.id,
-            message: markdownMessage,
-        });
-
-        // # Open channel screen
-        await ChannelScreen.open(channelsCategory, testChannel.name);
-        await wait(timeouts.TWO_SEC);
-
-        // * Verify the post with the markdown image is visible
-        const {postListPostItem} = ChannelScreen.getPostListPostItem(post.id, '');
-        await waitFor(postListPostItem).toBeVisible().withTimeout(timeouts.TEN_SEC);
-        await expect(postListPostItem).toBeVisible();
-
-        // * Verify the post renders without crashing when a sized inline image is present
-        // (no testID on the inline image itself).
-        await expect(postListPostItem).toBeVisible();
-
-        // # Go back to channel list screen
-        await ChannelScreen.back();
-    });
 });

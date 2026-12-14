@@ -3,7 +3,7 @@
 
 import {User} from '@support/server_api';
 import {Alert} from '@support/ui/component';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class ScheduledMessageScreen {
@@ -18,9 +18,9 @@ class ScheduledMessageScreen {
         scheduledDraftTime: 'scheduled_post_header.scheduled_at',
     };
 
-    selectDateButton = element(by.text(isIos()? 'Select Date': 'SELECT DATE'));
-    selectTimeButton = element(by.text(isIos()? 'Select Time': 'SELECT TIME'));
-    saveButton = element(by.text(isIos()? 'Save': 'SAVE'));
+    selectDateButton = element(by.text('SELECT DATE'));
+    selectTimeButton = element(by.text('SELECT TIME'));
+    saveButton = element(by.text('SAVE'));
     androidCalenderOkButton = element(by.text('OK'));
     scheduledDraftTime = element(by.id(this.testID.scheduledDraftTime));
     customDateTimePickerScreen = element(by.id(this.testID.customDateTimePickerScreen));
@@ -69,46 +69,8 @@ class ScheduledMessageScreen {
         await this.deleteDraftPost(this.deleteDraft);
     };
 
-    // The spinner is a UIDatePicker on most iOS versions and a UIPickerView on others.
-    private nudgeIosPicker = async (): Promise<boolean> => {
-        try {
-            await element(by.type('UIDatePicker')).swipe('up', 'slow', 0.2);
-            return true;
-        } catch {
-            try {
-                await element(by.type('UIPickerView')).atIndex(0).swipe('up', 'slow', 0.2);
-                return true;
-            } catch {
-                return false;
-            }
-        }
-    };
-
     selectDateTime = async () => {
         await this.selectTimeButton.tap();
-        if (isIos()) {
-            const saveButton = element(by.id('reschedule_draft.save.button'));
-            await waitFor(saveButton).toExist().withTimeout(timeouts.FIVE_SEC);
-
-            /* eslint-disable no-await-in-loop -- swipe the spinner until the save commits */
-            for (let attempt = 0; attempt < 4; attempt++) {
-                if (!await this.nudgeIosPicker()) {
-                    throw new Error('ScheduleMessageScreen.selectDateTime: no iOS date picker was available to swipe');
-                }
-                await wait(timeouts.HALF_SEC);
-                await saveButton.tap();
-                try {
-                    await waitFor(this.customDateTimePickerScreen).not.toExist().withTimeout(timeouts.FIVE_SEC);
-                    return;
-                } catch {
-                    // Still on the picker: the swipe either landed back on the original
-                    // time or canSave was still being recomputed. Swipe again.
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-
-            throw new Error('ScheduleMessageScreen.selectDateTime: the picker was still on screen after 4 swipe-and-save attempts, so the new time never committed');
-        }
         await this.selectDateButton.tap();
         await this.selectTimeButton.tap();
         await this.saveButton.tap();
@@ -116,13 +78,9 @@ class ScheduledMessageScreen {
 
     clickRescheduleOption = async () => {
         await this.rescheduleOption.tap();
-        if (isIos()) {
-            await waitFor(this.customDateTimePickerScreen).toBeVisible().withTimeout(timeouts.FOUR_SEC);
-            await expect(this.customDateTimePickerScreen).toBeVisible();
-        } else {
-            // to close native calander picker
-            await device.pressBack();
-        }
+
+        // to close native calander picker
+        await device.pressBack();
     };
 
     /**

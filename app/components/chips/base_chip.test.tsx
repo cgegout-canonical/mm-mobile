@@ -122,7 +122,7 @@ describe('BaseChip', () => {
         );
 
         expect(getByTestId('base_chip').props.entering).toBeTruthy();
-        expect(getByTestId('base_chip').props.exiting).toBeTruthy();
+        expect(getByTestId('base_chip').props.exiting).toBeUndefined();
     });
 
     it('should not handle animations when showAnimation is false', () => {

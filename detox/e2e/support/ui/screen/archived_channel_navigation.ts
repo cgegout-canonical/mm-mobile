@@ -1,14 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// Shared helpers for opening an archived channel in tests.
-//
-// Platform split:
-//   Android — Browse Channels → archived filter → tap channel (baseline flow;
-//             search/permalink regressed MM-T1671_1 + MM-T1722_1).
-//   iOS     — search → permalink → jumpToRecentMessages, with Browse Channels
-//             as fallback when the archived draft never mounts.
-
 import {Post} from '@support/server_api';
 import {siteOneUrl} from '@support/test_config';
 import BrowseChannelsScreen from '@support/ui/screen/browse_channels';
@@ -16,7 +8,7 @@ import ChannelScreen from '@support/ui/screen/channel';
 import ChannelDropdownMenuScreen from '@support/ui/screen/channel_dropdown_menu';
 import PermalinkScreen from '@support/ui/screen/permalink';
 import SearchMessagesScreen from '@support/ui/screen/search_messages';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait, waitForElementToExist} from '@support/utils';
 import {waitFor} from 'detox';
 
 // Open Browse Channels and select the Archived filter.
@@ -99,7 +91,6 @@ async function openArchivedChannelViaBrowseChannels(channelName: string) {
     await waitForArchivedChannelDestination();
 }
 
-// iOS-only: the Browse Channels tap does not reliably navigate on iOS, so go via a permalink.
 // Locate the result by postId — the search renderer splits the message across several Text nodes.
 async function openArchivedChannelViaSearchPermalink(searchableMessage: string, postId: string) {
     await SearchMessagesScreen.open();
@@ -148,63 +139,37 @@ async function openArchivedChannelViaSearchPermalink(searchableMessage: string, 
     }
 }
 
-// Open an archived channel using the platform-appropriate navigation path.
-//   Android: Browse Channels → archived filter → tap channel.
-//   iOS:     search → permalink → jumpToRecentMessages.
+// Open from Browse Channels, falling back to the post permalink.
 export async function openArchivedChannel(
     channelName: string,
     searchableMessage: string,
     postId: string,
 ) {
-    if (isAndroid()) {
-        try {
-            await openArchivedChannelViaBrowseChannels(channelName);
-        } catch (error) {
-            // Only fall back after the browse destination assert failed — do not mask it silently.
-            // eslint-disable-next-line no-console
-            console.warn(
-                `[openArchivedChannel] Browse path failed for "${channelName}"; falling back to search/permalink. ` +
-                `${error instanceof Error ? error.message : String(error)}`,
-            );
-            await openArchivedChannelViaSearchPermalink(searchableMessage, postId);
-        }
-    } else {
-        try {
-            await openArchivedChannelViaSearchPermalink(searchableMessage, postId);
-        } catch (error) {
-            // Permalink can land on the channel before local deleteAt is set, so the
-            // archived draft never mounts. Recover via Browse Channels.
-            // eslint-disable-next-line no-console
-            console.warn(
-                `[openArchivedChannel] Search/permalink path failed for "${channelName}"; falling back to Browse Channels. ` +
-                `${error instanceof Error ? error.message : String(error)}`,
-            );
-            try {
-                await SearchMessagesScreen.close();
-            } catch {
-                // Already off search.
-            }
-            await openArchivedChannelViaBrowseChannels(channelName);
-        }
+    try {
+        await openArchivedChannelViaBrowseChannels(channelName);
+    } catch (error) {
+        // Only fall back after the browse destination assert failed — do not mask it silently.
+        // eslint-disable-next-line no-console
+        console.warn(
+            `[openArchivedChannel] Browse path failed for "${channelName}"; falling back to search/permalink. ` +
+            `${error instanceof Error ? error.message : String(error)}`,
+        );
+        await openArchivedChannelViaSearchPermalink(searchableMessage, postId);
     }
 }
 
 // Close the archived channel and return to the channel list.
-//   Android (Browse Channels path): back → dismiss Browse Channels modal.
-//   iOS (search/permalink path):    back → channel list (no modal).
 export async function closeArchivedChannel() {
     await ChannelScreen.back();
     await wait(timeouts.ONE_SEC);
 
-    if (isAndroid()) {
-        // After Browse Channels path, the modal is still open beneath channel.screen.
-        try {
-            await waitFor(BrowseChannelsScreen.closeButton).toExist().withTimeout(timeouts.FOUR_SEC);
-        } catch {
-            // Browse Channels already dismissed.
-            return;
-        }
-        await BrowseChannelsScreen.closeButton.tap();
-        await waitFor(BrowseChannelsScreen.closeButton).not.toExist().withTimeout(timeouts.TEN_SEC);
+    // After Browse Channels path, the modal is still open beneath channel.screen.
+    try {
+        await waitFor(BrowseChannelsScreen.closeButton).toExist().withTimeout(timeouts.FOUR_SEC);
+    } catch {
+        // Browse Channels already dismissed.
+        return;
     }
+    await BrowseChannelsScreen.closeButton.tap();
+    await waitFor(BrowseChannelsScreen.closeButton).not.toExist().withTimeout(timeouts.TEN_SEC);
 }

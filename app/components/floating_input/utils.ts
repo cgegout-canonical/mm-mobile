@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {type NativeSyntheticEvent, Platform, type TargetedEvent, type TextInputFocusEventData, type TextStyle} from 'react-native';
+import type {NativeSyntheticEvent, TargetedEvent, TextInputFocusEventData, TextStyle} from 'react-native';
 
 export const onExecution = (
     e: NativeSyntheticEvent<TextInputFocusEventData>,
@@ -21,7 +21,7 @@ export const getLabelPositions = (style: TextStyle, labelStyle: TextStyle, small
     const labelFontSize = labelStyle.fontSize || 16;
     const smallLabelFontSize = smallLabelStyle.fontSize || 10;
     const fontSizeDiff = textInputFontSize - labelFontSize;
-    const unfocused = (height * 0.5) + (fontSizeDiff * (Platform.OS === 'android' ? 0.5 : 0.6));
+    const unfocused = (height + fontSizeDiff) * 0.5;
     const focused = -(labelFontSize + smallLabelFontSize) * 0.25;
     return [unfocused, focused];
 };

@@ -41,8 +41,8 @@ import { dirname, join } from "path";
 import { promisify } from "util";
 
 // src/common.ts
-var LANES = ["detox-ios", "detox-ipad", "detox-android", "maestro-ios", "maestro-android"];
-var PR_LANES = ["detox-ios", "detox-android"];
+var LANES = ["detox-android", "maestro-android"];
+var PR_LANES = ["detox-android"];
 var SHA = /^[0-9a-f]{40}$/;
 var PR_NUMBER = /^[1-9][0-9]{0,6}$/;
 var TRUSTED = /^(?:main|release-[0-9]+\.[0-9]+)$/;
@@ -57,18 +57,13 @@ function firstBadLane(raw) {
   }
   return void 0;
 }
-var IPHONE = { platform: "ios", name: "iPhone 17 Pro", os: "iOS 26.5" };
-var PIXEL = { platform: "android", avd: "detox_pixel_8", apiLevel: "35" };
+var PIXEL = { avd: "detox_pixel_8", apiLevel: "35" };
 var LANE_DEVICE = {
-  "detox-ios": IPHONE,
-  "detox-ipad": { platform: "ios", name: "iPad Pro 13-inch (M5)", os: "iOS 26.5" },
   "detox-android": PIXEL,
-  "maestro-ios": IPHONE,
   "maestro-android": PIXEL
 };
 function deviceName(lane) {
   const device = LANE_DEVICE[lane];
-  if (device.platform === "ios") return device.name;
   const model = device.avd.replace(/^detox_/, "").replace(/_/g, " ");
   return `${model.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())} (API ${device.apiLevel})`;
 }
@@ -80,7 +75,6 @@ function laneContext(lane) {
 }
 function deviceInputs(lane) {
   const device = LANE_DEVICE[lane];
-  if (device.platform === "ios") return { ios_device_name: device.name, ios_device_os_name: device.os };
   return { android_avd_name: device.avd, android_api_level: device.apiLevel };
 }
 function repoPath(repo) {
@@ -178,7 +172,6 @@ function laneReportURL(c) {
 
 // builds-manifest.json
 var builds_manifest_default = {
-  "ios-simulator-build": ["Mattermost-simulator-*.app.zip"],
   "android-debug-build": [
     "android/app/build/outputs/apk/debug/app-debug.apk",
     "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
@@ -188,7 +181,6 @@ var builds_manifest_default = {
 
 // src/manifest.ts
 var BUILD_NAME_OF = {
-  ios: "ios-simulator-build",
   "android-detox": "android-debug-build",
   "android-maestro": "android-release-build"
 };
@@ -212,33 +204,26 @@ function membersProblem(target, files) {
 }
 
 // src/build.ts
-var TARGETS = ["ios", "android-detox", "android-maestro"];
+var TARGETS = ["android-detox", "android-maestro"];
 var BUILD_CONTEXT = {
-  ios: `e2e-test/${BUILD_NAME_OF.ios}`,
   "android-detox": `e2e-test/${BUILD_NAME_OF["android-detox"]}`,
   "android-maestro": `e2e-test/${BUILD_NAME_OF["android-maestro"]}`
 };
 var LANE_TARGET = {
-  "detox-ios": "ios",
-  "detox-ipad": "ios",
-  "maestro-ios": "ios",
   "detox-android": "android-detox",
   "maestro-android": "android-maestro"
 };
 var BUILD_JOB = {
-  ios: "build-ios-simulator",
   "android-detox": "build-android-apk",
   "android-maestro": "build-android-apk-maestro"
 };
 var FINGERPRINT_JOB = "Compute build fingerprint";
 var BUILD_NAME = {
-  ios: "iOS simulator app for detox-ios, detox-ipad, maestro-ios",
   "android-detox": "Android Detox debug APKs",
   "android-maestro": "Android Maestro release APK"
 };
 function artifactName(target, runId) {
   const prefix = {
-    ios: "ios-build-simulator",
     "android-detox": "android-build-files",
     "android-maestro": "android-maestro-build-files"
   };
@@ -605,7 +590,7 @@ async function buildStart(env, gh, io) {
     refuse(io, `E2E Tests - App Build runs only from main or a release-<major>.<minor> branch, not ${ref}`);
   if (!SHA.test(sha)) refuse(io, "commit_sha must be a full 40-character commit SHA");
   if (pr && !PR_NUMBER.test(pr)) refuse(io, "pr_number must be a pull request number, or empty");
-  if (!isTarget(target)) refuse(io, "target must be ios, android-detox or android-maestro");
+  if (!isTarget(target)) refuse(io, "target must be android-detox or android-maestro");
   if (!lanes2 || firstBadLane(lanes2) !== void 0) refuse(io, "lanes must name lanes");
   const builds = buildsFor(lanes2);
   if (builds.length !== 1 || builds[0].target !== target)
@@ -1139,13 +1124,7 @@ function asList(value) {
 
 // src/dispatch.ts
 var DEFAULT_LANES = LANES.join(",");
-var REQUIRED = [
-  "e2e-test/detox-ios",
-  "e2e-test/detox-android",
-  "e2e-test/detox-ipad",
-  "e2e-test/maestro-ios",
-  "e2e-test/maestro-android"
-];
+var REQUIRED = ["e2e-test/detox-android", "e2e-test/maestro-android"];
 async function decide(env, gh, io) {
   const event = envValue(env, "EVENT");
   const dryRun = envValue(env, "DRY_RUN") === "true";

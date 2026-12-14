@@ -409,7 +409,7 @@ describe('OptionItem', () => {
 
         const {getByTestId} = renderWithIntlAndTheme(<OptionItem {...props}/>);
 
-        expect(getByTestId('option-item.toggled.true.button')).toHaveProp('disabled', true);
+        expect(getByTestId('option-item.toggled.true.button')).toBeDisabled();
     });
 
     it('should show destructive info styling when isInfoDestructive is true', () => {

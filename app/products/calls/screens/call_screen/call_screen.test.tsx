@@ -92,12 +92,11 @@ describe('CallScreen', () => {
     };
 
     beforeEach(() => {
-        jest.useFakeTimers({doNotFake: ['nextTick']});
-        jest.setSystemTime(now);
+        jest.spyOn(Date, 'now').mockReturnValue(now);
     });
 
     afterEach(() => {
-        jest.useRealTimers();
+        jest.mocked(Date.now).mockRestore();
     });
 
     // ParticipantCard reads the call from the store rather than from props.

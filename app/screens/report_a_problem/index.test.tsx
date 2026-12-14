@@ -68,7 +68,7 @@ describe('screens/report_a_problem/index', () => {
         expect(getByTestId('metadata.currentTeamId')).toHaveTextContent('');
         expect(getByTestId('metadata.serverVersion')).toHaveTextContent('Unknown (Build Unknown)');
         expect(getByTestId('metadata.appVersion')).toHaveTextContent('0.0.0 (Build 0)');
-        expect(getByTestId('metadata.appPlatform')).toHaveTextContent('ios');
+        expect(getByTestId('metadata.appPlatform')).toHaveTextContent('android');
         expect(getByTestId('metadata.deviceModel')).toHaveTextContent('Unknown');
         expect(getByTestId('reportAProblemType')).toHaveTextContent('undefined');
         expect(getByTestId('reportAProblemMail')).toHaveTextContent('undefined');
@@ -121,7 +121,7 @@ describe('screens/report_a_problem/index', () => {
         expect(getByTestId('metadata.currentTeamId')).toHaveTextContent('team1');
         expect(getByTestId('metadata.serverVersion')).toHaveTextContent('7.8.0 (Build 123)');
         expect(getByTestId('metadata.appVersion')).toHaveTextContent('0.0.0 (Build 0)');
-        expect(getByTestId('metadata.appPlatform')).toHaveTextContent('ios');
+        expect(getByTestId('metadata.appPlatform')).toHaveTextContent('android');
         expect(getByTestId('metadata.deviceModel')).toHaveTextContent('Unknown');
         expect(getByTestId('reportAProblemType')).toHaveTextContent('email');
         expect(getByTestId('reportAProblemMail')).toHaveTextContent('test@example.com');
@@ -164,7 +164,7 @@ describe('screens/report_a_problem/index', () => {
         expect(getByTestId('metadata.currentTeamId')).toHaveTextContent('team2');
         expect(getByTestId('metadata.serverVersion')).toHaveTextContent('7.8.1 (Build 124)');
         expect(getByTestId('metadata.appVersion')).toHaveTextContent('0.0.0 (Build 0)');
-        expect(getByTestId('metadata.appPlatform')).toHaveTextContent('ios');
+        expect(getByTestId('metadata.appPlatform')).toHaveTextContent('android');
         expect(getByTestId('metadata.deviceModel')).toHaveTextContent('Unknown');
         expect(getByTestId('reportAProblemType')).toHaveTextContent('link');
         expect(getByTestId('reportAProblemMail')).toHaveTextContent('test2@example.com');

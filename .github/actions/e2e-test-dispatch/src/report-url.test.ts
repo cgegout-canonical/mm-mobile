@@ -11,13 +11,13 @@ test("a pull request lane links to its Test System IO report, not an Actions run
         commitSha: SHA,
         runId: "123",
         runAttempt: "2",
-        lane: "detox-ios",
+        lane: "detox-android",
         refName: "feature/thing",
         prNumber: "4",
     });
     assert.equal(
         url,
-        "https://test-io.test.mattermost.com/reports/mattermost-mobile/pr-4/aaaaaaa/detox-ios?gh_run_id=123&gh_run_attempt=2",
+        "https://test-io.test.mattermost.com/reports/mattermost-mobile/pr-4/aaaaaaa/detox-android?gh_run_id=123&gh_run_attempt=2",
     );
 });
 
@@ -40,7 +40,7 @@ test("a branch run uses that ref, and staging when asked", () => {
 
 test("a reported Test System IO URL is kept and an Actions URL is not", () => {
     const constructed =
-        "https://test-io.test.mattermost.com/reports/mattermost-mobile/main/aaaaaaa/detox-ios?gh_run_id=1&gh_run_attempt=1";
+        "https://test-io.test.mattermost.com/reports/mattermost-mobile/main/aaaaaaa/detox-android?gh_run_id=1&gh_run_attempt=1";
     const report = `${constructed}&gid=abc`;
     assert.equal(e2eStatusTarget(report, constructed), report);
     assert.equal(

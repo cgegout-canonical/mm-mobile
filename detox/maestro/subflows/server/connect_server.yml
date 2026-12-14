@@ -4,21 +4,6 @@
 # Requires: SITE_1_URL env var
 appId: ${MAESTRO_APP_ID}
 ---
-# # Fill the server URL and display name.
-# iOS FloatingTextInput exposes label text to accessibility, not testID.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Enter Server URL"
-      - eraseText: 50
-      - inputText: ${SITE_1_URL}
-      - tapOn:
-          text: "Display Name"
-      - eraseText: 50
-      - inputText: "Server 1"
-
 - runFlow:
     when:
       platform: Android

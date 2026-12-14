@@ -4,7 +4,7 @@ This file is the authoritative guide for AI agents working in the `detox/` direc
 Follow these rules exactly. Do not improvise on conventions that are explicitly defined here.
 
 > **Working on Maestro flows?** See `maestro/GUIDELINES.md` for the authoring spec and flow gotchas.
-> (toggle-tap pattern, modal back-nav on iOS 26.3, server preference persistence,
+> (toggle-tap pattern, server preference persistence,
 > `AllowDownloadLogs` path under `SupportSettings`, etc.) and per-flow server-setting
 > requirements. Server provisioning lives in `detox/provision/` (run via `npm run provision` in the detox package) and is
 > shared between Detox and Maestro.
@@ -75,11 +75,8 @@ cd detox && npm run e2e:android-build
 # Run Android tests
 cd detox && npm run e2e:android-test
 
-# Run iOS tests (requires pre-built app in ../mobile-artifacts/Mattermost.app)
-cd detox && npm run e2e:ios-test
-
 # Run a single test file
-npx detox test -c ios.sim.debug e2e/test/products/channels/search/search_messages.e2e.ts
+npx detox test -c android.debug e2e/test/products/channels/search/search_messages.e2e.ts
 npx detox test -c android.emu.debug e2e/test/products/channels/search/search_messages.e2e.ts
 
 # Generate report (CI use)
@@ -94,13 +91,13 @@ cd detox && npm run e2e:save-report
 
 | Tier | Trigger | Platform | Shards | Search Path | Approx Time |
 |------|---------|----------|--------|-------------|-------------|
-| **PR full** | Matterwick + `E2E/Run` label | Detox iOS/Android/iPad + Maestro | 20 Detox (iOS/Android), 1 iPad, 1 Maestro each | `detox/e2e/test` (full) | ~30–45+ min wall-clock |
+| **PR full** | Matterwick + `E2E/Run` label | Android Detox + Maestro | Detox and Maestro shards | `detox/e2e/test` (full) | ~30–45+ min wall-clock |
 | **Main** | Matterwick main push (`run_type=MASTER` today; `MAIN` also accepted → TSIO `mobile-main`) | Same as PR | Same as PR | `detox/e2e/test` | Same as PR |
 | **CMT / Release** | Matterwick on `build-release-*` → CMT | Detox + Maestro across server versions | Full suite on latest server; smoke subset on older | latest: `detox/e2e/test`; older: `…/smoke_test` | Varies by matrix |
 
-Status contexts live under the `e2e-test/` namespace, matching the mattermost monorepo. PR/Main: `e2e-test/detox-ios`, `e2e-test/detox-android`, `e2e-test/detox-ipad`, `e2e-test/maestro-ios`, `e2e-test/maestro-android`. CMT: per-shard `e2e-test/<tsio-shard-name>` plus umbrella `e2e-test/compatibility-matrix-testing`. TSIO groups: `mobile-pr-<job>` / `mobile-main-<job>` / `mobile-release-<shard>`.
+Status contexts live under the `e2e-test/` namespace, matching the mattermost monorepo. PR/Main: `e2e-test/detox-android`, `e2e-test/maestro-android`. CMT: per-shard `e2e-test/<tsio-shard-name>` plus umbrella `e2e-test/compatibility-matrix-testing`. TSIO groups: `mobile-pr-<job>` / `mobile-main-<job>` / `mobile-release-<shard>`.
 
-Matterwick provisions five servers for every mobile server-version entry: two Android-only, two iOS-only, and one shared third site. CMT therefore uses `5 × server version count` installations (up to 25 at the five-version cap). The full latest-version suite needs this isolation for its parallel shards; older-version smoke jobs intentionally retain the same topology for consistent URL semantics, even though their single shard uses less of its capacity. iPad shares the iOS pair, and Maestro uses the first server for its platform.
+CMT runs the full suite on the latest server and a smoke subset on older versions.
 
 ### Smoke Tests Location
 
@@ -113,9 +110,8 @@ PR E2E runs the full `detox/e2e/test` tree when labeled.
 |------|---------|
 | `.github/workflows/e2e-detox-pr.yml` | Matterwick entry: builds, Detox + Maestro dispatch, TSIO status |
 | `.github/workflows/e2e-detox.yml` / `e2e-maestro-pr.yml` | Platform orchestration (reusable) |
-| `.github/workflows/e2e-ios-template.yml` | Detox iOS shard runner |
 | `.github/workflows/e2e-android-template.yml` | Detox Android shard runner |
-| `.github/workflows/e2e-maestro-template.yml` | Maestro iOS/Android runner |
+| `.github/workflows/e2e-maestro-template.yml` | Maestro Android runner |
 | `.github/workflows/compatibility-matrix-testing.yml` | CMT / release multi-server matrix |
 | `.github/workflows/e2e-flake-verify.yml` | Repeats named specs on a PR commit and a main commit to verify a flake fix |
 | `.github/workflows/e2e-tests-autofix-on-merge.yml` | After each main E2E run, sends repeating failures to the E2E autofix automation |
@@ -163,7 +159,6 @@ coderabbit --plain --type uncommitted
 
 | Setting | Value | Notes |
 |---------|-------|-------|
-| iOS device | iPhone 17 Pro / iOS 26.3 | Simulator |
 | Android device | `detox_pixel_8_api_35` AVD | Emulator |
 | `reinstallApp` | `false` | App not reinstalled between tests |
 | `launchApp` | `false` | Tests manually launch app |
@@ -187,7 +182,7 @@ detox/
 │   ├── support/
 │   │   ├── test_config.ts         # URLs + admin credentials from env vars
 │   │   ├── utils/
-│   │   │   ├── index.ts           # timeouts, wait(), getRandomId(), isIos(), isAndroid()
+│   │   │   ├── index.ts           # timeouts, wait(), getRandomId()
 │   │   │   ├── detoxhelpers.ts    # waitForElementToBeVisible(), retryWithReload()
 │   │   │   └── email.ts           # Email verification helpers
 │   │   ├── server_api/            # REST API client for test data setup/teardown
@@ -446,7 +441,7 @@ From `@support/test_config`:
 ## HELPERS & UTILITIES
 
 ```typescript
-import {timeouts, wait, getRandomId, isIos, isAndroid} from '@support/utils';
+import {timeouts, wait, getRandomId} from '@support/utils';
 import {waitForElementToBeVisible} from '@support/utils/detoxhelpers';
 
 timeouts.HALF_SEC   // 500ms
@@ -457,8 +452,6 @@ timeouts.ONE_MIN    // 60000ms
 
 await wait(timeouts.ONE_SEC);     // simple delay
 const id = getRandomId();          // 6-char alphanumeric unique ID
-if (isIos()) { ... }
-if (isAndroid()) { ... }
 
 // Wait without requiring Detox bridge idle (good for animations)
 await waitForElementToBeVisible(element(by.id('...')), timeouts.TEN_SEC);
@@ -527,7 +520,7 @@ Quick regression of core flows. Used when CMT runs against non-latest server ver
 ## ADDING NEW TESTS — CHECKLIST
 
 1. **Investigate first**: check existing page objects, helpers, and tests in the same area
-2. **Place file**: `e2e/test/products/channels/<area>/<name>.e2e.ts`. CI workers lease whole spec files, so keep each file at 5 minutes or less on both iOS and Android (setup + teardown + tests); put more tests in a sibling `<name>_<topic>.e2e.ts` (one short topic word, or `<name>_2.e2e.ts` when none fits) with its own setup
+2. **Place file**: `e2e/test/products/channels/<area>/<name>.e2e.ts`. CI workers lease whole spec files, so keep each file at 5 minutes or less on Android (setup + teardown + tests); put more tests in a sibling `<name>_<topic>.e2e.ts` (one short topic word, or `<name>_2.e2e.ts` when none fits) with its own setup
 3. **Use `Setup.apiInit(siteOneUrl)`** for isolated test data (never reuse shared data across tests)
 4. **`beforeEach`**: assert `ChannelListScreen.toBeVisible()` as starting point
 5. **Each `it()`**: navigate back to channel list at the end (clean state for next test)
@@ -562,7 +555,6 @@ This rule overrides any default tendency to "patch first and see." If a detox te
 2. **Open `device.log` in the same directory.** Find the failing action's timestamp from the run output, then `awk` ±3 seconds around it. Look for:
    - `UIKit:EventDispatch ... Sending UIEvent` → confirms the synthetic touch was dispatched
    - `(UIKitCore) send gesture actions` → confirms a gesture handler received it
-   - `RCTAnimatedNodeDTXSpy ... needs update` after the touch → confirms a TouchableOpacity press animation fired
    - `CFNetwork ... Task <id> resuming` then `received response, status N` → confirms (or refutes) that the handler made its HTTP call
    - `DTXJSTimerSyncResource ... timed out after Nms` where N >> the declared duration → JS thread was blocked; correlate against what the handler does after `await`
 3. **Open `detox.log`** and grep for `testFailed`. For each failed expectation, parse its `viewHierarchy` JSON and list the testIDs that ARE and AREN'T present at failure time. Use a `python3` heredoc if needed — `id="..."` attributes are testIDs.
@@ -597,9 +589,6 @@ This is almost always the app, not Detox. Verify by checking:
 
 | Question | Where to look | What it means |
 |---|---|---|
-| Was the touch dispatched to a UIWindow? | `device.log` for `Sending UIEvent type: 0` at the action's timestamp | If yes, the tap reached iOS hit-testing |
-| Did a TouchableOpacity animate (press feedback)? | `device.log` for `RCTAnimatedNodeDTXSpy ... needs update` right after the UIEvent | If yes, an onPress handler was invoked |
-| Did the expected side effect fire? | `device.log` for `CFNetwork ... resuming` (HTTP) or batchRecords log (DB) | If yes, the handler ran to completion |
 | Did the React tree update? | `detox.log` `testFailed.viewHierarchy` — search for the testIDs that should have disappeared/appeared | If old testIDs persist, the observer/render didn't propagate — app bug |
 
 When the app didn't react, the fix belongs in the app (often: an unawaited fire-and-forget Promise in the handler, a stale observable closure, or a model mutation that doesn't trigger emission). Do not patch this in the test.
@@ -632,6 +621,6 @@ Artifacts saved to `detox/artifacts/` after each run:
 
 ### CI-Specific Debugging
 
-- Test artifacts uploaded as `android-results-{hash}-{runId}` / `ios-results-{hash}-{runId}`
+- Test artifacts uploaded as `android-results-{hash}-{runId}`
 - Full HTML report linked in PR comments after each E2E run
 - Check GitHub Actions run summary for per-shard pass/fail breakdown

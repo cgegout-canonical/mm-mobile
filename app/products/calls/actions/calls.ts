@@ -20,12 +20,6 @@ import {
 } from '@calls/alerts';
 import {createCallAndAddToIds} from '@calls/convert_call';
 import {
-    endNativeCall,
-    mirrorMuteToNativeCall,
-    registerOutgoingNativeCall,
-    reportNativeCallConnected,
-} from '@calls/native_call';
-import {
     cancelOutgoingCall,
     getCallsConfig,
     getCallsState,
@@ -247,7 +241,6 @@ export const joinCall = async (
 
     // A phone target only learns its channel (the Calls bot DM) from the server.
     let channelId = target.type === 'channel' ? target.channelID : '';
-    let ownedNativeUUID: string | undefined;
 
     const onChannelResolved = async (resolvedChannelId: string) => {
         channelId = resolvedChannelId;
@@ -261,12 +254,6 @@ export const joinCall = async (
         }
 
         newCurrentCall(serverUrl, channelId, userId, transport, opts);
-
-        // Register with the system call UI so the user gets lock-screen /
-        // control-center controls if they background or lock mid-call. Skip
-        // when a mapping already exists — that means we're inside the
-        // inbound-push flow and the native layer already reported the call.
-        ownedNativeUUID = await registerOutgoingNativeCall(serverUrl, channelId, rootId, phoneNumber);
     };
 
     // Held locally as well as on the module-level `connection`: waitForPeerConnection has its own
@@ -282,7 +269,6 @@ export const joinCall = async (
             if (connection === conn) {
                 myselfLeftCall();
             }
-            endNativeCall(serverUrl, channelId, err ? 'failed' : 'remoteEnded');
             if (err) {
                 logDebug('calls: error on close', getFullErrorMessage(err));
                 showErrorAlertOnClose(err, intl);
@@ -290,14 +276,9 @@ export const joinCall = async (
         }, onChannelResolved, setScreenShareURL, hasMicPermission, intl, transport, title, rootId);
         connection = conn;
     } catch (error) {
-        // An empty channel means a phone call that failed before its channel resolved: no call state or native call exists.
-        if (channelId) {
-            endNativeCall(serverUrl, channelId, 'failed');
-
-            // Only drop the call state if it's still ours; the user may have joined another call meanwhile.
-            if (getCurrentCall()?.channelId === channelId) {
-                myselfLeftCall();
-            }
+        // A phone call can fail before its channel resolves, or another call may have replaced it.
+        if (channelId && getCurrentCall()?.channelId === channelId) {
+            myselfLeftCall();
         }
         await forceLogoutIfNecessary(serverUrl, error);
         return {error};
@@ -307,7 +288,6 @@ export const joinCall = async (
         const sessionId = await conn.waitForPeerConnection();
 
         setCurrentCallConnected(channelId, sessionId);
-        reportNativeCallConnected(ownedNativeUUID);
 
         const call = getCallsState(serverUrl).calls[channelId];
         if (target.type === 'phone') {
@@ -403,16 +383,6 @@ export const leaveCallConfirmation = async (
 export const muteMyself = () => {
     if (connection) {
         connection.mute();
-        mirrorMuteToNativeCall(true);
-    }
-};
-
-// Skips mirrorMuteToNativeCall: CallKit already holds this state, and mirroring it makes iOS echo it back.
-export const applyNativeCallMute = (muted: boolean) => {
-    if (muted) {
-        connection?.mute();
-    } else {
-        connection?.unmute();
     }
 };
 
@@ -422,7 +392,6 @@ export const unmuteMyself = () => {
     }
 
     connection.unmute();
-    mirrorMuteToNativeCall(false);
 };
 
 export const initializeVoiceTrack = () => {

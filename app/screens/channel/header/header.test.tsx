@@ -198,7 +198,7 @@ describe('ChannelHeader', () => {
         const {getByTestId} = renderWithIntl(<ChannelHeader {...props}/>);
 
         const rightButtons = (getByTestId('navigation-header').props as ComponentProps<typeof NavigationHeader>).rightButtons;
-        expect(rightButtons?.map((button) => button.iconName)).toEqual(['phone', 'dots-horizontal']);
+        expect(rightButtons?.map((button) => button.iconName)).toEqual(['phone', 'dots-vertical']);
     });
 
     it('shows playbook button with "+" when there are no active runs', () => {

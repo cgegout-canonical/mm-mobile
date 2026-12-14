@@ -20,7 +20,6 @@ import {
     ServerScreen,
     SettingsScreen,
 } from '@support/ui/screen';
-import {isAndroid} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Account - Settings - Advanced Settings', () => {
@@ -62,8 +61,8 @@ describe('Account - Settings - Advanced Settings', () => {
         await AdvancedSettingsScreen.deleteDataOption.tap();
 
         // * Verify confirmation alert is displayed with Cancel and Delete options
-        const cancelButton = isAndroid() ? element(by.text('Cancel')) : element(by.label('Cancel')).atIndex(1);
-        const deleteButton = isAndroid() ? element(by.text('Delete')) : element(by.label('Delete')).atIndex(0);
+        const cancelButton = element(by.text('Cancel'));
+        const deleteButton = element(by.text('Delete'));
         await expect(cancelButton).toBeVisible();
         await expect(deleteButton).toBeVisible();
 

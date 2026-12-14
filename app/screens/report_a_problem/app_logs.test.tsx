@@ -5,17 +5,12 @@ import TurboLogger from '@mattermost/react-native-turbo-log';
 import RNUtils from '@mattermost/rnutils';
 import {act, fireEvent, waitFor, waitForElementToBeRemoved} from '@testing-library/react-native';
 import React from 'react';
-import {Platform} from 'react-native';
-import Share from 'react-native-share';
 
 import {renderWithIntl} from '@test/intl-test-helper';
 import {deleteFile} from '@utils/file';
 import {logDebug} from '@utils/log';
 
 import AppLogs from './app_logs';
-jest.mock('react-native-share', () => ({
-    open: jest.fn(),
-}));
 
 jest.mock('@utils/file', () => ({
     ...jest.requireActual('@utils/file'),
@@ -58,29 +53,7 @@ describe('screens/report_a_problem/app_logs', () => {
         expect(getByText('Download App Logs')).toBeEnabled();
     });
 
-    it('handles download on iOS', async () => {
-        Platform.OS = 'ios';
-        const {getByTestId, getByText} = renderWithIntl(
-            <AppLogs/>,
-        );
-
-        await waitForElementToBeRemoved(() => getByTestId('logs-loading'));
-        await waitFor(() => expect(getByText('Download App Logs')).toBeEnabled());
-
-        await act(async () => {
-            fireEvent.press(getByTestId('app_logs_download_button'));
-        });
-
-        expect(RNUtils.createZipFile).toHaveBeenCalledWith(logPaths);
-        expect(Share.open).toHaveBeenCalledWith({
-            url: 'file://' + zipPath,
-            saveToFiles: true,
-        });
-        expect(deleteFile).toHaveBeenCalledWith(zipPath);
-    });
-
     it('handles download on Android', async () => {
-        Platform.OS = 'android';
         const {getByTestId, getByText} = renderWithIntl(
             <AppLogs/>,
         );

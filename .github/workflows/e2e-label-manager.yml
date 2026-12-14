@@ -225,10 +225,7 @@ jobs:
             const reason = 'E2E superseded by new commit push';
             const ACTIVE_RUN_STATUSES = ['in_progress', 'queued', 'waiting'];
             const E2E_STATUS_CONTEXTS = [
-              'e2e-test/detox-ios',
               'e2e-test/detox-android',
-              'e2e-test/detox-ipad',
-              'e2e-test/maestro-ios',
               'e2e-test/maestro-android',
             ];
 
@@ -330,7 +327,7 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const prNumber = context.payload.pull_request.number;
-            const runLabels = ['E2E/Run', 'E2E/Run-iOS', 'E2E/Run-Android'];
+            const runLabels = ['E2E/Run', 'E2E/Run-Android'];
 
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               owner, repo, issue_number: prNumber,
@@ -499,7 +496,7 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const prNumber = context.payload.pull_request.number;
-            const runLabels = ['E2E/Run', 'E2E/Run-iOS', 'E2E/Run-Android'];
+            const runLabels = ['E2E/Run', 'E2E/Run-Android'];
 
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               owner, repo, issue_number: prNumber,
@@ -577,7 +574,7 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const prNumber = context.payload.pull_request.number;
-            const runLabels = ['E2E/Run', 'E2E/Run-iOS', 'E2E/Run-Android'];
+            const runLabels = ['E2E/Run', 'E2E/Run-Android'];
 
             for (const label of runLabels) {
               try {

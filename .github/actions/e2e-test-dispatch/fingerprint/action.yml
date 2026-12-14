@@ -10,7 +10,7 @@ inputs:
     description: The commit
     required: true
   target:
-    description: ios, android-detox or android-maestro
+    description: android-detox or android-maestro
     required: true
 outputs:
   fingerprint:

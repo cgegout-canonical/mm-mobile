@@ -21,7 +21,7 @@ exports[`AttachmentFooter it matches snapshot when both footer and footer_icon a
     }
     height={12}
     marginRight={5}
-    marginTop={1}
+    marginTop={2}
     nativeViewRef={"[React.ref]"}
     onError={[Function]}
     onLoad={[Function]}
@@ -43,7 +43,7 @@ exports[`AttachmentFooter it matches snapshot when both footer and footer_icon a
       {
         "height": 12,
         "marginRight": 5,
-        "marginTop": 1,
+        "marginTop": 2,
         "width": 12,
       }
     }

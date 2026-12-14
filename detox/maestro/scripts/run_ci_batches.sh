@@ -9,7 +9,6 @@
 #
 # Usage (from repo root):
 #   source detox/maestro/.maestro-test-env.sh
-#   detox/maestro/scripts/run_ci_batches.sh --platform ios --device "$SIMULATOR_ID"
 #   detox/maestro/scripts/run_ci_batches.sh --platform android
 #
 # Environment:
@@ -45,7 +44,7 @@ MAESTRO_APP_ID="${MAESTRO_APP_ID:-com.mattermost.rnbeta}"
 export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-180000}"
 
 usage() {
-  echo "Usage: $0 --platform ios|android [--device UDID]"
+  echo "Usage: $0 --platform android [--device UDID]"
   exit 1
 }
 
@@ -58,7 +57,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -n "$PLATFORM" ]] || usage
+[[ "$PLATFORM" == android ]] || usage
 [[ -x "$MAESTRO_BIN" ]] || { echo "Maestro not found at $MAESTRO_BIN"; exit 1; }
 [[ -n "${SITE_1_URL:-}" ]] || { echo "SITE_1_URL is required for Maestro server connect" >&2; exit 1; }
 [[ -n "${TEST_USER_EMAIL:-}" ]] || { echo "TEST_USER_EMAIL is required" >&2; exit 1; }
@@ -98,9 +97,6 @@ build_maestro_env_args() {
     --env "EXPECTED_TIMEZONE_REGION=${EXPECTED_TIMEZONE_REGION}"
     --env "SYNC_TOKEN=${SYNC_TOKEN:-}"
   )
-  # reset_ios_app_for_batch gives each iOS batch a fresh install, so login.yml skips clearState.
-  # Without a device ID there is no reset, so clearState stays on.
-  [[ "$PLATFORM" == "ios" && -n "${DEVICE_ARGS[1]:-}" ]] && maestro_env_args+=(--env "MAESTRO_APP_RESET_BY_RUNNER=true")
   return 0
 }
 
@@ -133,12 +129,6 @@ should_skip_flow() {
   [[ "$base" == "attach_logs_disabled_when_download_logs_off.yml" ]] && return 0
   [[ "$base" == "file_type_preview.yml" ]] && return 0
   [[ "$base" == "start_call.yml" ]] && return 0
-  # iOS Simulator cannot reliably run CallKit + WebRTC (Maestro CI run 28306039412:
-  # call_ui_permission, leave_call, mute_unmute fail waiting for id mute-unmute).
-  # See CallKitProvider.swift — "RTCAudioSession may never activate on CI simulators
-  # and peer connection times out before CurrentCallBar appears."
-  # libraries/@mattermost/calls-native/ios/Source/Managers/CallKitProvider.swift
-  [[ "$PLATFORM" == "ios" && "$flow" == *"/calls/"* ]] && return 0
   # Skip flows whose tags appear in the platform-specific exclude list.
   if [[ -n "$EXCLUDE_TAGS_STR" && -f "$flow" ]]; then
     local flow_tags
@@ -185,31 +175,6 @@ fi
 
 echo "==> Running ${#BATCHES[@]} Maestro flow(s)"
 
-ensure_ios_simulator_healthy() {
-  [[ "$PLATFORM" != "ios" ]] && return 0
-  local udid="${DEVICE_ARGS[1]:-}"
-  [[ -n "$udid" ]] || return 0
-
-  if xcrun simctl listapps "$udid" &>/dev/null; then
-    return 0
-  fi
-
-  echo "==> iOS simulator unhealthy — rebooting $udid"
-  xcrun simctl shutdown "$udid" 2>/dev/null || true
-  xcrun simctl boot "$udid" 2>/dev/null || true
-  set +e
-  IOS_SIM_PREWARM="${IOS_SIM_PREWARM:-0}" \
-    DEVICE_NAME="${E2E_IOS_DEVICE_NAME:-iPhone 17 Pro}" \
-    DEVICE_OS_VERSION="${E2E_IOS_DEVICE_OS_VERSION:-iOS 26.2}" \
-    bash detox/scripts/ios_sim_prep.sh
-  set -e
-  for _ in $(seq 1 30); do
-    xcrun simctl listapps "$udid" &>/dev/null && return 0
-    sleep 2
-  done
-  echo "Warning: simulator may still be unhealthy after reboot"
-}
-
 ensure_android_app_launchable() {
   [[ "$PLATFORM" != "android" ]] && return 0
   command -v adb >/dev/null 2>&1 || return 0
@@ -219,29 +184,6 @@ ensure_android_app_launchable() {
   adb reverse tcp:8081 tcp:8081 2>/dev/null || true
   # Re-assert after adb root (timezone prep) — Google Autofill overlays hide form testIDs.
   adb shell settings put secure autofill_service null 2>/dev/null || true
-}
-
-reset_ios_app_for_batch() {
-  [[ "$PLATFORM" != "ios" ]] && return 0
-  local udid="${DEVICE_ARGS[1]:-}"
-  [[ -n "$udid" ]] || return 0
-
-  echo "==> Reinstalling $MAESTRO_APP_ID for a clean state"
-  # Flows skip clearState on iOS, so a batch must not run on an install this could not reset.
-  bash "$SCRIPT_DIR/reset_ios_app.sh" "$udid" "$MAESTRO_APP_ID" || {
-    echo "::error::Could not reset $MAESTRO_APP_ID; failing this batch"
-    return 1
-  }
-}
-
-grant_ios_calls_permissions() {
-  [[ "$PLATFORM" != "ios" ]] && return 0
-  local udid="${DEVICE_ARGS[1]:-}"
-  [[ -n "$udid" ]] || return 0
-
-  echo "==> Re-granting iOS microphone/camera for Calls ($MAESTRO_APP_ID)"
-  xcrun simctl privacy "$udid" grant microphone "$MAESTRO_APP_ID" 2>/dev/null || true
-  xcrun simctl privacy "$udid" grant camera "$MAESTRO_APP_ID" 2>/dev/null || true
 }
 
 grant_android_calls_permissions() {
@@ -441,31 +383,10 @@ ensure_android_timezone() {
 # Log CPU/RAM snapshot before each batch (temporary diagnostic for runner sizing).
 log_resource_snapshot() {
   local label=$1
-  if [[ "$PLATFORM" == "ios" ]]; then
-    local load mem swap
-    load=$(uptime | sed -E 's/.*load averages?: //')
-    mem=$(vm_stat 2>/dev/null | awk '
-      /page size of/ {ps=$8}
-      /Pages free/   {free=$3+0}
-      /Pages active/ {active=$3+0}
-      /Pages inactive/ {inactive=$3+0}
-      /Pages wired down/ {wired=$4+0}
-      /Pageouts/     {pageouts=$2+0}
-      /Swapins/      {swapins=$2+0}
-      /Swapouts/     {swapouts=$2+0}
-      END {
-        gb=1024*1024*1024
-        printf "free=%.1fGB active=%.1fGB wired=%.1fGB pageouts=%d swapins=%d swapouts=%d",
-          free*ps/gb, active*ps/gb, wired*ps/gb, pageouts, swapins, swapouts
-      }')
-    swap=$(sysctl -n vm.swapusage 2>/dev/null | tr -s ' ')
-    echo "[RES ${label}] load=${load} ${mem} ${swap}"
-  elif [[ "$PLATFORM" == "android" ]]; then
-    local load mem
-    load=$(uptime | sed -E 's/.*load average: //')
-    mem=$(free -h 2>/dev/null | awk '/^Mem:/ {printf "total=%s used=%s free=%s avail=%s", $2, $3, $4, $7} /^Swap:/ {printf " swap_used=%s", $3}')
-    echo "[RES ${label}] load=${load} ${mem}"
-  fi
+  local load mem
+  load=$(uptime | sed -E 's/.*load average: //')
+  mem=$(free -h 2>/dev/null | awk '/^Mem:/ {printf "total=%s used=%s free=%s avail=%s", $2, $3, $4, $7} /^Swap:/ {printf " swap_used=%s", $3}')
+  echo "[RES ${label}] load=${load} ${mem}"
 }
 
 apply_config_baseline || {
@@ -483,13 +404,8 @@ for batch_paths in "${BATCHES[@]}"; do
   echo "==> Maestro batch $batch_idx/${#BATCHES[@]}: ${path_arr[*]}"
   log_resource_snapshot "batch-${batch_idx}-pre"
   [[ "$batch_paths" == *"/timezone/"* ]] && ensure_android_timezone
-  ensure_ios_simulator_healthy
-  # Before the Calls grants: a reinstall drops the app's privacy grants.
-  reset_rc=0
-  reset_ios_app_for_batch || reset_rc=$?
   if [[ "$batch_paths" == *"/calls/"* ]]; then
     ensure_calls_channel_enabled
-    grant_ios_calls_permissions
     grant_android_calls_permissions
   fi
   [[ "$PLATFORM" == "android" ]] && reset_android_app_state
@@ -497,8 +413,8 @@ for batch_paths in "${BATCHES[@]}"; do
 
   set +e
   batch_start_epoch=$(date +%s)
-  rc=$reset_rc
-  (( rc == 0 )) && { run_maestro_batch "$batch_xml" "${path_arr[@]}"; rc=$?; }
+  run_maestro_batch "$batch_xml" "${path_arr[@]}"
+  rc=$?
   batch_end_epoch=$(date +%s)
   echo "[BATCH-TIME] batch ${batch_idx} wall=$((batch_end_epoch - batch_start_epoch))s exit=${rc}"
   log_resource_snapshot "batch-${batch_idx}-post"
@@ -507,17 +423,11 @@ for batch_paths in "${BATCHES[@]}"; do
   # real elapsed times and is reported as-is.
   if [[ $rc -ne 0 ]] && driver_startup_failed "${batch_xml%.xml}.log" "$batch_xml"; then
     echo "==> Batch ${batch_idx}: Maestro driver never drove the app. Recovering and retrying this batch once."
-    if [[ "$PLATFORM" == "ios" ]]; then
-      ensure_ios_simulator_healthy
-      reset_rc=0
-      reset_ios_app_for_batch || reset_rc=$?
-    else
-      ensure_android_driver_healthy
-    fi
+    ensure_android_driver_healthy
     rm -f "$batch_xml"
     batch_start_epoch=$(date +%s)
-    rc=$reset_rc
-    (( rc == 0 )) && { run_maestro_batch "$batch_xml" "${path_arr[@]}"; rc=$?; }
+    run_maestro_batch "$batch_xml" "${path_arr[@]}"
+    rc=$?
     batch_end_epoch=$(date +%s)
     echo "[BATCH-TIME] batch ${batch_idx} retry wall=$((batch_end_epoch - batch_start_epoch))s exit=${rc}"
 
@@ -525,7 +435,6 @@ for batch_paths in "${BATCHES[@]}"; do
       echo "==> Batch ${batch_idx}: driver still unavailable — recording ${#path_arr[@]} flow(s) as failed"
       write_driver_failure_junit "$batch_xml" "${path_arr[@]}"
       # Recover the device for the next batch, but leave rc non-zero so the batch stays red.
-      [[ "$PLATFORM" == "ios" ]] && ensure_ios_simulator_healthy
       [[ "$PLATFORM" == "android" ]] && ensure_android_driver_healthy
     fi
   fi
@@ -552,14 +461,10 @@ for batch_paths in "${BATCHES[@]}"; do
 EOF
       echo "==> Wrote synthetic failure JUnit for missing ${batch_xml}"
     fi
-    if [[ "$PLATFORM" == "ios" ]]; then
-      ensure_ios_simulator_healthy
-    fi
   fi
 
   # Browser hand-off flows can wedge the driver; recover before the next batch.
   if [[ "$batch_paths" == *help_url* ]]; then
-    [[ "$PLATFORM" == "ios" ]] && ensure_ios_simulator_healthy
     [[ "$PLATFORM" == "android" ]] && ensure_android_app_launchable
   fi
 done

@@ -5,13 +5,6 @@ appId: ${MAESTRO_APP_ID}
 # # Relaunch the app, keeping the session (iOS may stopApp; Android must not)
 - runFlow:
     when:
-      platform: iOS
-    commands:
-      - launchApp:
-          stopApp: true
-          clearState: false
-- runFlow:
-    when:
       platform: Android
     commands:
       - launchApp:

@@ -69,6 +69,13 @@ exports[`ThreadOverview should match snapshot when post is saved and has replies
       accessible={true}
       collapsable={false}
       focusable={false}
+      nativeBackgroundAndroid={
+        {
+          "attribute": "selectableItemBackground",
+          "rippleRadius": undefined,
+          "type": "ThemeAttrAndroid",
+        }
+      }
       onClick={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
@@ -127,6 +134,13 @@ exports[`ThreadOverview should match snapshot when post is saved and has replies
       accessible={true}
       collapsable={false}
       focusable={false}
+      nativeBackgroundAndroid={
+        {
+          "attribute": "selectableItemBackground",
+          "rippleRadius": undefined,
+          "type": "ThemeAttrAndroid",
+        }
+      }
       onClick={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
@@ -161,7 +175,7 @@ exports[`ThreadOverview should match snapshot when post is saved and has replies
           ]
         }
       >
-        󰇘
+        󰇙
       </Text>
     </View>
   </View>

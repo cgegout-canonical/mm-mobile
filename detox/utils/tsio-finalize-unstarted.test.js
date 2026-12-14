@@ -36,30 +36,10 @@ const pendingRows = (configs = ALL_CONFIGS, targetUrl = RUN_URL) => Object.value
 
 describe('tsio-finalize-unstarted', () => {
     describe('affectedJobKeys', () => {
-        it('maps build-ios-simulator failure to detox-ios, detox-ipad, and maestro-ios-e2e', () => {
-            const affected = affectedJobKeys({
-                'provision-servers': 'success',
-                'validate-maestro-flow-headers': 'success',
-                'build-ios-simulator': 'failure',
-                'build-android-apk': 'success',
-                'build-android-apk-maestro': 'success',
-            }, ALL_CONFIGS);
-
-            assert.deepEqual(
-                affected.map((a) => a.key),
-                ['detox-ios', 'detox-ipad', 'maestro-ios-e2e'],
-            );
-            assert.deepEqual(
-                affected.map((a) => a.config.status_context),
-                ['e2e-test/detox-ios', 'e2e-test/detox-ipad', 'e2e-test/maestro-ios'],
-            );
-        });
-
         it('maps build-android-apk failure only to detox-android', () => {
             const affected = affectedJobKeys({
                 'provision-servers': 'success',
                 'validate-maestro-flow-headers': 'success',
-                'build-ios-simulator': 'success',
                 'build-android-apk': 'failure',
                 'build-android-apk-maestro': 'success',
             }, ALL_CONFIGS);
@@ -71,7 +51,6 @@ describe('tsio-finalize-unstarted', () => {
             const affected = affectedJobKeys({
                 'provision-servers': 'success',
                 'validate-maestro-flow-headers': 'success',
-                'build-ios-simulator': 'success',
                 'build-android-apk': 'success',
                 'build-android-apk-maestro': 'failure',
             }, ALL_CONFIGS);
@@ -79,16 +58,15 @@ describe('tsio-finalize-unstarted', () => {
             assert.deepEqual(affected.map((a) => a.key), ['maestro-android-e2e']);
         });
 
-        it('maps validate-maestro-flow-headers non-success to both maestro lanes', () => {
+        it('maps validate-maestro-flow-headers non-success to the Maestro lane', () => {
             const affected = affectedJobKeys({
                 'provision-servers': 'success',
                 'validate-maestro-flow-headers': 'failure',
-                'build-ios-simulator': 'success',
                 'build-android-apk': 'success',
                 'build-android-apk-maestro': 'success',
             }, ALL_CONFIGS);
 
-            assert.deepEqual(affected.map((a) => a.key), ['maestro-ios-e2e', 'maestro-android-e2e']);
+            assert.deepEqual(affected.map((a) => a.key), ['maestro-android-e2e']);
         });
 
         it('maps provision-servers failure or skipped to all configured lanes', () => {
@@ -96,14 +74,13 @@ describe('tsio-finalize-unstarted', () => {
                 const affected = affectedJobKeys({
                     'provision-servers': state,
                     'validate-maestro-flow-headers': 'success',
-                    'build-ios-simulator': 'success',
                     'build-android-apk': 'success',
                     'build-android-apk-maestro': 'success',
                 }, ALL_CONFIGS);
 
                 assert.deepEqual(
                     affected.map((a) => a.key),
-                    ['detox-ios', 'detox-android', 'detox-ipad', 'maestro-ios-e2e', 'maestro-android-e2e'],
+                    ['detox-android', 'maestro-android-e2e'],
                 );
             }
         });
@@ -113,7 +90,6 @@ describe('tsio-finalize-unstarted', () => {
             const affected = affectedJobKeys({
                 'provision-servers': 'success',
                 'validate-maestro-flow-headers': 'success',
-                'build-ios-simulator': 'skipped',
                 'build-android-apk': 'skipped',
                 'build-android-apk-maestro': 'skipped',
             }, androidConfigs);
@@ -126,7 +102,6 @@ describe('tsio-finalize-unstarted', () => {
             const affected = affectedJobKeys({
                 'provision-servers': 'success',
                 'validate-maestro-flow-headers': 'failure',
-                'build-ios-simulator': 'failure',
                 'build-android-apk': 'success',
                 'build-android-apk-maestro': 'success',
             }, androidConfigs);
@@ -137,9 +112,8 @@ describe('tsio-finalize-unstarted', () => {
 
     describe('planUnstartedFinalizations', () => {
         const upstream = {
-            'provision-servers': 'success',
+            'provision-servers': 'failure',
             'validate-maestro-flow-headers': 'success',
-            'build-ios-simulator': 'failure',
             'build-android-apk': 'success',
             'build-android-apk-maestro': 'success',
         };
@@ -155,24 +129,23 @@ describe('tsio-finalize-unstarted', () => {
                 e2eOverride: false,
             });
 
-            assert.equal(updates.length, 3);
+            assert.equal(updates.length, 2);
             assert.deepEqual(updates.map((u) => u.context), [
-                'e2e-test/detox-ios',
-                'e2e-test/detox-ipad',
-                'e2e-test/maestro-ios',
+                'e2e-test/detox-android',
+                'e2e-test/maestro-android',
             ]);
             for (const u of updates) {
                 assert.equal(u.state, 'failure');
                 assert.equal(u.target_url, RUN_URL);
-                assert.match(u.description, /^Upstream build-ios-simulator failed; tests did not run$/);
+                assert.match(u.description, /^Upstream provision-servers failed; tests did not run$/);
                 assert.ok(u.description.length <= 140);
             }
         });
 
         it('skips contexts that are already finalized, missing, or owned by another run', () => {
             const rows = [
-                {context: 'e2e-test/detox-ios', state: 'success', target_url: RUN_URL},
-                {context: 'e2e-test/detox-ipad', state: 'pending', target_url: OTHER_URL},
+                {context: 'e2e-test/detox-android', state: 'success', target_url: RUN_URL},
+                {context: 'e2e-test/maestro-android', state: 'pending', target_url: OTHER_URL},
 
                 // e2e-test/maestro-ios missing from rows
             ];
@@ -190,10 +163,9 @@ describe('tsio-finalize-unstarted', () => {
 
         it('honors newest status first when older statuses for the same context were pending', () => {
             const rows = [
-                {context: 'e2e-test/detox-ios', state: 'failure', target_url: RUN_URL},
-                {context: 'e2e-test/detox-ios', state: 'pending', target_url: RUN_URL},
-                {context: 'e2e-test/detox-ipad', state: 'pending', target_url: RUN_URL},
-                {context: 'e2e-test/maestro-ios', state: 'error', target_url: RUN_URL},
+                {context: 'e2e-test/detox-android', state: 'failure', target_url: RUN_URL},
+                {context: 'e2e-test/detox-android', state: 'pending', target_url: RUN_URL},
+                {context: 'e2e-test/maestro-android', state: 'pending', target_url: RUN_URL},
             ];
             const updates = planUnstartedFinalizations({
                 jobConfigs: ALL_CONFIGS,
@@ -204,7 +176,7 @@ describe('tsio-finalize-unstarted', () => {
                 runUrl: RUN_URL,
             });
 
-            assert.deepEqual(updates.map((u) => u.context), ['e2e-test/detox-ipad']);
+            assert.deepEqual(updates.map((u) => u.context), ['e2e-test/maestro-android']);
         });
 
         it('converts failure to success under E2E/Override', () => {
@@ -218,7 +190,7 @@ describe('tsio-finalize-unstarted', () => {
                 e2eOverride: true,
             });
 
-            assert.equal(updates.length, 3);
+            assert.equal(updates.length, 2);
             for (const u of updates) {
                 assert.equal(u.state, 'success');
                 assert.ok(u.description.startsWith('E2E/Override — '));
@@ -232,7 +204,6 @@ describe('tsio-finalize-unstarted', () => {
                 upstreamResults: {
                     'provision-servers': 'skipped',
                     'validate-maestro-flow-headers': 'failure',
-                    'build-ios-simulator': 'failure',
                     'build-android-apk': 'failure',
                     'build-android-apk-maestro': 'failure',
                 },
@@ -242,7 +213,7 @@ describe('tsio-finalize-unstarted', () => {
                 runUrl: RUN_URL,
             });
 
-            assert.equal(updates.length, 5);
+            assert.equal(updates.length, 2);
             for (const u of updates) {
                 assert.ok(u.description.length <= 140);
                 assert.equal(u.state, 'failure');
@@ -252,9 +223,8 @@ describe('tsio-finalize-unstarted', () => {
 
     describe('finalizeUnstartedLanes', () => {
         const upstream = {
-            'provision-servers': 'success',
+            'provision-servers': 'failure',
             'validate-maestro-flow-headers': 'success',
-            'build-ios-simulator': 'failure',
             'build-android-apk': 'success',
             'build-android-apk-maestro': 'success',
         };
@@ -278,9 +248,8 @@ describe('tsio-finalize-unstarted', () => {
                         return pendingRows();
                     }
                     return [
-                        {context: 'e2e-test/detox-ios', state: 'success', target_url: OTHER_URL},
-                        {context: 'e2e-test/detox-ipad', state: 'pending', target_url: RUN_URL},
-                        {context: 'e2e-test/maestro-ios', state: 'pending', target_url: RUN_URL},
+                        {context: 'e2e-test/detox-android', state: 'success', target_url: OTHER_URL},
+                        {context: 'e2e-test/maestro-android', state: 'pending', target_url: RUN_URL},
                     ];
                 },
                 readOverrideFn: async () => false,
@@ -289,8 +258,8 @@ describe('tsio-finalize-unstarted', () => {
                 },
             });
 
-            assert.deepEqual(posted.map((p) => p.context), ['e2e-test/detox-ipad', 'e2e-test/maestro-ios']);
-            assert.equal(result.length, 2);
+            assert.deepEqual(posted.map((p) => p.context), ['e2e-test/maestro-android']);
+            assert.equal(result.length, 1);
             assert.ok(posted.every((p) => p.state === 'failure'));
         });
 
@@ -317,14 +286,14 @@ describe('tsio-finalize-unstarted', () => {
                 },
             });
 
-            assert.equal(posted.length, 3);
+            assert.equal(posted.length, 2);
             assert.ok(posted.every((p) => p.state === 'success' && p.description.startsWith('E2E/Override — ')));
         });
 
         it('preserves mid-loop E2E/Override across lanes when a subsequent label check fails transiently', async () => {
             const twoConfigs = {
-                'detox-ios': ALL_CONFIGS['detox-ios'],
-                'detox-ipad': ALL_CONFIGS['detox-ipad'],
+                'detox-android': ALL_CONFIGS['detox-android'],
+                'maestro-android-e2e': ALL_CONFIGS['maestro-android-e2e'],
             };
             const responses = [false, true, null];
             let labelCalls = 0;
@@ -352,7 +321,7 @@ describe('tsio-finalize-unstarted', () => {
 
             assert.equal(labelCalls, 3);
             assert.equal(result.length, 2);
-            assert.deepEqual(posted.map((p) => p.context), ['e2e-test/detox-ios', 'e2e-test/detox-ipad']);
+            assert.deepEqual(posted.map((p) => p.context), ['e2e-test/detox-android', 'e2e-test/maestro-android']);
             assert.ok(posted.every((p) => p.state === 'success' && p.description.startsWith('E2E/Override — ')));
         });
 
@@ -383,9 +352,9 @@ describe('tsio-finalize-unstarted', () => {
                 },
             });
 
-            assert.equal(statusReads, 4);
-            assert.equal(labelReads, 7);
-            assert.equal(posted.length, 3);
+            assert.equal(statusReads, 3);
+            assert.equal(labelReads, 5);
+            assert.equal(posted.length, 2);
             assert.ok(posted.every((p) => p.state === 'failure'));
         });
 
@@ -412,18 +381,16 @@ describe('tsio-finalize-unstarted', () => {
                 },
             });
 
-            assert.equal(labelReads, 5);
-            assert.equal(posted.length, 4);
-            assert.equal(posted[0].context, 'e2e-test/detox-ios');
+            assert.equal(labelReads, 4);
+            assert.equal(posted.length, 3);
+            assert.equal(posted[0].context, 'e2e-test/detox-android');
             assert.equal(posted[0].state, 'failure');
-            assert.equal(posted[1].context, 'e2e-test/detox-ios');
+            assert.equal(posted[1].context, 'e2e-test/detox-android');
             assert.equal(posted[1].state, 'success');
             assert.ok(posted[1].description.startsWith('E2E/Override — '));
-            assert.equal(posted[2].context, 'e2e-test/detox-ipad');
+            assert.equal(posted[2].context, 'e2e-test/maestro-android');
             assert.equal(posted[2].state, 'success');
-            assert.equal(posted[3].context, 'e2e-test/maestro-ios');
-            assert.equal(posted[3].state, 'success');
-            assert.equal(result.length, 3);
+            assert.equal(result.length, 2);
             assert.ok(result.every((p) => p.state === 'success' && p.description.startsWith('E2E/Override — ')));
         });
 

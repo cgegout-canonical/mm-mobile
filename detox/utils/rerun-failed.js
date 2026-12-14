@@ -176,12 +176,12 @@ function mainInputs(plan) {
  *
  * @param {ReturnType<typeof planRerun>} plan
  * @param {{server?: Array<{version: string}>}} cmtMatrix
- * @returns {Record<string, {server: Array<Object>}>} keyed by detox-ios, detox-android, detox-ipad, maestro-ios, maestro-android
+ * @returns {Record<string, {server: Array<Object>}>} keyed by detox-android, maestro-android
  */
 function cmtMatrices(plan, cmtMatrix) {
     const out = {};
     for (const [lane, {files}] of Object.entries(plan.lanes)) {
-        const match = (/^((?:detox|maestro)-(?:ios|android|ipad))-Server_(.+)$/).exec(lane);
+        const match = (/^((?:detox|maestro)-android)-Server_(.+)$/).exec(lane);
         const server = match && (cmtMatrix?.server || []).find((s) => String(s.version) === match[2]);
         if (!server) {
             continue;
@@ -269,7 +269,7 @@ function main() {
     const lines = [];
     if (args['cmt-matrix']) {
         const matrices = cmtMatrices(plan, JSON.parse(args['cmt-matrix']));
-        for (const key of ['detox-ios', 'detox-android', 'detox-ipad', 'maestro-ios', 'maestro-android']) {
+        for (const key of ['detox-android', 'maestro-android']) {
             lines.push(`${key}-matrix=${JSON.stringify(matrices[key] || {server: []})}`);
         }
         lines.push(`stale=${JSON.stringify(plan.stale)}`, `any=${Object.keys(matrices).length > 0}`);

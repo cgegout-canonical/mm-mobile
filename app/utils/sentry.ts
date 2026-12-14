@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Platform} from 'react-native';
-
 import Config from '@assets/config.json';
 import ClientError from '@client/rest/error';
 import DatabaseManager from '@database/manager';
@@ -29,7 +27,7 @@ export function initializeSentry() {
         Sentry = require('@sentry/react-native');
     }
 
-    const dsn = getDsn();
+    const dsn = Config.SentryDsnAndroid;
 
     if (!dsn) {
         logWarning('Sentry is enabled, but not configured on this platform');
@@ -61,16 +59,6 @@ export function initializeSentry() {
             return null;
         },
     });
-}
-
-function getDsn() {
-    if (Platform.OS === 'android') {
-        return Config.SentryDsnAndroid;
-    } else if (Platform.OS === 'ios') {
-        return Config.SentryDsnIos;
-    }
-
-    return '';
 }
 
 export function captureException(error: unknown) {

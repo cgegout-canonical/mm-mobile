@@ -10,11 +10,6 @@ export type SplitView = Readonly<{
   isTablet: boolean;
 }>
 
-type DatabaseOperationResult = Readonly<{
-  error?: string | null;
-  success: boolean;
-}>
-
 type Notification = Readonly<{
   identifier: string;
   payload?: UnsafeObject;
@@ -28,14 +23,6 @@ type Notification = Readonly<{
   root_id?: string;
 }>
 
-type Constants = Readonly<{
-  appGroupIdentifier: string;
-  appGroupSharedDirectory: Readonly<{
-    sharedDirectory: string;
-    databasePath: string;
-  }>;
-}>
-
 export type WindowDimensionsChanged = Readonly<{
   width: Double;
   height: Double;
@@ -46,8 +33,6 @@ type HasRegisteredLoadResponse = {
 }
 
 export interface Spec extends TurboModule {
-    readonly getConstants: () => Constants;
-
     addListener: (eventType: string) => void;
     removeListeners: (count: number) => void;
 
@@ -62,18 +47,10 @@ export interface Spec extends TurboModule {
     getHasRegisteredLoad: () => HasRegisteredLoadResponse;
     setHasRegisteredLoad: () => void;
 
-    deleteDatabaseDirectory: (databaseName: string, shouldRemoveDirectory: boolean) => DatabaseOperationResult;
-    renameDatabase: (databaseName: string, newDatabaseName: string) => DatabaseOperationResult;
-    deleteEntitiesFile: () => boolean;
-
     getDeliveredNotifications(): Promise<Notification[]>;
     removeChannelNotifications(serverUrl: string, channelId: string): void;
     removeThreadNotifications(serverUrl: string, threadId: string): void;
     removeServerNotifications(serverUrl: string): void;
-
-    // iOS only - guards against RUNNINGBOARD 0xdead10cc; null on Android or if declined.
-    beginDatabaseActivity(serverUrl: string, task: string): Promise<string | null>;
-    endDatabaseActivity(token: string): Promise<void>;
 
     createZipFile: (paths: string[]) => Promise<string>;
 

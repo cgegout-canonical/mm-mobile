@@ -2,16 +2,12 @@
 // See LICENSE.txt for license information.
 
 import RNUtils from '@mattermost/rnutils/src';
-import {defineMessages} from 'react-intl';
-import {AppState, DeviceEventEmitter, Platform, type EmitterSubscription} from 'react-native';
+import {AppState, DeviceEventEmitter, type EmitterSubscription} from 'react-native';
 import {
     Notification,
-    NotificationAction,
     NotificationBackgroundFetchResult,
-    NotificationCategory,
     type NotificationCompletion,
     Notifications,
-    type NotificationTextInput,
     type Registered,
     type RegistrationError,
 } from 'react-native-notifications';
@@ -26,7 +22,6 @@ import {isCallsStartedMessage} from '@calls/utils';
 import {Device, Events, PushNotification, Screens} from '@constants';
 import {EphemeralModeAuditEventKind} from '@constants/ephemeral_mode';
 import DatabaseManager from '@database/manager';
-import {DEFAULT_LOCALE, getLocalizedMessage} from '@i18n';
 import EphemeralModeManager from '@managers/ephemeral_mode_manager';
 import {getServerDisplayName} from '@queries/app/servers';
 import {getCurrentChannelId} from '@queries/servers/system';
@@ -35,25 +30,9 @@ import EphemeralStore from '@store/ephemeral_store';
 import InAppNotificationStore from '@store/in_app_notification_store';
 import {NavigationStore} from '@store/navigation_store';
 import {getFullErrorMessage} from '@utils/errors';
-import {isBetaApp} from '@utils/general';
 import {isMainActivity, isTablet} from '@utils/helpers';
 import {logDebug, logError, logInfo, logWarning} from '@utils/log';
 import {convertToNotificationData} from '@utils/notification';
-
-const messages = defineMessages({
-    replyTitle: {
-        id: 'mobile.push_notification_reply.title',
-        defaultMessage: 'Reply',
-    },
-    replyButton: {
-        id: 'mobile.push_notification_reply.button',
-        defaultMessage: 'Send',
-    },
-    replyPlaceholder: {
-        id: 'mobile.push_notification_reply.placeholder',
-        defaultMessage: 'Write a reply...',
-    },
-});
 
 class PushNotificationsSingleton {
     configured = false;
@@ -87,19 +66,7 @@ class PushNotificationsSingleton {
             await requestNotifications(['alert', 'sound', 'badge']);
         }
         Notifications.registerRemoteNotifications();
-
-        // Never call Notifications.registerPushKit() — PushKit is owned by
-        // @mattermost/calls-native; a second PKPushRegistry would break it.
     }
-
-    createReplyCategory = () => {
-        const replyTitle = getLocalizedMessage(DEFAULT_LOCALE, messages.replyTitle.id);
-        const replyButton = getLocalizedMessage(DEFAULT_LOCALE, messages.replyButton.id);
-        const replyPlaceholder = getLocalizedMessage(DEFAULT_LOCALE, messages.replyPlaceholder.id);
-        const replyTextInput: NotificationTextInput = {buttonTitle: replyButton, placeholder: replyPlaceholder};
-        const replyAction = new NotificationAction(PushNotification.REPLY_ACTION, 'background', replyTitle, true, replyTextInput);
-        return new NotificationCategory(PushNotification.CATEGORY, [replyAction]);
-    };
 
     getServerUrlFromNotification = async (notification: NotificationWithData) => {
         const {payload} = notification;
@@ -265,7 +232,6 @@ class PushNotificationsSingleton {
         Notifications.postLocalNotification(notification);
     };
 
-    // This triggers when a notification is tapped and the app was in the background (iOS)
     onNotificationOpened = (incoming: Notification, completion: () => void) => {
         const notification = convertToNotificationData(incoming, false);
         notification.userInteraction = true;
@@ -274,25 +240,16 @@ class PushNotificationsSingleton {
         completion();
     };
 
-    // This triggers when the app was in the background (iOS)
     onNotificationReceivedBackground = async (incoming: Notification, completion: (response: NotificationBackgroundFetchResult) => void) => {
         if (incoming.payload.verified === 'false') {
             logDebug('not handling background notification because it was not verified, ackId=', incoming.payload.ackId);
 
-            // Always finish the iOS background completion handler, or the OS
-            // keeps the app awake until it times out and then terminates it.
             completion(NotificationBackgroundFetchResult.NO_DATA);
             return;
         }
         const notification = convertToNotificationData(incoming, false);
 
-        // Wait until the notification is fully processed (including its DB
-        // read/write) before signaling completion. iOS keeps the app alive
-        // until the fetch completion handler is called; calling it early lets
-        // the OS re-suspend the app while a WatermelonDB statement still holds
-        // the shared App Group SQLite lock, which triggers a RUNNINGBOARD
-        // 0xdead10cc termination. completion() must run on every path,
-        // including failures, for the same reason.
+        // Signal completion after the notification and its database writes finish.
         try {
             await this.processNotification(notification);
             completion(NotificationBackgroundFetchResult.NEW_DATA);
@@ -302,8 +259,6 @@ class PushNotificationsSingleton {
         }
     };
 
-    // This triggers when the app was in the foreground (Android and iOS)
-    // Also triggers when the app was in the background (Android)
     onNotificationReceivedForeground = (incoming: Notification, completion: (response: NotificationCompletion) => void) => {
         if (incoming.payload.verified === 'false') {
             logDebug('not handling foreground notification because it was not verified, ackId=', incoming.payload.ackId);
@@ -325,24 +280,11 @@ class PushNotificationsSingleton {
         if (!this.configured) {
             this.configured = true;
             const {deviceToken} = event;
-            let prefix;
-
-            if (Platform.OS === 'ios') {
-                prefix = Device.PUSH_NOTIFY_APPLE_REACT_NATIVE;
-                if (isBetaApp) {
-                    prefix = `${prefix}beta`;
-                }
-            } else {
-                prefix = Device.PUSH_NOTIFY_ANDROID_REACT_NATIVE;
-            }
-
+            const prefix = Device.PUSH_NOTIFY_ANDROID_REACT_NATIVE;
             const token = `${prefix}-v2:${deviceToken}`;
             storeDeviceToken(token);
             const redactedDeviceId = deviceToken.substring(0, 16);
             logDebug('Notification token registered', `${prefix}-v2:${redactedDeviceId}...`);
-
-            // Store the device token in the default database
-            this.requestNotificationReplyPermissions();
         }
         return null;
     };
@@ -367,19 +309,8 @@ class PushNotificationsSingleton {
         RNUtils.removeThreadNotifications(serverUrl, threadId);
     };
 
-    requestNotificationReplyPermissions = () => {
-        if (Platform.OS === 'ios') {
-            const replyCategory = this.createReplyCategory();
-            Notifications.setCategories([replyCategory]);
-        }
-    };
-
     scheduleNotification = (notification: Notification) => {
         if (notification.fireDate) {
-            if (Platform.OS === 'ios') {
-                notification.fireDate = new Date(notification.fireDate).toISOString();
-            }
-
             return Notifications.postLocalNotification(notification);
         }
 

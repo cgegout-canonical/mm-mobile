@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {ProfilePicture} from '@support/ui/component';
-import {disableSynchronization, enableSynchronization, isIos, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class AddMembersScreen {
@@ -68,17 +68,7 @@ class AddMembersScreen {
         const userDisplayName = this.getUserItemDisplayName(userId);
         await waitForElementToExist(userDisplayName, timeouts.TEN_SEC);
 
-        if (isIos()) {
-            try {
-                await this.searchInput.tapReturnKey();
-            } catch { /* keyboard may already be dismissed */ }
-            await wait(timeouts.HALF_SEC);
-        }
-
         const tapUserRow = async () => {
-            if (isIos()) {
-                await disableSynchronization();
-            }
             try {
                 // display_name is less likely to be clipped than the full row container
                 await userDisplayName.tap();
@@ -88,10 +78,6 @@ class AddMembersScreen {
                     await wait(timeouts.HALF_SEC);
                 } catch { /* list may be too short to scroll */ }
                 await this.getUserItem(userId).tap({x: 10, y: 20});
-            } finally {
-                if (isIos()) {
-                    await enableSynchronization();
-                }
             }
         };
         await tapUserRow();

@@ -54,7 +54,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 // Stacked dialogs are separate expo-router screens pushed by
@@ -178,17 +178,6 @@ async function expectTopDialog(title: string) {
     }
 }
 
-/** The given dialog is still on the stack, underneath whatever is on top. */
-async function expectDialogStillStacked(title: string) {
-    // Android doesn't expose a covered dialog's views; the parent is checked when it returns.
-    if (isAndroid()) {
-        return;
-    }
-    if (!(await isTextPresent(title))) {
-        throw new Error(`Expected "${title}" to still be mounted underneath, but it is gone`);
-    }
-}
-
 async function expectNoDialog(title: string) {
     if (await isTextPresent(title)) {
         throw new Error(`Expected "${title}" not to be mounted, but it is`);
@@ -259,13 +248,9 @@ async function closeTopDialog() {
         return;
     } catch {}
 
-    if (isAndroid()) {
-        await device.pressBack();
-        await wait(timeouts.ONE_SEC);
-        return;
-    }
+    await device.pressBack();
+    await wait(timeouts.ONE_SEC);
 
-    throw new Error('closeTopDialog: could not close the top dialog');
 }
 
 // Unwind the WHOLE stack. Leaving levels open makes the next test hit
@@ -400,14 +385,11 @@ describe('Interactive Dialog - Concurrent action_button Dialogs (Plugin)', () =>
 
         // * Triage is now on top and the board is still mounted underneath
         await waitForVisibleText(TRIAGE_TITLE);
-        await expectDialogStillStacked(BOARD_TITLE);
 
         // # Tap the action button on the triage dialog
         await tapActionButton(BTN_ADD_NOTE);
 
         // * Timeline note is on top, with both ancestors still stacked below
         await waitForVisibleText(NOTE_TITLE);
-        await expectDialogStillStacked(TRIAGE_TITLE);
-        await expectDialogStillStacked(BOARD_TITLE);
     });
 });

@@ -3,7 +3,7 @@
 
 import {SearchBar} from '@support/ui/component';
 import {PostOptionsScreen} from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, isIos, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 
 class EmojiPickerScreen {
     testID = {
@@ -31,13 +31,9 @@ class EmojiPickerScreen {
             // Skin-tone tooltip may not appear on every open.
         }
 
-        const inputTimeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const inputTimeout = timeouts.TWENTY_SEC;
         await waitForElementToExist(this.searchInput, inputTimeout);
-        if (isAndroid()) {
-            await waitForElementToBeVisible(this.searchInput, inputTimeout);
-        } else {
-            await waitFor(this.searchInput).toBeVisible().withTimeout(inputTimeout);
-        }
+        await waitForElementToBeVisible(this.searchInput, inputTimeout);
 
         return this.searchInput;
     };
@@ -56,16 +52,12 @@ class EmojiPickerScreen {
     };
 
     close = async () => {
-        if (isIos()) {
-            await this.searchInput.swipe('down', 'fast', 0.5, 0.5, 0.5);
-        } else {
+        await device.pressBack();
+        try {
+            await waitFor(this.searchInput).not.toExist().withTimeout(timeouts.ONE_SEC);
+        } catch {
+            // Picker is still visible — keyboard was dismissed first; close the picker now
             await device.pressBack();
-            try {
-                await waitFor(this.searchInput).not.toExist().withTimeout(timeouts.ONE_SEC);
-            } catch {
-                // Picker is still visible — keyboard was dismissed first; close the picker now
-                await device.pressBack();
-            }
         }
         await wait(timeouts.ONE_SEC);
         await waitFor(this.searchInput).not.toExist().withTimeout(timeouts.TEN_SEC);
@@ -78,9 +70,6 @@ class EmojiPickerScreen {
         await disableSynchronization();
         try {
             const candidates: Detox.NativeMatcher[] = [];
-            if (emojiShortName && isIos()) {
-                candidates.push(by.id(`emoji_picker.search_result.${emojiShortName}`));
-            }
 
             // Prefer the stable ":name:" text (what the row renders) over the raw glyph.
             const labels = emojiShortName ? [`:${emojiShortName}:`, glyph] : [glyph];

@@ -3,11 +3,10 @@
 
 import {mosThreshold} from '@mattermost/calls/lib/rtc_monitor';
 import CallsNative from '@mattermost/calls-native';
-import {AppState, type AppStateStatus, Platform} from 'react-native';
+import {AppState, type AppStateStatus} from 'react-native';
 
 import {updateThreadFollowing} from '@actions/remote/thread';
 import {needsRecordingAlert} from '@calls/alerts';
-import {endNativeCall} from '@calls/native_call';
 import {
     getCallsConfig,
     getCallsState,
@@ -75,17 +74,6 @@ export const isLiveKitCurrentCall = (serverUrl: string, channelId: string) => {
 };
 
 export const setCalls = async (serverUrl: string, myUserId: string, calls: Dictionary<Call>, enabled: Dictionary<boolean>) => {
-    // Reconcile native overlays: any previously-tracked call that's no longer
-    // in the authoritative server snapshot has ended (typically because we
-    // missed its call_end event while the WS was disconnected). End the
-    // CallKit overlay so the user isn't stuck on a phantom ringing screen.
-    const previousCalls = getCallsState(serverUrl).calls;
-    for (const channelId of Object.keys(previousCalls)) {
-        if (!calls[channelId]) {
-            endNativeCall(serverUrl, channelId, 'remoteEnded');
-        }
-    }
-
     const channelsWithCalls = Object.keys(calls).reduce(
         (accum, next) => {
             accum[next] = true;
@@ -242,14 +230,8 @@ export const callsOnAppStateChange = async (appState: AppStateStatus) => {
     switch (appState) {
         case 'inactive':
         case 'background':
-            // The outbound ringback belongs to a call the user placed and is still in, so on iOS it
-            // keeps playing until the callee answers or RINGBACK_TONE_TIMEOUT expires it —
-            // backgrounding the app shouldn't leave the caller in silence with no cue that the call
-            // was picked up. On Android the inbound ring and the ringback share the one native
-            // player, so that one has to stop.
-            if (Platform.OS !== 'ios') {
-                stopRingback();
-            }
+            // Both tones use the same native player.
+            stopRingback();
             stopIncomingCallsRinging();
             break;
     }
@@ -304,13 +286,6 @@ const shouldRing = (callId: string, userStatus: string) => {
 
 export const playIncomingCallsRinging = async (serverUrl: string, callId: string, userStatus: string) => {
     if (!shouldRing(callId, userStatus)) {
-        return;
-    }
-
-    // On iOS, CallKit always handles the ringtone for incoming calls (including
-    // when the app is foregrounded). Playing a second ringtone via startRingtone
-    // would overlap with the CallKit ring at a different volume.
-    if (Platform.OS === 'ios') {
         return;
     }
 
@@ -435,9 +410,7 @@ export const startRingbackIfNeeded = async (currentCall: CurrentCall) => {
 
     ringbackChannelId = channelId;
 
-    // seconds=0 loops the 'ringback' asset indefinitely on Android; iOS ignores the argument
-    // and always loops. Either way the timeout below is what stops it. isRingback keeps Android
-    // from vibrating the caller's own phone and puts the tone on the call's audio route.
+    // Loop on the active call audio route until the timeout, without vibrating the caller.
     CallsNative.startRingtone('ringback', 0, true).catch((error: unknown) => {
         logDebug('startRingbackIfNeeded failed to start the ringback tone', getFullErrorMessage(error));
         if (ringbackChannelId === channelId) {
@@ -578,7 +551,6 @@ export const userLeftCall = (serverUrl: string, channelId: string, sessionId: st
 
         const callId = callsState.calls[channelId].id;
         removeIncomingCall(serverUrl, callId, channelId);
-        endNativeCall(serverUrl, channelId, 'remoteEnded');
 
         const channelsWithCalls = getChannelsWithCalls(serverUrl);
         const nextChannelsWithCalls = {...channelsWithCalls};

@@ -20,7 +20,6 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Markdown List', () => {
@@ -52,21 +51,11 @@ describe('Messaging - Markdown List', () => {
 
         // * Verify markdown bullet list is displayed
         const {post} = await ChannelScreen.postMessageAndVerify(markdownBulletList, testChannel.id, siteOneUrl);
-        const {postListPostItemListItem, postListPostItemListItemBullet} = ChannelScreen.getPostListPostItem(post.id);
+        const {postListPostItemListItem} = ChannelScreen.getPostListPostItem(post.id);
         await expect(postListPostItemListItem.atIndex(0)).toBeVisible(50);
         await expect(element(by.text(item1))).toBeVisible(50);
         await expect(element(by.text(item2))).toBeVisible(50);
         await expect(element(by.text(item2SubPoint))).toBeVisible(50);
-
-        if (isIos()) {
-            await expect(postListPostItemListItem.atIndex(0)).toBeVisible(50);
-            await expect(postListPostItemListItem.atIndex(1)).toBeVisible(50);
-            await expect(postListPostItemListItem.atIndex(2)).toBeVisible(50);
-
-            await expect(postListPostItemListItemBullet.atIndex(0)).toHaveText('•');
-            await expect(postListPostItemListItemBullet.atIndex(1)).toHaveText('•');
-            await expect(postListPostItemListItemBullet.atIndex(2)).toHaveText('◦');
-        }
 
         // # Go back to channel list screen
         await ChannelScreen.back();
@@ -88,13 +77,6 @@ describe('Messaging - Markdown List', () => {
         await expect(element(by.text(item1))).toBeVisible(50);
         await expect(element(by.text(item2))).toBeVisible(50);
         await expect(element(by.text(item3))).toBeVisible(50);
-
-        if (isIos()) {
-            await expect(postListPostItemListItem.atIndex(1)).toBeVisible(50);
-            await expect(postListPostItemListItemBullet.atIndex(1)).toHaveText('2.');
-            await expect(postListPostItemListItem.atIndex(2)).toBeVisible(50);
-            await expect(postListPostItemListItemBullet.atIndex(2)).toHaveText('3.');
-        }
 
         // # Go back to channel list screen
         await ChannelScreen.back();

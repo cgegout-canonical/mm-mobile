@@ -35,26 +35,6 @@ runs:
         npx patch-package
         echo "::endgroup::"
 
-    - name: ci/generate-assets
+    - name: ci/prepare-android-assets
       shell: bash
-      run: |
-        echo "::group::generate-assets"
-        node ./scripts/generate-assets.js
-        echo "::endgroup::"
-
-    - name: ci/import-compass-icon
-      shell: bash
-      env:
-        COMPASS_ICONS: "node_modules/@mattermost/compass-icons/font/compass-icons.ttf"
-      run: |
-        echo "::group::import-compass-icon"
-        cp "$COMPASS_ICONS" "assets/fonts/"
-        cp "$COMPASS_ICONS" "android/app/src/main/assets/fonts"
-        echo "::endgroup::"
-
-    - name: ci/generate-compass-glyph-map
-      shell: bash
-      run: |
-        echo "::group::generate-compass-glyph-map"
-        node scripts/generate-compass-glyph-map.mjs
-        echo "::endgroup::"
+      run: ./scripts/postinstall.sh

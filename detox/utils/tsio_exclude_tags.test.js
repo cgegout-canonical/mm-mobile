@@ -16,10 +16,7 @@ const MAESTRO_DIR = path.join(REPO_ROOT, 'detox', 'maestro');
 const EXCLUDE_TAGS = require('../maestro/config/tsio_exclude_tags.json');
 
 // The flows the v1 lane runs from their own steps, each on the server config it needs.
-const CONFIG_GATED = {
-    ios: ['attach_logs_disabled_when_download_logs_off.yml', 'report_problem_link_mode.yml'],
-    android: ['attach_logs_disabled_when_download_logs_off.yml', 'report_problem_link_mode.yml', 'report_problem_mail_mode.yml'],
-};
+const CONFIG_GATED = ['attach_logs_disabled_when_download_logs_off.yml', 'report_problem_link_mode.yml', 'report_problem_mail_mode.yml'];
 
 function flowTags(file) {
     const block = (/^tags:[ \t]*\n((?:[ \t]+-[ \t]*.+\n?)+)/m).exec(fs.readFileSync(file, 'utf8'));
@@ -63,11 +60,9 @@ function batchFlows(platform) {
 }
 
 describe('tsio_exclude_tags.json', () => {
-    for (const platform of ['ios', 'android']) {
-        it(`should leave Test System IO the ${platform} batch flows and config-gated flows, and nothing else`, () => {
-            const expected = [...batchFlows(platform), ...CONFIG_GATED[platform].map((flow) => `detox/maestro/flows/account/${flow}`)].sort();
+    it('leaves Test System IO the Android batch flows and config-gated flows', () => {
+        const expected = [...batchFlows('android'), ...CONFIG_GATED.map((flow) => `detox/maestro/flows/account/${flow}`)].sort();
 
-            assert.deepEqual(testSystemIoFlows(EXCLUDE_TAGS[platform]), expected);
-        });
-    }
+        assert.deepEqual(testSystemIoFlows(EXCLUDE_TAGS.android), expected);
+    });
 });

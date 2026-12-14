@@ -24,7 +24,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Channel Link', () => {
@@ -79,18 +79,16 @@ describe('Messaging - Channel Link', () => {
         await ThreadScreen.postMessage(replyThreadChannelLink);
         await wait(timeouts.TWO_SEC);
 
-        if (isAndroid()) {
-            // Dismiss the soft keyboard so the reply text is not occluded. Assert we are still in the
-            // thread first — pressBack pops the thread when the keyboard is already closed.
-            await disableSynchronization();
-            try {
-                await device.pressBack();
-                await wait(timeouts.THREE_SEC);
-            } finally {
-                await enableSynchronization();
-            }
-            await ThreadScreen.toBeVisible();
+        // Dismiss the soft keyboard so the reply text is not occluded. Assert we are still in the
+        // thread first — pressBack pops the thread when the keyboard is already closed.
+        await disableSynchronization();
+        try {
+            await device.pressBack();
+            await wait(timeouts.THREE_SEC);
+        } finally {
+            await enableSynchronization();
         }
+        await ThreadScreen.toBeVisible();
 
         // # Tap on channel link from within the reply thread
         await waitFor(element(by.text(replyThreadChannelLink)).atIndex(0)).toExist().withTimeout(timeouts.TEN_SEC);

@@ -42,22 +42,12 @@ import type {Asset} from 'react-native-image-picker';
 jest.mock('react-native', () => {
     const RN = jest.requireActual('react-native');
     return {
-        Platform: {
-            ...RN.Platform,
-            OS: 'ios',
-        },
+        Platform: RN.Platform,
         Alert: {alert: jest.fn()},
         Linking: {openSettings: jest.fn()},
         NativeModules: {
             ...RN.NativeModules,
             RNUtils: {
-                getConstants: () => ({
-                    appGroupIdentifier: 'group.mattermost.rnbeta',
-                    appGroupSharedDirectory: {
-                        sharedDirectory: '',
-                        databasePath: '',
-                    },
-                }),
                 addListener: jest.fn(),
                 removeListeners: jest.fn(),
                 isRunningInSplitView: jest.fn().mockReturnValue({isSplit: false, isTablet: false}),
@@ -81,10 +71,6 @@ jest.mock('react-native-permissions', () => ({
     PERMISSIONS: {ANDROID: {WRITE_EXTERNAL_STORAGE: 'WRITE_EXTERNAL_STORAGE'}},
 }));
 jest.mock('@utils/log', () => ({logError: jest.fn()}));
-jest.mock('@utils/mattermost_managed', () => ({
-    getIOSAppGroupDetails: () => ({appGroupSharedDirectory: 'appGroupSharedDirectory'}),
-    deleteEntitiesFile: jest.fn(),
-}));
 jest.mock('@utils/security', () => ({urlSafeBase64Encode: (url: string) => btoa(url)}));
 
 describe('Image utils', () => {
@@ -204,7 +190,7 @@ describe('Image utils', () => {
     describe('isDocument', () => {
         it('should correctly identify document files', () => {
             expect(isDocument({name: 'file.pdf', mimeType: 'application/pdf'} as unknown as FileInfo)).toBe(true);
-            expect(isDocument({name: 'file.doc', mimeType: 'application/vnd.apple.pages'} as unknown as FileInfo)).toBe(true);
+            expect(isDocument({name: 'file.pages', mimeType: 'application/vnd.apple.pages'} as unknown as FileInfo)).toBe(false);
             expect(isDocument({name: 'file.mp4', mimeType: 'video/mp4'} as unknown as FileInfo)).toBe(false);
             expect(isDocument({name: 'file.doc', mimeType: 'application/msword'} as unknown as FileInfo)).toBe(true);
         });
@@ -214,7 +200,7 @@ describe('Image utils', () => {
         it('should correctly identify video files', () => {
             expect(isVideo({name: 'file.mp4', mimeType: 'video/mp4'} as unknown as FileInfo)).toBe(true);
             expect(isVideo({name: 'file.mov', mimeType: 'video/quicktime'} as unknown as FileInfo)).toBe(true);
-            expect(isVideo({name: 'file.mkv', mimeType: 'video/x-matroska'} as unknown as FileInfo)).toBe(false);
+            expect(isVideo({name: 'file.mkv', mimeType: 'video/x-matroska'} as unknown as FileInfo)).toBe(true);
         });
     });
 

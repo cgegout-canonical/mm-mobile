@@ -6,7 +6,7 @@ import {
     ProfilePicture,
 } from '@support/ui/component';
 import {ChannelScreen} from '@support/ui/screen';
-import {isAndroid, isIos, longPressWithRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist, waitForElementToNotExist, withSynchronizationDisabled, withSynchronizationDisabledOnAndroid} from '@support/utils';
+import {longPressWithRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist, withSynchronizationDisabled} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class ChannelInfoScreen {
@@ -102,7 +102,7 @@ class ChannelInfoScreen {
     toBeVisible = async () => {
         // HALF_MIN on iOS: after unarchiving/converting a channel the stack settles
         // slowly on iOS 26.x. Poll so a busy idle timer cannot swallow withTimeout.
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.HALF_MIN;
+        const timeout = timeouts.TWENTY_SEC;
 
         // Existence is not enough for callers: the screen is in the hierarchy while the
         // push animation is still running, so a caller that immediately asserts a child
@@ -116,17 +116,6 @@ class ChannelInfoScreen {
 
     open = async () => {
         // # Open channel info screen
-        if (isIos()) {
-            // Keyboard + leftover sheet animations keep Detox idle busy, so
-            // waitFor(headerTitle).toBeVisible() can sit until Jest's 300s cap.
-            await withSynchronizationDisabled(async () => {
-                await ChannelScreen.dismissKeyboard();
-                await waitForElementToExist(ChannelScreen.headerTitle, timeouts.TEN_SEC);
-                await ChannelScreen.headerTitle.tap();
-                await waitForElementToExist(this.channelInfoScreen, timeouts.HALF_MIN);
-            });
-            return this.channelInfoScreen;
-        }
 
         await waitForElementToExist(ChannelScreen.headerTitle, timeouts.TEN_SEC);
         await ChannelScreen.headerTitle.tap();
@@ -135,14 +124,6 @@ class ChannelInfoScreen {
     };
 
     close = async () => {
-        if (isIos()) {
-            await withSynchronizationDisabled(async () => {
-                await waitForElementToExist(this.closeButton, timeouts.TEN_SEC);
-                await this.closeButton.tap();
-                await waitForElementToNotExist(this.channelInfoScreen, timeouts.TEN_SEC);
-            });
-            return;
-        }
 
         await waitFor(this.closeButton).toBeVisible().withTimeout(timeouts.TEN_SEC);
         await this.closeButton.tap();
@@ -201,7 +182,7 @@ class ChannelInfoScreen {
     // MM-T868/T869), in one window so it is not turned on and off again between them.
     copyChannelHeader = async () => {
         const copyAction = element(by.id(this.testID.copyHeaderTextAction));
-        await withSynchronizationDisabledOnAndroid(async () => {
+        await withSynchronizationDisabled(async () => {
             await longPressWithRetry(
                 this.extraHeaderContent,
                 copyAction,
@@ -215,7 +196,7 @@ class ChannelInfoScreen {
 
     cancelCopyChannelHeader = async () => {
         const cancelAction = element(by.id(this.testID.copyHeaderCancelAction));
-        await withSynchronizationDisabledOnAndroid(async () => {
+        await withSynchronizationDisabled(async () => {
             await longPressWithRetry(
                 this.extraHeaderContent,
                 element(by.id(this.testID.copyHeaderTextAction)),
@@ -231,7 +212,7 @@ class ChannelInfoScreen {
 
     copyChannelPurpose = async () => {
         const copyAction = element(by.id(this.testID.copyPurposeAction));
-        await withSynchronizationDisabledOnAndroid(async () => {
+        await withSynchronizationDisabled(async () => {
             await longPressWithRetry(this.publicPrivateTitlePurpose, copyAction);
             await copyAction.tap();
             await wait(timeouts.ONE_SEC);

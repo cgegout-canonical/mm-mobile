@@ -79,23 +79,6 @@ onFlowComplete:
 - assertNotVisible:
     id: "app_logs_download_button"
 
-# # Leave the report screen so the next flow starts on a clean screen.
-# On iOS 26.3 Maestro's `back` does not dismiss modal-presented screens; relaunching
-# (stopApp + clearState:false) restarts the app without wiping data, so the user stays
-# logged in and lands on the Home tab.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - launchApp:
-          stopApp: true
-          clearState: false
-      - waitForAnimationToEnd:
-          timeout: 30000
-      - extendedWaitUntil:
-          visible:
-            id: "tab_bar.home.tab"
-          timeout: 30000
 - runFlow:
     when:
       platform: Android

@@ -26,21 +26,14 @@ COMMIT=$(git rev-parse --short HEAD)
 echo "📦 Intune submodule:"
 echo "   Branch: $BRANCH"
 echo "   Commit: $COMMIT"
-cd ../..
+cd ../../..
 
 # Create symlink in node_modules
 echo "🔗 Linking Intune module..."
 npm run intune:link
 
-# Install pods with Intune
-echo "📦 Installing iOS dependencies with Intune..."
-INTUNE_ENABLED=1 npm run pod-install
-
 echo ""
 echo "✅ Intune development environment ready!"
-echo ""
-echo "⚠️  IMPORTANT: Your local Podfile.lock now includes Intune pods."
-echo "   Do NOT commit these changes. The pre-commit hook will block them."
 echo ""
 echo "To disable Intune: npm run intune:disable"
 echo "To check status: npm run intune:status"

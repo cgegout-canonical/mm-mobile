@@ -21,16 +21,12 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait} from '@support/utils';
 import {waitFor} from 'detox';
 
 // iOS gallery close uses atIndex(0) because RNGH duplicates the testID.
 const dismissGallery = async () => {
-    if (isAndroid()) {
-        await device.pressBack();
-    } else {
-        await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-    }
+    await device.pressBack();
     await waitFor(element(by.id('gallery.header.close.button'))).not.toExist().withTimeout(timeouts.TEN_SEC);
 };
 
@@ -48,7 +44,6 @@ describe('Messaging - File Preview Gallery', () => {
         await device.launchApp({
             newInstance: true,
             delete: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
 
         // # Log in to server
@@ -66,11 +61,7 @@ describe('Messaging - File Preview Gallery', () => {
         // Recover from mid-test failures so the next test starts clean.
         try {
             await waitFor(element(by.id('gallery.header.close.button'))).toExist().withTimeout(timeouts.ONE_SEC);
-            if (isAndroid()) {
-                await device.pressBack();
-            } else {
-                await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-            }
+            await device.pressBack();
             await waitFor(element(by.id('gallery.header.close.button'))).not.toExist().withTimeout(timeouts.TEN_SEC);
         } catch { /* gallery not open */ }
 
@@ -107,11 +98,7 @@ describe('Messaging - File Preview Gallery', () => {
         // atIndex(0): iOS exposes the same testID on several ancestor views and index 0 receives
         // the touch. Wait for visibility first — the footer mounts after the header.
         const copyPublicLinkButton = element(by.id('gallery.footer.copy_public_link.button')).atIndex(0);
-        if (isAndroid()) {
-            await waitFor(copyPublicLinkButton).toExist().withTimeout(timeouts.TEN_SEC);
-        } else {
-            await waitFor(copyPublicLinkButton).toBeVisible().withTimeout(timeouts.TEN_SEC);
-        }
+        await waitFor(copyPublicLinkButton).toExist().withTimeout(timeouts.TEN_SEC);
 
         // Wait for the gallery open animation to settle: the UITransitionView overlay still
         // intercepts taps after toBeVisible() resolves.

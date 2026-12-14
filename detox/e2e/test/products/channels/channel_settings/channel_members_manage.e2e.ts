@@ -21,7 +21,7 @@ import {
     ManageChannelMembersScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToExist} from '@support/utils';
 
 describe('Channels', () => {
     const serverOneDisplayName = 'Server 1';
@@ -101,9 +101,6 @@ describe('Channels', () => {
 
         // * Verify user removed system message appears
         // On iOS, device.pressBack() in searchAndRemoveUser is a no-op — close ManageMembers manually
-        if (isIos()) {
-            await ManageChannelMembersScreen.close();
-        }
         await ChannelInfoScreen.close();
         await ChannelScreen.toBeVisible();
         await wait(timeouts.TWO_SEC);

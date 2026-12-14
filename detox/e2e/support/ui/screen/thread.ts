@@ -12,7 +12,7 @@ import {
     SendButton,
 } from '@support/ui/component';
 import {PostOptionsScreen} from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, longPressWithScrollRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, longPressWithScrollRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {by, element, expect, waitFor} from 'detox';
 
 class ThreadScreen {
@@ -111,7 +111,7 @@ class ThreadScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC;
+        const timeout = timeouts.HALF_MIN;
         await waitForElementToExist(this.threadScreen, timeout);
         await waitForElementToExist(this.postInput, timeouts.TEN_SEC);
 
@@ -121,7 +121,7 @@ class ThreadScreen {
     back = async () => {
         let navigated = false;
         try {
-            const backTimeout = isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC;
+            const backTimeout = timeouts.HALF_MIN;
             await waitForElementToExist(this.backButton, backTimeout);
             await NavigationHeader.tapTopmostBackButton();
             await waitFor(this.threadScreen).not.toBeVisible().withTimeout(timeouts.FIVE_SEC);
@@ -129,7 +129,7 @@ class ThreadScreen {
         } catch {
             // Back button not in hierarchy, tap failed, or thread remained visible — fall through.
         }
-        if (!navigated && isAndroid()) {
+        if (!navigated && true) {
             // Thread-from-search can leave no hittable header back; a single
             // system back sometimes only dismisses the keyboard or a transient overlay.
             /* eslint-disable no-await-in-loop */
@@ -160,12 +160,10 @@ class ThreadScreen {
         // Poll for the post to become visible without waiting for idle bridge
         await waitForElementToBeVisible(postListPostItem, timeouts.TEN_SEC);
 
-        if (isAndroid()) {
-            try {
-                await this.postList.getFlatList().swipe('up', 'fast', 0.3);
-            } catch { /* ignore — list may be too short */ }
-            await wait(timeouts.TWO_SEC);
-        }
+        try {
+            await this.postList.getFlatList().swipe('up', 'fast', 0.3);
+        } catch { /* ignore — list may be too short */ }
+        await wait(timeouts.TWO_SEC);
 
         try {
             await this.postList.getFlatList().scrollTo('top');
@@ -174,7 +172,7 @@ class ThreadScreen {
 
         // On Android, long-press on the inner text element — more reliable than the
         // compound-matched post container, which can silently swallow the gesture.
-        const longPressTarget = isAndroid()? element(by.text(text).withAncestor(by.id(`${this.testID.threadScreenPrefix}post_list.post.${postId}`))): postListPostItem;
+        const longPressTarget = element(by.text(text).withAncestor(by.id(`${this.testID.threadScreenPrefix}post_list.post.${postId}`)));
 
         await longPressWithScrollRetry(
             longPressTarget,
@@ -204,21 +202,10 @@ class ThreadScreen {
         await this.dismissScheduledPostTooltip();
         await waitForElementToBeVisible(this.sendButton, timeouts.FOUR_SEC);
 
-        if (isAndroid()) {
-            try {
-                await this.postList.getFlatList().swipe('up', 'fast', 0.3);
-            } catch { /* ignore — post list may be too short to scroll */ }
-            await wait(timeouts.ONE_SEC);
-        } else {
-            try {
-                await this.postList.getFlatList().swipe('down', 'slow', 0.1);
-            } catch {
-                try {
-                    await element(by.id('navigation.header.title')).tap({x: 1, y: 1});
-                } catch { /* ignore */ }
-            }
-            await wait(timeouts.ONE_SEC);
-        }
+        try {
+            await this.postList.getFlatList().swipe('up', 'fast', 0.3);
+        } catch { /* ignore — post list may be too short to scroll */ }
+        await wait(timeouts.ONE_SEC);
 
         await disableSynchronization();
         try {

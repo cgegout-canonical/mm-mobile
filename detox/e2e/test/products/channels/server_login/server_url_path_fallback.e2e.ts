@@ -9,12 +9,11 @@
 
 import {Setup} from '@support/server_api';
 import {serverOneUrl, siteOneUrl} from '@support/test_config';
-import {Alert} from '@support/ui/component';
 import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Server Login - Server URL Path Fallback', () => {
@@ -58,20 +57,6 @@ describe('Server Login - Server URL Path Fallback', () => {
         await serverDisplayNameInput.replaceText('Server 1');
         await connectButton.tap();
         await wait(timeouts.ONE_SEC);
-
-        if (isIos() && !process.env.CI) {
-            // # Tap alert okay button (may not appear if server has push notifications configured)
-            let alertPresent = true;
-            try {
-                await waitFor(Alert.okayButton).toExist().withTimeout(timeouts.TEN_SEC);
-            } catch {
-                // Alert did not appear — server has push notifications configured
-                alertPresent = false;
-            }
-            if (alertPresent) {
-                await Alert.okayButton.tap();
-            }
-        }
 
         // * Verify the connection falls back to the server base URL and reaches the login screen,
         // instead of showing a DiagnosticId or connection error on the server screen

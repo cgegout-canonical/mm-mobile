@@ -11,7 +11,6 @@ export type BuildName = keyof typeof manifest;
 
 /** The one place an internal target id becomes a build name. */
 export const BUILD_NAME_OF: Record<Target, BuildName> = {
-    ios: "ios-simulator-build",
     "android-detox": "android-debug-build",
     "android-maestro": "android-release-build",
 };

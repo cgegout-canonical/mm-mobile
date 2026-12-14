@@ -1,6 +1,5 @@
 package com.mattermost.securepdfviewer
 
-import com.facebook.react.common.MapBuilder
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.uimanager.SimpleViewManager
 import com.facebook.react.uimanager.ThemedReactContext
@@ -43,38 +42,14 @@ class SecurePdfViewerViewManager :
     override fun getExportedCustomBubblingEventTypeConstants(): MutableMap<String, Any>? {
         val map = super.getExportedCustomBubblingEventTypeConstants() ?: mutableMapOf()
 
-        map["topLinkPressed"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onLinkPressed")
-        )
-        map["topLinkPressedDisabled"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onLinkPressedDisabled")
-        )
-        map["topLoad"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onLoad")
-        )
-        map["topLoadError"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onLoadError")
-        )
-        map["topPasswordRequired"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onPasswordRequired")
-        )
-        map["topPasswordFailed"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onPasswordFailed")
-        )
-        map["topPasswordFailureLimitReached"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onPasswordFailureLimitReached")
-        )
-        map["topTap"] = MapBuilder.of(
-            "phasedRegistrationNames",
-            MapBuilder.of("bubbled", "onTap")
-        )
+        map["topLinkPressed"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onLinkPressed"))
+        map["topLinkPressedDisabled"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onLinkPressedDisabled"))
+        map["topLoad"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onLoad"))
+        map["topLoadError"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onLoadError"))
+        map["topPasswordRequired"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onPasswordRequired"))
+        map["topPasswordFailed"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onPasswordFailed"))
+        map["topPasswordFailureLimitReached"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onPasswordFailureLimitReached"))
+        map["topTap"] = mapOf("phasedRegistrationNames" to mapOf("bubbled" to "onTap"))
 
         return map
     }

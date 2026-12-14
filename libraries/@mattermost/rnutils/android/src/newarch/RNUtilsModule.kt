@@ -8,8 +8,6 @@ import com.facebook.react.bridge.ReadableArray
 class RNUtilsModule(val reactContext: ReactApplicationContext) : NativeRNUtilsSpec(reactContext) {
     private var implementation: RNUtilsModuleImpl = RNUtilsModuleImpl(reactContext)
 
-    override fun getTypedExportedConstants(): MutableMap<String, Any> = implementation.getTypedExportedConstants()
-
     override fun addListener(eventType: String?) {
         // Keep: Required for RN built in Event Emitter Calls
     }
@@ -41,18 +39,6 @@ class RNUtilsModule(val reactContext: ReactApplicationContext) : NativeRNUtilsSp
         implementation.lockPortrait()
     }
 
-    override fun deleteDatabaseDirectory(databaseName: String?, shouldRemoveDirectory: Boolean): WritableMap {
-        return implementation.deleteDatabaseDirectory()
-    }
-
-    override fun renameDatabase(databaseName: String?, newDatabaseName: String?): WritableMap {
-        return implementation.renameDatabase(databaseName, newDatabaseName)
-    }
-
-    override fun deleteEntitiesFile(): Boolean {
-        return implementation.deleteEntitiesFile()
-    }
-
     override fun getDeliveredNotifications(promise: Promise?) {
         implementation.getDeliveredNotifications(promise)
     }
@@ -67,14 +53,6 @@ class RNUtilsModule(val reactContext: ReactApplicationContext) : NativeRNUtilsSp
 
     override fun removeServerNotifications(serverUrl: String?) {
         implementation.removeServerNotifications(serverUrl)
-    }
-
-    override fun beginDatabaseActivity(serverUrl: String?, task: String?, promise: Promise?) {
-        implementation.beginDatabaseActivity(serverUrl, task, promise)
-    }
-
-    override fun endDatabaseActivity(token: String?, promise: Promise?) {
-        implementation.endDatabaseActivity(token, promise)
     }
 
     override fun createZipFile(paths: ReadableArray, promise: Promise?) {

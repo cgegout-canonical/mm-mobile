@@ -1,35 +1,4 @@
 ---
-# One E2E app build as its own run, which E2E Tests Dispatch starts for each build the chosen lanes need when
-# vars.E2E_TEST_BUILD_DISPATCH is true and the shared build cache has none. Run it from main or a
-# release-<major>.<minor> branch with the commit to build.
-#
-#   start       checks the inputs as e2e-test-setup.yml does and posts a pending status for the build
-#   build       e2e-test-build.yml: the fingerprint and the build
-#   stage-cache a built same-repo commit's files, laid out as builds-manifest.json's members (the manifest the cache
-#               shares), uploaded as an artifact for the save. No credentials, and the run's own ref must be main or a
-#               release branch: the cache role trusts no other, so no other ref saves. A fork never does. Optional,
-#               like the cache itself: its steps continue on error, so a failure never fails this run, whose
-#               conclusion build-source reads to decide whether the lanes may use its artifact. Its staged output, not
-#               its result, says whether the files were uploaded.
-#   save-cache  e2e-test-stack-cache.yml, the only workflow with AWS access, saves them under the fingerprint. S3
-#               refuses to overwrite a key, so a build already cached stays as it was. It never fails the run: a save
-#               that could not be done leaves the build as it was.
-#   finalize    posts the build's status, linked to its job, with its time and what became of the cache (saved,
-#               already cached, or why not), and uploads e2e-build-manifest-<target>-<run id>. On success it
-#               dispatches E2E Tests for the lanes with build_run_id, unless the pull request has moved past the
-#               commit. Otherwise it marks each lane's status (e2e-test/<detox|maestro>-<ios|android>-<device>) not
-#               run.
-#
-# One status per build, not per lane, e2e-test/<ios|android>-<release|debug|simulator>-build:
-#   ios              e2e-test/ios-simulator-build    fastlane's simulator lane, the Release configuration for the
-#                                                    simulator; detox-ios, detox-ipad and maestro-ios
-#   android-detox    e2e-test/android-debug-build    the Detox debug APKs; detox-android
-#   android-maestro  e2e-test/android-release-build  the Maestro release APK; maestro-android
-# None is required, and E2E/Override, E2E/Verified and the dispatch skip leave them alone.
-#
-# The build job runs the commit's code, a fork's too, so it has only contents: read and no secrets.
-# start and finalize run no code from the commit: they hold statuses: write and finalize holds actions: write to
-# dispatch the lanes, which GITHUB_TOKEN may do.
 name: E2E Tests - App Build
 run-name: "E2E Tests - App Build · ${{ inputs.target }} · ${{ inputs.pr_number != '' && format('PR #{0}', inputs.pr_number) || github.ref_name }} · ${{ inputs.commit_sha }}"
 
@@ -37,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "The build: ios, android-detox or android-maestro"
+        description: "The build: android-detox or android-maestro"
         required: true
         type: choice
-        options: ["ios", "android-detox", "android-maestro"]
+        options: ["android-detox", "android-maestro"]
       commit_sha:
         description: "The commit to build, a full 40-character SHA"
         required: true
@@ -197,10 +166,9 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           case "$TARGET" in
-            ios) name="ios-build-simulator-${RUN_ID}" ;;
             android-detox) name="android-build-files-${RUN_ID}" ;;
             android-maestro) name="android-maestro-build-files-${RUN_ID}" ;;
-            *) echo "::error::target must be ios, android-detox or android-maestro"; exit 1 ;;
+            *) echo "::error::target must be android-detox or android-maestro"; exit 1 ;;
           esac
           echo "name=${name}" >> "$GITHUB_OUTPUT"
 
@@ -250,7 +218,7 @@ jobs:
     with:
       mode: save
       account: ${{ inputs.e2e_test_stack_account }}
-      build: ${{ inputs.target == 'ios' && 'ios-simulator-build' || inputs.target == 'android-detox' && 'android-debug-build' || 'android-release-build' }}
+      build: ${{ inputs.target == 'android-detox' && 'android-debug-build' || 'android-release-build' }}
       fingerprint: ${{ needs.build.outputs.fingerprint }}
       sha: ${{ needs.start.outputs.commit-sha }}
       pr: ${{ inputs.pr_number }}

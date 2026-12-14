@@ -23,7 +23,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos} from '@support/utils';
+import {getRandomId} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Message Draft', () => {
@@ -62,11 +62,7 @@ describe('Messaging - Message Draft', () => {
         await ChannelScreen.postInput.replaceText(message);
 
         // * Verify message exists in post draft and is not yet added to post list
-        if (isIos()) {
-            await expect(ChannelScreen.postInput).toHaveValue(message);
-        } else {
-            await expect(ChannelScreen.postInput).toHaveText(message);
-        }
+        await expect(ChannelScreen.postInput).toHaveText(message);
         const {post} = await Post.apiGetLastPostInChannel(siteOneUrl, testChannel.id);
         const {postListPostItem} = ChannelScreen.getPostListPostItem(post.id, message);
         await expect(postListPostItem).not.toExist();
@@ -78,11 +74,7 @@ describe('Messaging - Message Draft', () => {
         await ChannelScreen.open(channelsCategory, testChannel.name);
 
         // * Verify message draft still exists in post draft
-        if (isIos()) {
-            await expect(ChannelScreen.postInput).toHaveValue(message);
-        } else {
-            await expect(ChannelScreen.postInput).toHaveText(message);
-        }
+        await expect(ChannelScreen.postInput).toHaveText(message);
 
         // # Clear post draft and go back to channel list screen
         await ChannelScreen.postInput.clearText();

@@ -135,7 +135,7 @@ describe('Notification Utils', () => {
         it('should schedule a notification for session expiration with hours', () => {
             const result = scheduleExpiredNotification('server_url', session as any, 'ServerName', 'en');
             expect(Notifications.postLocalNotification).toHaveBeenCalledWith(expect.objectContaining({
-                fireDate: new Date(session.expires_at).toISOString(),
+                fireDate: session.expires_at,
                 body: 'Please log in to continue receiving notifications. Sessions for ServerName are configured to expire every 10 hours.',
                 title: 'Session Expired',
             }));

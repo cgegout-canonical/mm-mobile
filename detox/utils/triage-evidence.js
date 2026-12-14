@@ -4,9 +4,7 @@
 
 /**
  * Evidence for the E2E triage judge on every failed test: what the run saw at
- * the time of the failure. A screenshot (the simulator screenshot
- * e2e/timeout_evidence.js takes when a test times out, otherwise the failure
- * screenshot Detox keeps), the tasks Detox reported the app was still busy with,
+ * the time of the failure. Screenshots from the run, the tasks Detox reported the app was still busy with,
  * and the test's own calls to the test server that failed. Output follows the
  * e2e-triage action's evidence-dir format; screenshots are copied into the
  * evidence directory, the only place the action reads images from.

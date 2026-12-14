@@ -14,7 +14,6 @@ import {getConnectionForTesting, joinCallAndOpenCallScreen, leaveCallConfirmatio
 import * as Permissions from '@calls/actions/permissions';
 import {expectPhoneCallOutcome, needsRecordingWillBePostedAlert, needsRecordingErrorAlert} from '@calls/alerts';
 import {userLeftChannelErr, userRemovedFromChannelErr} from '@calls/errors';
-import {mirrorMuteToNativeCall} from '@calls/native_call';
 import * as State from '@calls/state';
 import {
     myselfLeftCall,
@@ -114,13 +113,6 @@ jest.mock('@calls/connection', () => ({
 jest.mock('@actions/remote/channel', () => ({
     ...jest.requireActual('@actions/remote/channel'),
     fetchMyChannel: jest.fn(() => Promise.resolve({})),
-}));
-
-jest.mock('@calls/native_call', () => ({
-    endNativeCall: jest.fn(),
-    registerOutgoingNativeCall: jest.fn(),
-    reportNativeCallConnected: jest.fn(),
-    mirrorMuteToNativeCall: jest.fn(),
 }));
 
 jest.mock('@actions/remote/thread', () => ({
@@ -304,8 +296,6 @@ describe('Actions.Calls', () => {
         });
 
         // Test error case
-        const {endNativeCall} = require('@calls/native_call');
-        endNativeCall.mockClear();
         newCallConnection.mockRejectedValueOnce(forceLogoutError);
         await act(async () => {
             await expect(CallsActions.joinCall('server1', {type: 'channel', channelID: 'channel-id'}, 'myUserId', true, createIntl({
@@ -313,7 +303,6 @@ describe('Actions.Calls', () => {
                 messages: {},
             }))).resolves.toStrictEqual({error: forceLogoutError});
             expect(forceLogout).toHaveBeenCalledWith('server1', forceLogoutError);
-            expect(endNativeCall).toHaveBeenCalledWith('server1', 'channel-id', 'failed');
         });
 
         // Test failure to connect case
@@ -338,8 +327,7 @@ describe('Actions.Calls', () => {
         const intl = createIntl({locale: 'en', messages: {}});
         const phone = {number: '+15551234567'};
 
-        it('should create the current call on the resolved channel and name the CallKit entry after the number', async () => {
-            const {registerOutgoingNativeCall} = require('@calls/native_call');
+        it('should create the current call on the resolved channel', async () => {
             jest.mocked(getChannelById).mockResolvedValue({id: 'bot-dm'} as never);
             newCallConnection.mockImplementationOnce(async (_url: string, _target: unknown, _onClose: unknown, onChannelResolved: (id: string) => Promise<void>) => {
                 await onChannelResolved('bot-dm');
@@ -356,12 +344,9 @@ describe('Actions.Calls', () => {
 
             expect(res!).toEqual({data: 'bot-dm'});
             expect(getCurrentCall()?.channelId).toBe('bot-dm');
-            expect(registerOutgoingNativeCall).toHaveBeenCalledWith('server1', 'bot-dm', undefined, '+15551234567');
         });
 
-        it('should return the error without ending a native call when the connection rejects before the channel resolves', async () => {
-            const {endNativeCall} = require('@calls/native_call');
-            endNativeCall.mockClear();
+        it('should return the error when the connection rejects before the channel resolves', async () => {
             const error = new Error('invalid_number');
             newCallConnection.mockRejectedValueOnce(error);
 
@@ -371,7 +356,6 @@ describe('Actions.Calls', () => {
             });
 
             expect(res!).toEqual({error});
-            expect(endNativeCall).not.toHaveBeenCalled();
             expect(getCurrentCall()).toBeNull();
         });
 
@@ -467,8 +451,6 @@ describe('Actions.Calls', () => {
     });
 
     it('should fail the join before creating the current call when the config reload fails', async () => {
-        const {registerOutgoingNativeCall} = require('@calls/native_call');
-        registerOutgoingNativeCall.mockClear();
         addFakeCall('server1', 'channel-id');
         const configError = new Error('config failed');
         mockClient.getCallsConfig.mockRejectedValueOnce(configError);
@@ -480,7 +462,6 @@ describe('Actions.Calls', () => {
 
         expect(res!).toStrictEqual({error: configError});
         expect(getCurrentCall()).toBeNull();
-        expect(registerOutgoingNativeCall).not.toHaveBeenCalled();
         expect(newCallConnection).not.toHaveBeenCalled();
     });
 
@@ -670,30 +651,6 @@ describe('Actions.Calls', () => {
         });
 
         expect(getConnectionForTesting()!.unmute).toHaveBeenCalled();
-
-        await act(async () => {
-            CallsActions.leaveCall();
-        });
-    });
-
-    it.each([
-        [true, 'mute', 'unmute'],
-        [false, 'unmute', 'mute'],
-    ] as const)('applyNativeCallMute(%s) calls connection.%s without mirroring back to the native call', async (muted, called, notCalled) => {
-        renderHook(() => useCurrentCall());
-        addFakeCall('server1', 'channel-id');
-        await act(async () => {
-            await CallsActions.joinCall('server1', {type: 'channel', channelID: 'channel-id'}, 'myUserId', true, createIntl({locale: 'en', messages: {}}));
-            newCurrentCall('server1', 'channel-id', 'myUserId', CallsTransport.Rtcd);
-        });
-
-        await act(async () => {
-            CallsActions.applyNativeCallMute(muted);
-        });
-
-        expect(getConnectionForTesting()![called]).toHaveBeenCalled();
-        expect(getConnectionForTesting()![notCalled]).not.toHaveBeenCalled();
-        expect(mirrorMuteToNativeCall).not.toHaveBeenCalled();
 
         await act(async () => {
             CallsActions.leaveCall();

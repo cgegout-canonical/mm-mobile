@@ -6,7 +6,7 @@ describe('e2e impact paths', () => {
     const paths = loadPaths();
 
     it('should list fingerprint paths for each known platform', () => {
-        for (const platform of ['ios', 'android-detox', 'android-maestro']) {
+        for (const platform of ['android-detox', 'android-maestro']) {
             const list = fingerprintPathsForPlatform(paths, platform);
             expect(list.length).toBeGreaterThan(paths.fingerprintShared.length);
             expect(list).toEqual(expect.arrayContaining(paths.fingerprintShared));

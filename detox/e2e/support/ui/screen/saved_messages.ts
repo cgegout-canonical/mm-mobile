@@ -9,7 +9,7 @@ import {
     HomeScreen,
     PostOptionsScreen,
 } from '@support/ui/screen';
-import {isAndroid, longPressWithRetry, scrollElementIntoView, timeouts, wait, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
+import {longPressWithRetry, scrollElementIntoView, timeouts, wait, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
 import {by, expect, waitFor} from 'detox';
 
 class SavedMessagesScreen {
@@ -43,7 +43,7 @@ class SavedMessagesScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitFor(this.savedMessagesScreen).toExist().withTimeout(timeout);
 
         return this.savedMessagesScreen;
@@ -112,15 +112,13 @@ class SavedMessagesScreen {
         try {
             await waitFor(postListPostItem).toExist().withTimeout(timeouts.FIVE_SEC);
         } catch {
-            if (isAndroid()) {
-                try {
-                    await waitFor(postListPostItem).
-                        toExist().
-                        whileElement(by.id(this.postList.testID.flatList)).
-                        scroll(250, 'down');
-                } catch {
-                    // Fall through to scrollElementIntoView
-                }
+            try {
+                await waitFor(postListPostItem).
+                    toExist().
+                    whileElement(by.id(this.postList.testID.flatList)).
+                    scroll(250, 'down');
+            } catch {
+                // Fall through to scrollElementIntoView
             }
         }
 

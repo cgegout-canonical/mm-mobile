@@ -1,15 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Platform} from 'react-native';
 import {useKeyboardHandler, useReanimatedFocusedInput} from 'react-native-keyboard-controller';
 import {useSharedValue} from 'react-native-reanimated';
 
 import {StateMachineEventType, InputContainerStateType} from '@keyboard';
 
 import type {KeyboardStateContextReturn} from '@hooks/use_keyboard_state_context';
-
-const isAndroid = Platform.OS === 'android';
 
 export function useKeyboardEvents(context: KeyboardStateContextReturn, inputTag: number | null) {
     const isRotating = useSharedValue(false);
@@ -30,7 +27,7 @@ export function useKeyboardEvents(context: KeyboardStateContextReturn, inputTag:
 
             isDraggingKeyboard.value = false;
             isReconcilerPaused.value = false;
-            const focusedInputTag = isAndroid ? input.value?.target : e.target;
+            const focusedInputTag = input.value?.target;
 
             // During KEYBOARD_TO_EMOJI, the keyboard dismiss fires onStart with height=0.
             // Suppress both USER_FOCUS_INPUT and KEYBOARD_EVENT_START to avoid reverting the
@@ -77,21 +74,11 @@ export function useKeyboardEvents(context: KeyboardStateContextReturn, inputTag:
                 return;
             }
 
-            // If progress is 1, the keyboard animation is complete
-            // Synthesize an END event instead of MOVE
-            if (!isAndroid && e.progress === 1) {
-                processEvent({
-                    type: StateMachineEventType.KEYBOARD_EVENT_END,
-                    rawHeight: e.height,
-                    progress: e.progress,
-                });
-            } else {
-                processEvent({
-                    type: StateMachineEventType.KEYBOARD_EVENT_MOVE,
-                    rawHeight: e.height,
-                    progress: e.progress,
-                });
-            }
+            processEvent({
+                type: StateMachineEventType.KEYBOARD_EVENT_MOVE,
+                rawHeight: e.height,
+                progress: e.progress,
+            });
         },
         onEnd: (e) => {
             'worklet';

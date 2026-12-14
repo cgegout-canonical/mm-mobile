@@ -73,7 +73,7 @@ jobs:
             - `app/hooks/` — Custom React hooks → flag when hooks implement new user-facing logic (e.g., new notification behavior, new permission flows)
             - `app/notifications/` — Push notification handling → end-user guide for any new notification types or behaviors
             - `app/utils/` — Utility functions → rarely doc-relevant; flag only when utilities implement business logic that changes documented behavior
-            - `android/` / `ios/` — Native platform code → deployment docs if new native permissions, entitlements, or platform-specific setup steps are required
+            - `android/` — Native platform code → deployment docs if new native permissions, entitlements, or platform-specific setup steps are required
             </mobile_paths>
             <docs_directories>
             ### Documentation Directories (`./docs/source/`)
@@ -94,7 +94,7 @@ jobs:
             Deploys, configures, and manages Mattermost including mobile app distribution and policy enforcement.
             - **Reads:** `administration-guide/`, `deployment-guide/`, `security-guide/`
             - **Cares about:** mobile app deployment (MDM/EMM), push notification service (HPNS/MPNS) configuration, app config policies, environment variables, mobile security settings, app version requirements
-            - **Impact signals:** changes to `app/config/`, `app/constants/` (config-related), `android/` or `ios/` (new native permissions or entitlements), `fastlane/` (release/distribution changes), `app/notifications/` (push notification service behavior)
+            - **Impact signals:** changes to `app/config/`, `app/constants/` (config-related), `android/` (new native permissions or entitlements), `fastlane/` (release/distribution changes), `app/notifications/` (push notification service behavior)
             ### End User
             Uses the Mattermost mobile app daily for messaging, collaboration, and workflows.
             - **Reads:** `end-user-guide/`, `get-help/`
@@ -109,7 +109,7 @@ jobs:
             Evaluates and enforces security and regulatory requirements, including mobile device and data policies.
             - **Reads:** `security-guide/`, relevant sections of `administration-guide/`
             - **Cares about:** biometric/passcode lock behavior, data-at-rest policies, clipboard restrictions, screenshot prevention, certificate pinning, MDM/EMM compliance, app permission changes (camera, microphone, contacts, notifications)
-            - **Impact signals:** changes to `android/` or `ios/` (permissions, entitlements), `app/constants/` (security-related flags), authentication or session handling in `app/screens/` or `app/hooks/`, any new device-level permission requests
+            - **Impact signals:** changes to `android/` (permissions, entitlements), `app/constants/` (security-related flags), authentication or session handling in `app/screens/` or `app/hooks/`, any new device-level permission requests
             </personas>
             ## Analysis Steps
             Follow these steps in order. Complete each step before moving to the next.
@@ -123,7 +123,7 @@ jobs:
               - New or changed push notification type or behavior
               - New or changed API endpoint consumed (mobile client now calls a new server endpoint)
               - New or changed app configuration or feature flag
-              - New or changed native platform permission or entitlement (Android/iOS)
+              - New or changed native platform permission or entitlement (Android)
               - New or changed mobile security or compliance behavior
               - User-facing behavioral change (any other change that meaningfully alters what the user can do)
             3. **Apply the materiality test** before marking anything as doc-relevant: ask "Would a Mattermost user or administrator need to read documentation to understand how to use or configure this change?" If the answer is no — because the change is self-evident from the UI, is a cosmetic improvement, or is an internal implementation detail — do not flag it.
@@ -149,7 +149,7 @@ jobs:
             - **Cosmetic and display-only changes** — updates to how existing data is formatted, labelled, or styled within an existing screen — do not require documentation. A change only becomes doc-relevant when it alters what the user can *do* or what an admin must *configure*, not merely what they *see*.
             - **Rebranding of existing features** — changing a product name, SKU label, or string from one value to another in an existing UI element — does not warrant new documentation pages or updates to existing ones unless the docs explicitly mention the old label.
             - **New entries in `app/navigation/`** (new routes/screens) indicate new user flows and should always be evaluated for end-user guide impact.
-            - **Native permission changes** in `android/` (e.g., `AndroidManifest.xml`) or `ios/` (e.g., `Info.plist`) affect what users are prompted for on device and are relevant to both the end-user guide and the security/admin guide.
+            - **Native permission changes** in `android/` (e.g., `AndroidManifest.xml`) affect what users are prompted for on device and are relevant to both the end-user guide and the security/admin guide.
             - **Changes scoped entirely to test files** (`__tests__/`, `*.test.ts`, `*.spec.ts`, `e2e/`), CI configuration (`.github/workflows/`), or code style/linting config (`.eslintrc`, `prettier.config.js`) do not require documentation updates unless they reveal a behavioral change.
             ## Output
             Use the `Write` tool to write your analysis to `${{ runner.temp }}/docs-impact-result.md`. The file content must follow this exact markdown structure:

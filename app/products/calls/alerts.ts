@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {defineMessage, defineMessages, type IntlShape, type MessageDescriptor} from 'react-intl';
-import {Alert, type AlertButton, Platform} from 'react-native';
+import {Alert, type AlertButton} from 'react-native';
 
 import {hasMicrophonePermission, joinCall, leaveCall, muteMyself, unmuteMyself} from '@calls/actions';
 import {dismissIncomingCall, hostRemove} from '@calls/actions/calls';
@@ -734,18 +734,13 @@ export const endCallConfirmationAlert = (intl: IntlShape) => {
             }),
             onPress: () => resolve(EndCallReturn.LeaveCall),
         };
-        const buttons = Platform.OS === 'ios' ? [cancelButton, endCallButton, leaveCallButton] : [cancelButton, leaveCallButton, endCallButton];
 
         const questionMsg = formatMessage({
             id: 'mobile.calls_host_leave_title',
             defaultMessage: 'Are you sure you want to leave this call?',
         });
 
-        if (Platform.OS === 'ios') {
-            Alert.alert(questionMsg, '', buttons);
-        } else {
-            Alert.alert('', questionMsg, buttons);
-        }
+        Alert.alert('', questionMsg, [cancelButton, leaveCallButton, endCallButton]);
     });
 
     return asyncAlert();

@@ -1,25 +1,3 @@
-# Matterwick E2E entry point (workflow_dispatch only).
-#
-# Matterwick dispatches this file via:
-#   POST /repos/{owner}/{repo}/actions/workflows/e2e-detox-pr.yml/dispatches
-# and watches workflow_run "completed" events where workflow name is "E2E".
-#
-# Despite the `-pr` filename this is the entry point for *every* Matterwick E2E
-# dispatch, not just PRs: run_type selects the flavour (PR, MAIN/MASTER for
-# main-branch pushes, RELEASE). Renaming the file would break the dispatch URL
-# above, so it needs a coordinated Matterwick change.
-#
-# Newer dispatches cancel older in-flight runs on the same branch via the workflow
-# `concurrency` group below, so the latest SHA starts immediately instead of
-# queueing behind a long run. MAIN/MASTER dispatches are keyed per commit instead,
-# so consecutive merges to main never cancel each other.
-#
-# Phase 1 — builds & setup (parallel):
-#   build-ios-simulator, build-android-apk-maestro, build-android-apk (Detox debug APK),
-#   provision-servers, validate-maestro-flow-headers
-# Phase 2 — tests (parallel, after phase 1):
-#   run-detox-ios / run-detox-android → e2e-detox.yml
-#   run-maestro-ios / run-maestro-android → e2e-maestro-pr.yml (downloads phase-1 artifacts via artifact_run_id)
 name: E2E
 
 on:
@@ -30,12 +8,11 @@ on:
         required: true
         type: string
       PLATFORM:
-        description: "Mobile platform to test: ios, android, or both"
+        description: "Mobile platform to test: Android"
         required: false
-        default: "both"
+        default: "android"
         type: choice
         options:
-          - ios
           - android
           - both
       ANDROID_SITE_1_URL:
@@ -44,14 +21,6 @@ on:
         type: string
       ANDROID_SITE_2_URL:
         description: "URL of Android test server B (provisioned by Matterwick)"
-        required: true
-        type: string
-      IOS_SITE_1_URL:
-        description: "URL of iOS test server A (provisioned by Matterwick)"
-        required: true
-        type: string
-      IOS_SITE_2_URL:
-        description: "URL of iOS test server B (provisioned by Matterwick)"
         required: true
         type: string
       SITE_3_URL:
@@ -98,9 +67,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Changing this switches the iOS build path. Bump CACHE_VERSION in
-  # .github/actions/compute-e2e-build-fingerprint/action.yml or cached
-  # binaries built under the previous INTUNE setting will be served.
   INTUNE_ENABLED: 'false'
   DETOX_AWS_S3_BUCKET: "mattermost-detox-report"
 
@@ -115,7 +81,6 @@ jobs:
       needs.resolve-e2e-policy.outputs.e2e_override != 'true' &&
       needs.resolve-e2e-policy.outputs.trusted == 'true'
     outputs:
-      ios: ${{ steps.ios.outputs.fingerprint }}
       android-detox: ${{ steps.android-detox.outputs.fingerprint }}
       android-maestro: ${{ steps.android-maestro.outputs.fingerprint }}
       cache-scope: ${{ steps.scope.outputs.scope }}
@@ -155,12 +120,6 @@ jobs:
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Cache trust scope: $scope"
-
-      - name: Compute iOS fingerprint
-        id: ios
-        uses: ./.github/actions/compute-e2e-build-fingerprint
-        with:
-          platform: ios
 
       - name: Compute Android Detox fingerprint
         id: android-detox
@@ -463,22 +422,18 @@ jobs:
     outputs:
       android-site-1-url: ${{ steps.topology.outputs.android-site-1-url }}
       android-site-2-url: ${{ steps.topology.outputs.android-site-2-url }}
-      ios-site-1-url: ${{ steps.topology.outputs.ios-site-1-url }}
-      ios-site-2-url: ${{ steps.topology.outputs.ios-site-2-url }}
       site-3-url: ${{ steps.topology.outputs.site-3-url }}
     steps:
-      - name: Resolve five-server inputs
+      - name: Resolve three-server inputs
         id: topology
         env:
           ANDROID_SITE_1_URL: ${{ inputs.ANDROID_SITE_1_URL }}
           ANDROID_SITE_2_URL: ${{ inputs.ANDROID_SITE_2_URL }}
-          IOS_SITE_1_URL: ${{ inputs.IOS_SITE_1_URL }}
-          IOS_SITE_2_URL: ${{ inputs.IOS_SITE_2_URL }}
           SITE_3_URL: ${{ inputs.SITE_3_URL }}
         run: |
-          for name in ANDROID_SITE_1_URL ANDROID_SITE_2_URL IOS_SITE_1_URL IOS_SITE_2_URL SITE_3_URL; do
+          for name in ANDROID_SITE_1_URL ANDROID_SITE_2_URL SITE_3_URL; do
             if [ -z "${!name}" ]; then
-              echo "::error::$name is required for the five-server topology"
+              echo "::error::$name is required for the three-server topology"
               exit 1
             fi
           done
@@ -486,8 +441,6 @@ jobs:
           {
             echo "android-site-1-url=$ANDROID_SITE_1_URL"
             echo "android-site-2-url=$ANDROID_SITE_2_URL"
-            echo "ios-site-1-url=$IOS_SITE_1_URL"
-            echo "ios-site-2-url=$IOS_SITE_2_URL"
             echo "site-3-url=$SITE_3_URL"
           } >> "$GITHUB_OUTPUT"
 
@@ -498,15 +451,11 @@ jobs:
         env:
           ANDROID_SITE_1_URL: ${{ steps.topology.outputs.android-site-1-url }}
           ANDROID_SITE_2_URL: ${{ steps.topology.outputs.android-site-2-url }}
-          IOS_SITE_1_URL: ${{ steps.topology.outputs.ios-site-1-url }}
-          IOS_SITE_2_URL: ${{ steps.topology.outputs.ios-site-2-url }}
           SITE_3_URL: ${{ steps.topology.outputs.site-3-url }}
         run: |
           jq -n '{
             "android-site-1-url": env.ANDROID_SITE_1_URL,
             "android-site-2-url": env.ANDROID_SITE_2_URL,
-            "ios-site-1-url": env.IOS_SITE_1_URL,
-            "ios-site-2-url": env.IOS_SITE_2_URL,
             "site-3-url": env.SITE_3_URL
           }' > e2e-topology.json
 
@@ -518,93 +467,6 @@ jobs:
           retention-days: 7
           # A re-run of all jobs uploads it again under the same name.
           overwrite: true
-
-  build-ios-simulator:
-    if: >-
-      !cancelled()
-      && needs.resolve-e2e-policy.outputs.e2e_override != 'true'
-      && needs.resolve-e2e-policy.outputs.trusted == 'true'
-      && (inputs.PLATFORM == 'ios' || inputs.PLATFORM == 'both')
-    # Runner / Xcode image is not in the git tree. Changing this label (or the
-    # Xcode on it) without bumping CACHE_VERSION in
-    # compute-e2e-build-fingerprint/action.yml serves stale cached binaries.
-    runs-on: xcode-27
-    needs:
-      - resolve-e2e-policy
-      - compute-build-fingerprints
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.MOBILE_VERSION }}
-
-      # S3 build cache — skip rebuild when fingerprint matches (test-only PRs hit the cache seeded by main-push runs).
-      - name: Check for cached iOS build
-        id: cache-check
-        continue-on-error: true
-        uses: ./.github/actions/s3-build-cache
-        env:
-          DETOX_AWS_ACCESS_KEY_ID: ${{ secrets.MM_MOBILE_DETOX_AWS_ACCESS_KEY_ID }}
-          DETOX_AWS_SECRET_ACCESS_KEY: ${{ secrets.MM_MOBILE_DETOX_AWS_SECRET_ACCESS_KEY }}
-        with:
-          fingerprint: ${{ needs.compute-build-fingerprints.outputs.ios }}
-          scope: ${{ needs.compute-build-fingerprints.outputs.cache-scope }}
-          platform: ios
-          bucket: ${{ env.DETOX_AWS_S3_BUCKET }}
-          cache-path: 'Mattermost-simulator-*.app.zip'
-          mode: restore
-
-      - name: Skip build if cache hit
-        if: steps.cache-check.outputs.cache-hit == 'true'
-        run: echo "SKIP_BUILD=true" >> "$GITHUB_ENV"
-
-      - name: Prepare iOS Build
-        if: env.SKIP_BUILD != 'true'
-        uses: ./.github/actions/prepare-ios-build
-        with:
-          intune-enabled: ${{ env.INTUNE_ENABLED }}
-          intune-ssh-private-key: ${{ secrets.MM_MOBILE_INTUNE_DEPLOY_KEY }}
-
-      - name: Set .env with RUNNING_E2E=true
-        if: env.SKIP_BUILD != 'true'
-        run: echo "RUNNING_E2E=true" > .env
-
-      - name: Build iOS Simulator
-        if: env.SKIP_BUILD != 'true'
-        env:
-          TAG: ${{ inputs.MOBILE_VERSION }}
-          GITHUB_TOKEN: ${{ secrets.MM_MOBILE_GITHUB_TOKEN }}
-          # The test runners are the same architecture as this host. Skip the other simulator slice.
-          SIMULATOR_HOST_ARCH_ONLY: "1"
-        run: bundle exec fastlane ios simulator --env ios.simulator
-        working-directory: ./fastlane
-
-      # Always upload artifact (from cache or fresh build) so test jobs can download it.
-      - name: Upload iOS Simulator Build
-        if: always() && hashFiles('Mattermost-simulator-*.app.zip') != ''
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: ios-build-simulator-${{ github.run_id }}
-          path: Mattermost-simulator-*.app.zip
-
-      - name: Save iOS build to S3
-        if: env.SKIP_BUILD != 'true' && hashFiles('Mattermost-simulator-*.app.zip') != ''
-        continue-on-error: true
-        uses: ./.github/actions/s3-build-cache
-        env:
-          DETOX_AWS_ACCESS_KEY_ID: ${{ secrets.MM_MOBILE_DETOX_AWS_ACCESS_KEY_ID }}
-          DETOX_AWS_SECRET_ACCESS_KEY: ${{ secrets.MM_MOBILE_DETOX_AWS_SECRET_ACCESS_KEY }}
-        with:
-          fingerprint: ${{ needs.compute-build-fingerprints.outputs.ios }}
-          scope: ${{ needs.compute-build-fingerprints.outputs.cache-scope }}
-          platform: ios
-          bucket: ${{ env.DETOX_AWS_S3_BUCKET }}
-          cache-path: 'Mattermost-simulator-*.app.zip'
-          mode: save
 
   build-android-apk:
     if: >-
@@ -820,12 +682,10 @@ jobs:
         env:
           ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
           ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-          IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-          IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
           SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
         run: |
           # Site 2 is mutation server B; a repeated URL would run its server-wide changes on a pool or shared server.
-          DUPES=$(printf '%s\n' "$ANDROID_SITE_1_URL" "$ANDROID_SITE_2_URL" "$IOS_SITE_1_URL" "$IOS_SITE_2_URL" "$SITE_3_URL" | sort | uniq -d)
+          DUPES=$(printf '%s\n' "$ANDROID_SITE_1_URL" "$ANDROID_SITE_2_URL" "$SITE_3_URL" | sort | uniq -d)
           if [ -n "$DUPES" ]; then
             echo "::error::PR test server URLs must be distinct; a site 2 URL that repeats another server would mix mutation specs into a pool or shared server:"
             printf '%s\n' "$DUPES"
@@ -833,11 +693,11 @@ jobs:
           fi
           {
             echo "list<<EOF"
-            printf '%s\n' "$ANDROID_SITE_1_URL" "$ANDROID_SITE_2_URL" "$IOS_SITE_1_URL" "$IOS_SITE_2_URL" "$SITE_3_URL"
+            printf '%s\n' "$ANDROID_SITE_1_URL" "$ANDROID_SITE_2_URL" "$SITE_3_URL"
             echo "EOF"
             # The dialog specs run on pool server A (site 1) and mutation server B (site 2); the shared SITE_3 does not get the demo plugin.
             echo "demo<<EOF"
-            printf '%s\n' "$ANDROID_SITE_1_URL" "$ANDROID_SITE_2_URL" "$IOS_SITE_1_URL" "$IOS_SITE_2_URL"
+            printf '%s\n' "$ANDROID_SITE_1_URL" "$ANDROID_SITE_2_URL"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -849,45 +709,6 @@ jobs:
         with:
           server-urls: ${{ steps.urls.outputs.list }}
           demo-plugin-server-urls: ${{ steps.urls.outputs.demo }}
-
-  # iOS and Android Detox jobs are separate so each platform starts as soon as its
-  # own build finishes — Android does not wait for build-ios-simulator.
-  run-detox-ios:
-    name: Detox iOS E2E
-    needs:
-      - resolve-e2e-policy
-      - calculate-tsio-identity
-      - build-ios-simulator
-      - provision-servers
-      - resolve-server-topology
-    permissions:
-      contents: read
-      statuses: write
-      actions: read
-      id-token: write
-      # Finalize re-reads the PR labels for E2E/Override; a reusable workflow
-      # cannot escalate past the caller, so grant it here too.
-      issues: read
-    if: |
-      !cancelled() &&
-      needs.resolve-e2e-policy.outputs.e2e_override != 'true' &&
-      needs.resolve-e2e-policy.outputs.trusted == 'true' &&
-      (inputs.PLATFORM == 'ios' || inputs.PLATFORM == 'both') &&
-      needs.provision-servers.result == 'success' &&
-      (needs.build-ios-simulator.result == 'success' || needs.build-ios-simulator.result == 'skipped')
-    uses: ./.github/workflows/e2e-detox.yml
-    with:
-      MOBILE_VERSION: ${{ inputs.MOBILE_VERSION }}
-      PLATFORM: ios
-      ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
-      ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-      IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-      IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
-      SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
-      run_type: ${{ inputs.run_type || 'PR' }}
-      artifact_run_id: ${{ github.run_id }}
-      tsio-job-configs: ${{ needs.calculate-tsio-identity.outputs.job-configs }}
-    secrets: inherit
 
   run-detox-android:
     name: Detox Android E2E
@@ -918,8 +739,6 @@ jobs:
       PLATFORM: android
       ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
       ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-      IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-      IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
       SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
       run_type: ${{ inputs.run_type || 'PR' }}
       artifact_run_id: ${{ github.run_id }}
@@ -942,52 +761,6 @@ jobs:
 
       - name: Validate flow header contract
         run: bash detox/maestro/scripts/validate-flow-headers.sh
-
-  # Maestro orchestration lives in e2e-maestro-pr.yml so Detox and Maestro CI
-  # can evolve independently. Maestro downloads ios-build-simulator-* and
-  # android-maestro-build-files-* (release APK with embedded bundle) from this
-  # workflow run via artifact_run_id.
-  # iOS and Android are separate jobs so each platform starts as soon as its
-  # own build finishes — Android does not wait for build-ios-simulator.
-  run-maestro-ios:
-    name: Maestro iOS E2E
-    needs:
-      - resolve-e2e-policy
-      - calculate-tsio-identity
-      - build-ios-simulator
-      - provision-servers
-      - validate-maestro-flow-headers
-      - resolve-server-topology
-    permissions:
-      contents: read
-      statuses: write
-      actions: read
-      id-token: write
-      # Finalize re-reads the PR labels for E2E/Override; a reusable workflow
-      # cannot escalate past the caller, so grant it here too.
-      issues: read
-    if: |
-      !cancelled() &&
-      needs.resolve-e2e-policy.outputs.e2e_override != 'true' &&
-      needs.resolve-e2e-policy.outputs.trusted == 'true' &&
-      (inputs.PLATFORM == 'ios' || inputs.PLATFORM == 'both') &&
-      needs.provision-servers.result == 'success' &&
-      needs.validate-maestro-flow-headers.result == 'success' &&
-      (needs.build-ios-simulator.result == 'success' || needs.build-ios-simulator.result == 'skipped')
-    uses: ./.github/workflows/e2e-maestro-pr.yml
-    with:
-      MOBILE_VERSION: ${{ inputs.MOBILE_VERSION }}
-      PLATFORM: ios
-      ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
-      ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-      IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-      IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
-      SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
-      run_type: ${{ inputs.run_type || 'PR' }}
-      artifact_run_id: ${{ github.run_id }}
-      record_tests_in_zephyr: ${{ inputs.run_type == 'RELEASE' || inputs.run_type == 'MAIN' || inputs.run_type == 'MASTER' }}
-      tsio-job-configs: ${{ needs.calculate-tsio-identity.outputs.job-configs }}
-    secrets: inherit
 
   run-maestro-android:
     name: Maestro Android E2E
@@ -1020,8 +793,6 @@ jobs:
       PLATFORM: android
       ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
       ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-      IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-      IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
       SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
       run_type: ${{ inputs.run_type || 'PR' }}
       artifact_run_id: ${{ github.run_id }}
@@ -1040,7 +811,6 @@ jobs:
       - resolve-e2e-policy
       - calculate-tsio-identity
       - update-initial-tsio-status
-      - build-ios-simulator
       - build-android-apk
       - build-android-apk-maestro
       - provision-servers
@@ -1053,7 +823,6 @@ jobs:
       needs.calculate-tsio-identity.result == 'success' &&
       (needs.provision-servers.result != 'success' ||
        needs.validate-maestro-flow-headers.result != 'success' ||
-       (needs.build-ios-simulator.result != 'success' && needs.build-ios-simulator.result != 'skipped') ||
        (needs.build-android-apk.result != 'success' && needs.build-android-apk.result != 'skipped') ||
        (needs.build-android-apk-maestro.result != 'success' && needs.build-android-apk-maestro.result != 'skipped'))
     permissions:
@@ -1086,20 +855,17 @@ jobs:
           E2E_OVERRIDE: ${{ steps.e2e-override.outputs.override }}
           PROVISION_SERVERS: ${{ needs.provision-servers.result }}
           VALIDATE_MAESTRO_FLOW_HEADERS: ${{ needs.validate-maestro-flow-headers.result }}
-          BUILD_IOS_SIMULATOR: ${{ needs.build-ios-simulator.result }}
           BUILD_ANDROID_APK: ${{ needs.build-android-apk.result }}
           BUILD_ANDROID_APK_MAESTRO: ${{ needs.build-android-apk-maestro.result }}
         run: |
           UPSTREAM_RESULTS=$(jq -nc \
             --arg provision "$PROVISION_SERVERS" \
             --arg validate "$VALIDATE_MAESTRO_FLOW_HEADERS" \
-            --arg ios "$BUILD_IOS_SIMULATOR" \
             --arg android "$BUILD_ANDROID_APK" \
             --arg maestro_android "$BUILD_ANDROID_APK_MAESTRO" \
             '{
               "provision-servers": $provision,
               "validate-maestro-flow-headers": $validate,
-              "build-ios-simulator": $ios,
               "build-android-apk": $android,
               "build-android-apk-maestro": $maestro_android
             }')
@@ -1115,9 +881,7 @@ jobs:
       pull-requests: write
     needs:
       - resolve-e2e-policy
-      - run-detox-ios
       - run-detox-android
-      - run-maestro-ios
       - run-maestro-android
     # Strip E2E/Run* after tests finish unless Maestro was externally cancelled
     # (leave the label so the suite can be re-triggered).
@@ -1125,9 +889,7 @@ jobs:
       !cancelled() &&
       needs.resolve-e2e-policy.outputs.e2e_override != 'true' &&
       needs.resolve-e2e-policy.outputs.trusted == 'true' &&
-      contains(fromJSON('["success","failure","skipped"]'), needs.run-detox-ios.result) &&
       contains(fromJSON('["success","failure","skipped"]'), needs.run-detox-android.result) &&
-      contains(fromJSON('["success","failure","skipped"]'), needs.run-maestro-ios.result) &&
       contains(fromJSON('["success","failure","skipped"]'), needs.run-maestro-android.result)
     steps:
       - name: e2e/remove-label-from-pr
@@ -1138,7 +900,7 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const runLabels = ['E2E/Run', 'E2E/Run-iOS', 'E2E/Run-Android'];
+            const runLabels = ['E2E/Run', 'E2E/Run-Android'];
 
             let prNumber = parseInt(process.env.PR_NUMBER, 10);
             if (!Number.isFinite(prNumber) && process.env.MOBILE_VERSION) {
@@ -1317,8 +1079,6 @@ jobs:
       PLATFORM: ${{ inputs.PLATFORM }}
       ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
       ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-      IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-      IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
       SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
       run_type: ${{ inputs.run_type }}
       artifact_run_id: ${{ github.run_id }}
@@ -1350,8 +1110,6 @@ jobs:
       PLATFORM: ${{ inputs.PLATFORM }}
       ANDROID_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.android-site-1-url }}
       ANDROID_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.android-site-2-url }}
-      IOS_SITE_1_URL: ${{ needs.resolve-server-topology.outputs.ios-site-1-url }}
-      IOS_SITE_2_URL: ${{ needs.resolve-server-topology.outputs.ios-site-2-url }}
       SITE_3_URL: ${{ needs.resolve-server-topology.outputs.site-3-url }}
       run_type: ${{ inputs.run_type }}
       artifact_run_id: ${{ github.run_id }}
@@ -1375,13 +1133,10 @@ jobs:
       - calculate-tsio-identity
       - provision-servers
       - validate-maestro-flow-headers
-      - build-ios-simulator
       - build-android-apk
       - build-android-apk-maestro
       - finalize-unstarted-lanes
-      - run-detox-ios
       - run-detox-android
-      - run-maestro-ios
       - run-maestro-android
       - tsio-triage
       - rerun-detox
@@ -1465,7 +1220,7 @@ jobs:
               UPSTREAM="false"
             fi
           done
-          for r in "${{ needs.build-ios-simulator.result }}" "${{ needs.build-android-apk.result }}" "${{ needs.build-android-apk-maestro.result }}" "${{ needs.run-detox-ios.result }}" "${{ needs.run-detox-android.result }}" "${{ needs.run-maestro-ios.result }}" "${{ needs.run-maestro-android.result }}"; do
+          for r in "${{ needs.build-android-apk.result }}" "${{ needs.build-android-apk-maestro.result }}" "${{ needs.run-detox-android.result }}" "${{ needs.run-maestro-android.result }}"; do
             case "$r" in
               success|skipped) ;;
               *) UPSTREAM="false" ;;
@@ -1488,11 +1243,8 @@ jobs:
       needs.resolve-e2e-policy.outputs.e2e_override != 'true' &&
       needs.calculate-tsio-identity.result == 'success' &&
       (needs.finalize-unstarted-lanes.result != 'skipped' ||
-       !contains(fromJSON('["success", "skipped"]'), needs.run-detox-ios.result) ||
        !contains(fromJSON('["success", "skipped"]'), needs.run-detox-android.result) ||
-       !contains(fromJSON('["success", "skipped"]'), needs.run-maestro-ios.result) ||
        !contains(fromJSON('["success", "skipped"]'), needs.run-maestro-android.result) ||
-       !contains(fromJSON('["success", "skipped"]'), needs.build-ios-simulator.result) ||
        !contains(fromJSON('["success", "skipped"]'), needs.build-android-apk.result) ||
        !contains(fromJSON('["success", "skipped"]'), needs.build-android-apk-maestro.result) ||
        !contains(fromJSON('["success", "skipped"]'), needs.provision-servers.result) ||
@@ -1500,15 +1252,12 @@ jobs:
     needs:
       - resolve-e2e-policy
       - calculate-tsio-identity
-      - build-ios-simulator
       - build-android-apk
       - build-android-apk-maestro
       - provision-servers
       - validate-maestro-flow-headers
       - finalize-unstarted-lanes
-      - run-detox-ios
       - run-detox-android
-      - run-maestro-ios
       - run-maestro-android
     permissions:
       contents: read
@@ -1610,9 +1359,7 @@ jobs:
       - resolve-e2e-policy
       - calculate-tsio-identity
       - finalize-unstarted-lanes
-      - run-detox-ios
       - run-detox-android
-      - run-maestro-ios
       - run-maestro-android
       - plan-triage
       - tsio-triage

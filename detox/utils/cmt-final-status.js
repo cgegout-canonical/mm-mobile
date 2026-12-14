@@ -7,7 +7,7 @@
  * after matrix suites, triage, and fresh-device reruns complete.
  *
  * Also outputs `upstream-succeeded` reflecting raw CI job health (builds,
- * provision, identity, matrix prep, and all 5 matrix suites === 'success')
+ * provision, identity, matrix prep, and both matrix suites === 'success')
  * for `tsio-channel-notify`.
  */
 
@@ -21,24 +21,17 @@ const UPSTREAM_NON_MATRIX_KEYS = [
     'cmtIdentity',
     'prepareMaestro',
     'provision',
-    'buildIos',
     'buildAndroidDetox',
     'buildAndroidMaestro',
 ];
 
 const MATRIX_KEYS = [
-    'detoxIos',
-    'detoxIpad',
     'detoxAndroid',
-    'maestroIos',
     'maestroAndroid',
 ];
 
 const MATRIX_KEY_PREFIXES = {
-    detoxIos: 'detox-ios-',
-    detoxIpad: 'detox-ipad-',
     detoxAndroid: 'detox-android-',
-    maestroIos: 'maestro-ios-',
     maestroAndroid: 'maestro-android-',
 };
 

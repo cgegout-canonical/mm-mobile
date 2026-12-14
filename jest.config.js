@@ -4,8 +4,12 @@
 // eslint-disable-next-line no-process-env
 process.env.TZ = 'UTC';
 
+// This single-platform project keeps Jest's standard __snapshots__ filenames.
+const androidPreset = {...require('jest-expo/android/jest-preset')};
+delete androidPreset.snapshotResolver;
+
 module.exports = {
-    preset: 'jest-expo',
+    ...androidPreset,
     verbose: true,
     globals: {
         'ts-jest': {

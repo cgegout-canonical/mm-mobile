@@ -24,7 +24,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {waitFor} from 'detox';
 
 describe('Threads - Follow and Unfollow Thread', () => {
@@ -75,9 +75,7 @@ describe('Threads - Follow and Unfollow Thread', () => {
         // * Verify thread is followed by user by default via post footer
         // Use polling to wait for the post to be visible with its footer buttons
         const {postListPostItemFooterFollowButton, postListPostItemFooterFollowingButton} = ChannelScreen.getPostListPostItem(parentPost.id, parentMessage);
-        if (isAndroid()) {
-            await wait(timeouts.TWO_SEC);
-        }
+        await wait(timeouts.TWO_SEC);
         await waitForElementToBeVisible(postListPostItemFooterFollowingButton, timeouts.TEN_SEC);
 
         // # Unfollow thread via post footer

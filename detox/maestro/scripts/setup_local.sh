@@ -8,7 +8,7 @@
 # developer-run flow exercises the same server state as CI.
 #
 # Does NOT build or install the app. After this script, build/install per
-# detox/maestro/README.md (release sim .app on iOS, release APK on Android).
+# detox/maestro/README.md (Android release APK).
 #
 # Usage:
 #   export ADMIN_USERNAME=admin

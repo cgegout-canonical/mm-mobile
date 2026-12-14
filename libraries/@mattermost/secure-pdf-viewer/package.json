@@ -13,11 +13,6 @@
     "jsSrcsDir": "src",
     "android": {
       "javaPackageName": "com.mattermost.securepdfviewer"
-    },
-    "ios": {
-      "componentProvider": {
-        "SecurePdfViewer": "RCTSecurePDFViewerComponentView"
-      }
     }
   }
 }

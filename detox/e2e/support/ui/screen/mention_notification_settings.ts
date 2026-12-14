@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {NotificationSettingsScreen} from '@support/ui/screen';
-import {isIos, tapNativeBackButton, timeouts} from '@support/utils';
+import {tapNativeBackButton, timeouts} from '@support/utils';
 import {expect} from 'detox';
 
 class MentionNotificationSettingsScreen {
@@ -30,9 +30,7 @@ class MentionNotificationSettingsScreen {
 
     // Native-stack back chevron via accessibility label.
     get backButton(): Detox.NativeElement {
-        return isIos()
-            ? element(by.label('Back')).atIndex(0)
-            : element(by.label('Navigate up')).atIndex(0);
+        return element(by.label('Navigate up')).atIndex(0);
     }
 
     scrollView = element(by.id(this.testID.scrollView));

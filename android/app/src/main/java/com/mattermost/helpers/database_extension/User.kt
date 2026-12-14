@@ -66,7 +66,7 @@ fun handleUsers(db: WMDatabase, users: ReadableArray) {
                         props, timezone, _changed, _status) 
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'created')
                         """.trimIndent(),
-                        arrayOf(
+                        arrayOf<Any?>(
                                 u.getString("id"),
                                 u.getString("auth_service"), u.getDouble("update_at"), u.getDouble("delete_at"),
                                 u.getString("email"), u.getString("first_name"), isBot,

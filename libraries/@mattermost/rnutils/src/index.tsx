@@ -1,12 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
-import {NativeModules, Platform} from 'react-native';
+import {NativeModules} from 'react-native';
 
 import type {Spec, SplitView, WindowDimensionsChanged} from './NativeRNUtils';
 
 const LINKING_ERROR =
   'The package \'@mattermost/rnutils\' doesn\'t seem to be linked. Make sure: \n\n' +
-  Platform.select({ios: "- You have run 'pod install'\n", default: ''}) +
   '- You rebuilt the app after installing the package\n' +
   '- You are not using Expo Go\n';
 

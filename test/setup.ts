@@ -18,7 +18,7 @@ import type {RequestOptions} from '@mattermost/react-native-network-client';
 global.Promise = jest.requireActual('promise');
 
 // eslint-disable-next-line no-process-env
-process.env.EXPO_OS = 'ios';
+process.env.EXPO_OS = 'android';
 
 setGenerator(uuidv4);
 
@@ -140,13 +140,15 @@ jest.mock('@mattermost/react-native-turbo-log', () => ({
     getLogPaths: jest.fn(),
 }));
 
+// Android date and time dialogs are rendered by native modules outside the Jest renderer.
+jest.mock('@react-native-community/datetimepicker', () => ({
+    __esModule: true,
+    default: (props: Record<string, unknown>) => require('react').createElement('DateTimePicker', props),
+}));
+
 jest.mock('@mattermost/calls-native', () => ({
     __esModule: true,
     default: {
-        reportOutgoingCall: jest.fn(() => Promise.resolve({uuid: 'native-uuid'})),
-        reportConnected: jest.fn(() => Promise.resolve()),
-        reportEnded: jest.fn(() => Promise.resolve()),
-        setMuted: jest.fn(() => Promise.resolve()),
         foregroundServiceStart: jest.fn(),
         foregroundServiceStop: jest.fn(),
         startAudioSession: jest.fn(() => Promise.resolve()),
@@ -155,12 +157,6 @@ jest.mock('@mattermost/calls-native', () => ({
         getAudioRoute: jest.fn(() => Promise.resolve({selectedAudioDevice: 'SPEAKER_PHONE', availableAudioDeviceList: ['SPEAKER_PHONE', 'EARPIECE']})),
         startRingtone: jest.fn(() => Promise.resolve()),
         stopRingtone: jest.fn(() => Promise.resolve()),
-        onVoIPTokenUpdated: jest.fn(() => ({remove: jest.fn()})),
-        onIncomingCall: jest.fn(() => ({remove: jest.fn()})),
-        onCallAnswered: jest.fn(() => ({remove: jest.fn()})),
-        onCallDeclined: jest.fn(() => ({remove: jest.fn()})),
-        onCallEnded: jest.fn(() => ({remove: jest.fn()})),
-        onMuteChanged: jest.fn(() => ({remove: jest.fn()})),
         onAudioRouteChanged: jest.fn(() => ({remove: jest.fn()})),
     },
     AudioDevice: {
@@ -334,6 +330,7 @@ jest.doMock('react-native', () => {
             removeListeners: jest.fn(),
             addEventListener: jest.fn(),
         },
+        MattermostShare: {getCurrentActivityName: jest.fn(() => 'MainActivity')},
         RNKeychainManager: {
             SECURITY_LEVEL_ANY: 'ANY',
             SECURITY_LEVEL_SECURE_SOFTWARE: 'SOFTWARE',
@@ -353,13 +350,6 @@ jest.doMock('react-native', () => {
             getColorScheme: jest.fn().mockReturnValue('light'),
         },
         RNUtils: {
-            getConstants: () => ({
-                appGroupIdentifier: 'group.mattermost.rnbeta',
-                appGroupSharedDirectory: {
-                    sharedDirectory: '',
-                    databasePath: '',
-                },
-            }),
             addListener: jest.fn(),
             removeListeners: jest.fn(),
             isRunningInSplitView: jest.fn().mockReturnValue({isSplit: false, isTablet: false}),
@@ -376,11 +366,6 @@ jest.doMock('react-native', () => {
 
             unlockOrientation: jest.fn(),
             getWindowDimensions: jest.fn().mockReturnValue({width: 426, height: 952}),
-
-            deleteDatabaseDirectory: jest.fn(),
-
-            beginDatabaseActivity: jest.fn().mockResolvedValue('token-1'),
-            endDatabaseActivity: jest.fn(),
         },
         APIClient: {
             getConstants: () => ({
@@ -447,15 +432,15 @@ jest.doMock('react-native', () => {
     return Object.setPrototypeOf({
         Platform: {
             ...Platform,
-            OS: 'ios',
-            Version: 12,
+            OS: 'android',
+            Version: 35,
             constants: {
                 reactNativeVersion: {
                     major: 0,
                     minor: 64,
                 },
             },
-            select: jest.fn((dict) => dict.ios || dict.default),
+            select: jest.fn((dict) => ('android' in dict ? dict.android : dict.native ?? dict.default)),
         },
         StyleSheet,
         requireNativeComponent,
@@ -662,7 +647,6 @@ jest.mock('@mattermost/react-native-emm', () => ({
     isDeviceSecured: jest.fn(async () => true),
     openSecuritySettings: jest.fn(),
     removeBlurEffect: jest.fn(),
-    setAppGroupId: jest.fn(() => ''),
     useManagedConfig: () => ({}),
 }));
 
@@ -788,10 +772,6 @@ console.warn = filterStackTrace(colors.yellow, '⚠️  Warning:');
 console.error = filterStackTrace(colors.red, '🚨 Error:');
 console.log = filterStackTrace(colors.cyan, '📢 Log:');
 console.debug = filterStackTrace(colors.blue, '🐞 Debug:');
-
-// Silence warnings about missing EXPO_OS environment variable
-// on tests
-process.env.EXPO_OS = 'ios'; // eslint-disable-line no-process-env
 
 // Global afterAll to clean up event listeners that might prevent Jest from exiting
 afterAll(() => {

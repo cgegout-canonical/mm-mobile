@@ -2,7 +2,6 @@ module Fastlane
   module Actions
     class AndroidCommitVersionBumpAction < Action
       def self.run(params)
-        require 'xcodeproj'
         require 'pathname'
         require 'set'
         require 'shellwords'

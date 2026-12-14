@@ -54,16 +54,6 @@ class RNUtilsModuleImpl(private val reactContext: ReactApplicationContext): Life
     override fun onHostPause() {}
     override fun onHostDestroy() {}
 
-    fun getTypedExportedConstants(): MutableMap<String, Any> {
-        val map = mutableMapOf<String, Any>()
-        val group = mutableMapOf<String, Any>()
-        map["appGroupIdentifier"] = ""
-        group["sharedDirectory"] = ""
-        group["databasePath"] = ""
-        map["appGroupSharedDirectory"] = group
-        return map
-    }
-
     fun getRealFilePath(filePath: String?, promise: Promise?) {
         val currentActivity: Activity? = reactContext.currentActivity
         var result = ""
@@ -116,7 +106,7 @@ class RNUtilsModuleImpl(private val reactContext: ReactApplicationContext): Life
                 } else {
                     // Clean up if a file is missing
                     cleanupResources(zos, fos, zipFile)
-                    promise?.reject("File does not exist: $path")
+                    promise?.reject("EUNSPECIFIED", "File does not exist: $path")
                     return
                 }
             }
@@ -183,24 +173,6 @@ class RNUtilsModuleImpl(private val reactContext: ReactApplicationContext): Life
         }
     }
 
-    fun deleteDatabaseDirectory(): WritableMap {
-        val map = Arguments.createMap()
-        map.putNull("error")
-        map.putBoolean("success", true)
-        return map
-    }
-
-    fun renameDatabase(databaseName: String?, newDatabaseName: String?): WritableMap {
-        val map = Arguments.createMap()
-        map.putNull("error")
-        map.putBoolean("success", true)
-        return map
-    }
-
-    fun deleteEntitiesFile(): Boolean {
-        return true
-    }
-
     fun getDeliveredNotifications(promise: Promise?) {
         Notifications.getDeliveredNotifications(promise)
     }
@@ -215,14 +187,6 @@ class RNUtilsModuleImpl(private val reactContext: ReactApplicationContext): Life
 
     fun removeServerNotifications(serverUrl: String?) {
         serverUrl?.let { Notifications.removeServerNotifications(it) }
-    }
-
-    fun beginDatabaseActivity(serverUrl: String?, task: String?, promise: Promise?) {
-        promise?.resolve(null)
-    }
-
-    fun endDatabaseActivity(token: String?, promise: Promise?) {
-        promise?.resolve(null)
     }
 
     fun setNavigationBarColor(colorHex: String, lightIcons: Boolean) {

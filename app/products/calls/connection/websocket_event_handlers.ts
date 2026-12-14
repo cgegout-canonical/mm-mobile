@@ -8,12 +8,9 @@ import {leaveCall, muteMyself, unraiseHand} from '@calls/actions';
 import {showPhoneCallOutcome} from '@calls/alerts';
 import {createCallAndAddToIds, toCallPhone} from '@calls/convert_call';
 import {hostRemovedErr} from '@calls/errors';
-import {endNativeCall, getNativeCallMapping, getNativeCallUUIDForCall, setNativeCallMapping} from '@calls/native_call';
 import {
     callEnded,
     callStarted,
-    getCallsState,
-    getChannelIdFromCallId,
     getCurrentCall,
     isLiveKitCurrentCall,
     receivedCaption,
@@ -73,24 +70,6 @@ export const handleCallUserJoined = (serverUrl: string, msg: WebSocketMessage<Us
         fetchUsersByIds(serverUrl, [userId]);
         userJoinedCall(serverUrl, channelId, userId, sessionId);
     }
-
-    // Answered-elsewhere: same user joined this call on another session
-    // (different device), and we still have a native ring/registered overlay
-    // for it. Tear it down with the matching CallKit reason.
-    const myUserId = getCallsState(serverUrl).myUserId;
-    if (userId !== myUserId) {
-        return;
-    }
-    if (!getNativeCallUUIDForCall(serverUrl, channelId)) {
-        return;
-    }
-
-    // In or joining this call here, the native call is ours: our own join can land before we know our session.
-    const currentCall = getCurrentCall();
-    if (currentCall?.serverUrl === serverUrl && currentCall.channelId === channelId) {
-        return;
-    }
-    endNativeCall(serverUrl, channelId, 'answeredElsewhere');
 };
 
 export const handleCallUserLeft = (serverUrl: string, msg: WebSocketMessage<UserLeftData>) => {
@@ -131,31 +110,13 @@ export const handleCallStarted = (serverUrl: string, msg: WebSocketMessage<CallS
         dismissed: {},
         phone: toCallPhone(msg.data as CallStartData & PhoneCallFields),
     });
-
-    // Backfill the callId into the native mapping created by the VoIP push.
-    // Until this fires, endNativeCall treats the mapping as unconfirmed and
-    // ignores any call_end events that arrive with a callId.
-    const uuid = getNativeCallUUIDForCall(serverUrl, msg.data.channelID);
-    if (uuid) {
-        const existing = getNativeCallMapping(uuid);
-        if (existing) {
-            setNativeCallMapping(uuid, {...existing, callId: msg.data.id});
-        }
-    }
 };
 
 export const handleCallEnded = (serverUrl: string, msg: WebSocketMessage<{call_id?: string; reason?: string}>) => {
     const channelId = msg.broadcast.channel_id;
     DeviceEventEmitter.emit(WebsocketEvents.CALLS_CALL_END, {channelId});
 
-    // Read callId before callEnded() removes the call from state. Passing it
-    // to endNativeCall lets the stale-replay guard reject events for a prior
-    // call whose call_end was buffered and replayed during a new call's ring.
-    const callId = getCallsState(serverUrl).calls[channelId]?.id;
-
     callEnded(serverUrl, channelId);
-
-    endNativeCall(serverUrl, channelId, 'remoteEnded', callId);
 
     // The payload's ID, not the state read: our own user_left can empty the roster and drop the call first.
     showPhoneCallOutcome(serverUrl, msg.data.call_id, msg.data.reason);
@@ -217,15 +178,6 @@ export const handleUserDismissedNotification = async (serverUrl: string, msg: We
     }
 
     removeIncomingCall(serverUrl, msg.data.callID);
-
-    // The plugin emits this event only to the dismissing user, so it means
-    // some session of mine dismissed the ring. If it was this device's local
-    // decline, the UUID is already cleared and endNativeCall is a no-op.
-    // Otherwise, tear down the native ring overlay with the decline reason.
-    const channelId = getChannelIdFromCallId(serverUrl, msg.data.callID);
-    if (channelId) {
-        endNativeCall(serverUrl, channelId, 'declinedElsewhere');
-    }
 };
 
 export const handleCallCaption = (serverUrl: string, msg: WebSocketMessage<LiveCaptionData>) => {

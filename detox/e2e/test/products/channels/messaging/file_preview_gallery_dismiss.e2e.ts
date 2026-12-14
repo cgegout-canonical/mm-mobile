@@ -21,16 +21,12 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts} from '@support/utils';
+import {timeouts} from '@support/utils';
 import {waitFor} from 'detox';
 
 // iOS gallery close uses atIndex(0) because RNGH duplicates the testID.
 const dismissGallery = async () => {
-    if (isAndroid()) {
-        await device.pressBack();
-    } else {
-        await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-    }
+    await device.pressBack();
     await waitFor(element(by.id('gallery.header.close.button'))).not.toExist().withTimeout(timeouts.TEN_SEC);
 };
 
@@ -48,7 +44,6 @@ describe('Messaging - File Preview Gallery', () => {
         await device.launchApp({
             newInstance: true,
             delete: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
 
         // # Log in to server
@@ -66,11 +61,7 @@ describe('Messaging - File Preview Gallery', () => {
         // Recover from mid-test failures so the next test starts clean.
         try {
             await waitFor(element(by.id('gallery.header.close.button'))).toExist().withTimeout(timeouts.ONE_SEC);
-            if (isAndroid()) {
-                await device.pressBack();
-            } else {
-                await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-            }
+            await device.pressBack();
             await waitFor(element(by.id('gallery.header.close.button'))).not.toExist().withTimeout(timeouts.TEN_SEC);
         } catch { /* gallery not open */ }
 
@@ -82,7 +73,7 @@ describe('Messaging - File Preview Gallery', () => {
         await ChannelListScreen.toBeVisible();
     });
 
-    it('MM-T3459_2 - should dismiss file preview when user swipes down (iOS) or presses Back (Android)', async () => {
+    it('MM-T3459_2 - should dismiss file preview when user presses Back', async () => {
         // # Upload an image and create a post via API
         const {post, fileId} = await Post.apiCreatePostWithImageAttachment(siteOneUrl, testChannel.id);
 

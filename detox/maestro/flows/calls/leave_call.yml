@@ -92,13 +92,6 @@ appId: ${MAESTRO_APP_ID}
             # force-stopped flag and Maestro's subsequent launch intent can fail.
             - runFlow:
                 when:
-                  platform: iOS
-                commands:
-                  - launchApp:
-                      stopApp: true
-                      clearState: false
-            - runFlow:
-                when:
                   platform: Android
                 commands:
                   - launchApp:
@@ -131,13 +124,6 @@ appId: ${MAESTRO_APP_ID}
       visible:
         id: "mute-unmute"
     commands:
-      - runFlow:
-          when:
-            platform: iOS
-          commands:
-            - launchApp:
-                stopApp: true
-                clearState: false
       - runFlow:
           when:
             platform: Android

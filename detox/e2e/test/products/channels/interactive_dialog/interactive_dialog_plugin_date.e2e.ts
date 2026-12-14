@@ -27,10 +27,8 @@ import {
     ChannelScreen,
     InteractiveDialogScreen,
 } from '@support/ui/screen';
-import {wait, isAndroid, isIos, timeouts} from '@support/utils';
+import {wait, timeouts} from '@support/utils';
 import {expect} from 'detox';
-
-const itNotIos = isIos() ? it.skip : it;
 
 // Runs on the pool servers: every full-suite server has the demo plugin, in DialogOnlyMode, and this spec
 // changes no server-wide state.
@@ -108,13 +106,9 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
         await wait(1000);
 
         // # Close picker (iOS shows picker inline, tap the button again to close)
-        if (isAndroid()) {
-            try {
-                await element(by.text('OK')).tap();
-            } catch {}
-        } else {
-            await element(by.id('AppFormElement.event_date.select.button')).tap();
-        }
+        try {
+            await element(by.text('OK')).tap();
+        } catch {}
         await wait(500);
 
         await InteractiveDialogScreen.cancel();
@@ -152,7 +146,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
     // app's WebSocket frames, so whether the server never pushed it or the client dropped it
     // is not determinable from CI artifacts. Not reproducible locally and not observed in the
     // production app. Previous attempts to fix it did not hold. Android is unaffected.
-    itNotIos('MM-T2530F should verify UTC conversion for datetime values', async () => {
+    it('MM-T2530F should verify UTC conversion for datetime values', async () => {
         // # Open dialog
         await postSlashCommandDirect('/dialog datetime-basic');
         await ensureDialogOpen();
@@ -160,21 +154,13 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
         // # Fill required Event Date field
         await element(by.id('AppFormElement.event_date.select.button')).tap();
         await wait(500);
-        if (isAndroid()) {
-            await element(by.text('OK')).tap();
-        } else {
-            await element(by.id('AppFormElement.event_date')).tap();
-        }
+        await element(by.text('OK')).tap();
         await wait(300);
 
         // # Fill required Meeting Time field
         await element(by.id('AppFormElement.meeting_time.select.button')).tap();
         await wait(500);
-        if (isAndroid()) {
-            await element(by.text('OK')).tap();
-        } else {
-            await element(by.id('AppFormElement.meeting_time')).tap();
-        }
+        await element(by.text('OK')).tap();
         await wait(300);
 
         // # Submit dialog
@@ -210,7 +196,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
     // app's WebSocket frames, so whether the server never pushed it or the client dropped it
     // is not determinable from CI artifacts. Not reproducible locally and not observed in the
     // production app. Previous attempts to fix it did not hold. Android is unaffected.
-    itNotIos('MM-T2530G should display timezone indicator and convert to UTC correctly', async () => {
+    it('MM-T2530G should display timezone indicator and convert to UTC correctly', async () => {
         // # Open datetime-timezone dialog (has Europe/London timezone fields)
         await postSlashCommandDirect('/dialog datetime-timezone');
         await ensureDialogOpen();
@@ -251,11 +237,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
         } catch {}
 
         // # Close date picker
-        if (isAndroid()) {
-            await element(by.text('OK')).tap();
-        } else {
-            await element(by.id('AppFormElement.london_dropdown.select.button')).tap();
-        }
+        await element(by.text('OK')).tap();
         await wait(500);
 
         // # Submit dialog
@@ -289,7 +271,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
     // app's WebSocket frames, so whether the server never pushed it or the client dropped it
     // is not determinable from CI artifacts. Not reproducible locally and not observed in the
     // production app. Previous attempts to fix it did not hold. Android is unaffected.
-    itNotIos('MM-T2530H should accept manual time entry on datetime field', async () => {
+    it('MM-T2530H should accept manual time entry on datetime field', async () => {
         await postSlashCommandDirect('/dialog datetime-timezone');
         await ensureDialogOpen();
 
@@ -434,7 +416,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
         }
     });
 
-    itNotIos('MM-T5900_3 should submit interval_time as a valid ISO timestamp on Android (Plugin)', async () => {
+    it('MM-T5900_3 should submit interval_time as a valid ISO timestamp on Android (Plugin)', async () => {
         // Verifies that the Android time picker produces a valid ISO timestamp when submitting
         // the datetime-basic dialog. The interval_time field uses a 30-minute effective interval
         // (DEFAULT_TIME_INTERVAL_MINUTES=60 maps to 30 via toValidMinuteInterval). The unit-level

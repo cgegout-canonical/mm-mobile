@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Platform} from 'react-native';
 import * as KeyChain from 'react-native-keychain';
 
 import {
@@ -33,15 +32,9 @@ jest.mock('react-native-keychain', () => ({
     setGenericPassword: jest.fn(),
     getGenericPassword: jest.fn(),
     resetGenericPassword: jest.fn(),
-    getAllInternetPasswordServers: jest.fn(),
     getAllGenericPasswordServices: jest.fn(),
 }));
 jest.mock('@utils/log');
-jest.mock('@utils/mattermost_managed', () => ({
-    getIOSAppGroupDetails: jest.fn().mockReturnValue({
-        appGroupIdentifier: 'group.com.mattermost.test',
-    }),
-}));
 jest.mock('@database/manager', () => ({
     getActiveServerUrl: jest.fn().mockResolvedValue('https://example.com'),
     serverDatabases: {},
@@ -52,14 +45,11 @@ describe('credentials', () => {
     const mockToken = 'test-token-123';
     const mockUserId = 'user-id-123';
     const mockPreauthSecret = 'preauth-secret-123';
-    const originalPlatform = Platform.OS;
-    const iosPreauthOptions = {service: mockServerUrl, accessGroup: 'group.com.mattermost.test'};
-    const androidPreauthOptions = {service: `preauth-secret::${mockServerUrl}`, accessGroup: undefined};
+    const preauthOptions = {service: `preauth-secret::${mockServerUrl}`};
 
     beforeEach(() => {
         jest.clearAllMocks();
         clearCachedServerCredentials();
-        Platform.OS = 'ios';
         jest.mocked(KeyChain.setInternetCredentials).mockResolvedValue({
             service: mockServerUrl,
             storage: 'keychain',
@@ -69,10 +59,6 @@ describe('credentials', () => {
             storage: 'keychain',
         } as any);
         jest.mocked(KeyChain.resetGenericPassword).mockResolvedValue(true);
-    });
-
-    afterEach(() => {
-        Platform.OS = originalPlatform;
     });
 
     describe('setServerCredentials', () => {
@@ -109,60 +95,18 @@ describe('credentials', () => {
             expect(KeyChain.setInternetCredentials).not.toHaveBeenCalled();
             expect(KeyChain.setGenericPassword).not.toHaveBeenCalled();
         });
-
-        it('should use iOS app group on iOS platform', async () => {
-            Platform.OS = 'ios';
-
-            await setServerCredentials(mockServerUrl, mockToken);
-
-            expect(KeyChain.setInternetCredentials).toHaveBeenCalledWith(
-                mockServerUrl,
-                mockToken,
-                mockToken,
-                expect.objectContaining({
-                    accessGroup: 'group.com.mattermost.test',
-                }),
-            );
-        });
-
-        it('should not use app group on Android platform', async () => {
-            Platform.OS = 'android';
-
-            await setServerCredentials(mockServerUrl, mockToken);
-
-            expect(KeyChain.setInternetCredentials).toHaveBeenCalledWith(
-                mockServerUrl,
-                mockToken,
-                mockToken,
-                expect.objectContaining({
-                    accessGroup: undefined,
-                }),
-            );
-        });
     });
 
     describe('setPreauthSecret', () => {
-        it('should store the secret keyed by server URL on iOS', async () => {
-            Platform.OS = 'ios';
-
-            await setPreauthSecret(mockServerUrl, mockPreauthSecret);
-
-            expect(KeyChain.setGenericPassword).toHaveBeenCalledWith(
-                'preauth_secret',
-                mockPreauthSecret,
-                {...iosPreauthOptions, securityLevel: KeyChain.SECURITY_LEVEL.SECURE_SOFTWARE},
-            );
-        });
 
         it('should prefix the service on Android so it cannot collide with the token alias', async () => {
-            Platform.OS = 'android';
 
             await setPreauthSecret(mockServerUrl, mockPreauthSecret);
 
             expect(KeyChain.setGenericPassword).toHaveBeenCalledWith(
                 'preauth_secret',
                 mockPreauthSecret,
-                {...androidPreauthOptions, securityLevel: KeyChain.SECURITY_LEVEL.SECURE_SOFTWARE},
+                {...preauthOptions, securityLevel: KeyChain.SECURITY_LEVEL.SECURE_SOFTWARE},
             );
         });
 
@@ -171,10 +115,10 @@ describe('credentials', () => {
             await setPreauthSecret('https://b.com', 'secret-b');
 
             expect(KeyChain.setGenericPassword).toHaveBeenNthCalledWith(
-                1, 'preauth_secret', 'secret-a', expect.objectContaining({service: 'https://a.com'}),
+                1, 'preauth_secret', 'secret-a', expect.objectContaining({service: 'preauth-secret::https://a.com'}),
             );
             expect(KeyChain.setGenericPassword).toHaveBeenNthCalledWith(
-                2, 'preauth_secret', 'secret-b', expect.objectContaining({service: 'https://b.com'}),
+                2, 'preauth_secret', 'secret-b', expect.objectContaining({service: 'preauth-secret::https://b.com'}),
             );
         });
 
@@ -212,7 +156,7 @@ describe('credentials', () => {
             jest.mocked(KeyChain.getGenericPassword).mockResolvedValue({
                 username: 'preauth_secret',
                 password: 'should-not-adopt',
-                service: 'com.mattermost.rn',
+                service: '',
                 storage: 'keychain' as any,
             });
 
@@ -221,23 +165,12 @@ describe('credentials', () => {
             jest.mocked(KeyChain.getGenericPassword).mockResolvedValue({
                 username: LEGACY_PREAUTH_SECRET_ACCOUNT,
                 password: 'legacy-secret',
-                service: 'com.mattermost.rn',
+                service: '',
                 storage: 'keychain' as any,
             });
 
             await expect(getLegacyPreauthSecret()).resolves.toBe('legacy-secret');
-            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith({
-                accessGroup: 'group.com.mattermost.test',
-            });
-        });
-
-        it('should omit the access group on Android', async () => {
-            Platform.OS = 'android';
-            jest.mocked(KeyChain.getGenericPassword).mockResolvedValue(false);
-
-            await getLegacyPreauthSecret();
-
-            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith({accessGroup: undefined});
+            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith();
         });
 
         it('should throw when the keychain read fails', async () => {
@@ -251,17 +184,7 @@ describe('credentials', () => {
         it('should reset the legacy shared entry without a service', async () => {
             await removeLegacyPreauthSecret();
 
-            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith({
-                accessGroup: 'group.com.mattermost.test',
-            });
-        });
-
-        it('should omit the access group on Android', async () => {
-            Platform.OS = 'android';
-
-            await removeLegacyPreauthSecret();
-
-            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith({accessGroup: undefined});
+            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith();
         });
     });
 
@@ -275,16 +198,15 @@ describe('credentials', () => {
             });
 
             await expect(getPreauthSecret(mockServerUrl)).resolves.toBe(mockPreauthSecret);
-            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith(iosPreauthOptions);
+            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith(preauthOptions);
         });
 
         it('should use the prefixed service on Android', async () => {
-            Platform.OS = 'android';
             jest.mocked(KeyChain.getGenericPassword).mockResolvedValue(false);
 
             await getPreauthSecret(mockServerUrl);
 
-            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith(androidPreauthOptions);
+            expect(KeyChain.getGenericPassword).toHaveBeenCalledWith(preauthOptions);
         });
 
         it('should return undefined when there is no secret', async () => {
@@ -433,15 +355,14 @@ describe('credentials', () => {
         it('should remove the pre-auth secret for that server only', async () => {
             await expect(removePreauthSecret(mockServerUrl)).resolves.toBe(true);
 
-            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith(iosPreauthOptions);
+            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith(preauthOptions);
         });
 
         it('should use the prefixed service on Android', async () => {
-            Platform.OS = 'android';
 
             await expect(removePreauthSecret(mockServerUrl)).resolves.toBe(true);
 
-            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith(androidPreauthOptions);
+            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith(preauthOptions);
         });
 
         it('should report false when Keychain refuses the reset without throwing', async () => {
@@ -455,22 +376,18 @@ describe('credentials', () => {
 
             await expect(removePreauthSecret(mockServerUrl)).resolves.toBe(false);
 
-            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith(iosPreauthOptions);
+            expect(KeyChain.resetGenericPassword).toHaveBeenCalledWith(preauthOptions);
         });
     });
 
     describe('getAllServerCredentials', () => {
-        beforeEach(() => {
-            Platform.OS = 'ios';
-        });
-
-        it('should retrieve all server credentials on iOS', async () => {
+        it('should retrieve credentials for every stored server', async () => {
             const serverUrls = [
                 'https://server1.com',
                 'https://server2.com',
             ];
 
-            jest.mocked((KeyChain as any).getAllInternetPasswordServers).mockResolvedValue(serverUrls);
+            jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue(serverUrls);
 
             jest.mocked(KeyChain.getInternetCredentials).mockImplementation(async (url) => {
                 if (url === 'https://server1.com') {
@@ -510,31 +427,7 @@ describe('credentials', () => {
             });
         });
 
-        it('should retrieve all server credentials on Android', async () => {
-            Platform.OS = 'android';
-
-            const serverUrls = ['https://server1.com'];
-
-            jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue(serverUrls);
-
-            jest.mocked(KeyChain.getInternetCredentials).mockResolvedValue({
-                username: 'user1',
-                password: 'token1',
-                service: 'https://server1.com',
-                storage: 'keychain' as any,
-            });
-
-            jest.mocked(KeyChain.getGenericPassword).mockResolvedValue(false);
-
-            const result = await getAllServerCredentials();
-
-            expect(result).toHaveLength(1);
-            expect(KeyChain.getAllGenericPasswordServices).toHaveBeenCalled();
-            expect((KeyChain as any).getAllInternetPasswordServers).not.toHaveBeenCalled();
-        });
-
         it('should ignore pre-auth and legacy aliases when listing Android services', async () => {
-            Platform.OS = 'android';
 
             jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue([
                 'https://server1.com',
@@ -563,7 +456,7 @@ describe('credentials', () => {
                 'https://server2.com',
             ];
 
-            jest.mocked((KeyChain as any).getAllInternetPasswordServers).mockResolvedValue(serverUrls);
+            jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue(serverUrls);
 
             jest.mocked(KeyChain.getInternetCredentials).mockImplementation(async (url) => {
                 if (url === 'https://server1.com') {
@@ -586,7 +479,6 @@ describe('credentials', () => {
         });
 
         it('should skip Android service listing when known URLs are provided', async () => {
-            Platform.OS = 'android';
             jest.mocked(KeyChain.getInternetCredentials).mockResolvedValue({
                 username: 'user1',
                 password: 'token1',
@@ -603,7 +495,7 @@ describe('credentials', () => {
         });
 
         it('should fall back to listing when known URLs is empty', async () => {
-            jest.mocked((KeyChain as any).getAllInternetPasswordServers).mockResolvedValue([mockServerUrl]);
+            jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue([mockServerUrl]);
             jest.mocked(KeyChain.getInternetCredentials).mockResolvedValue({
                 username: mockUserId,
                 password: mockToken,
@@ -615,11 +507,11 @@ describe('credentials', () => {
             const result = await getAllServerCredentials([]);
 
             expect(result).toHaveLength(1);
-            expect((KeyChain as any).getAllInternetPasswordServers).toHaveBeenCalled();
+            expect(KeyChain.getAllGenericPasswordServices).toHaveBeenCalled();
         });
 
         it('should return the cache on a second call without listing or decrypting', async () => {
-            jest.mocked((KeyChain as any).getAllInternetPasswordServers).mockResolvedValue([mockServerUrl]);
+            jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue([mockServerUrl]);
             jest.mocked(KeyChain.getInternetCredentials).mockResolvedValue({
                 username: mockUserId,
                 password: mockToken,
@@ -629,7 +521,7 @@ describe('credentials', () => {
             jest.mocked(KeyChain.getGenericPassword).mockResolvedValue(false);
 
             const first = await getAllServerCredentials();
-            jest.mocked((KeyChain as any).getAllInternetPasswordServers).mockClear();
+            jest.mocked(KeyChain.getAllGenericPasswordServices).mockClear();
             jest.mocked(KeyChain.getInternetCredentials).mockClear();
 
             const second = await getAllServerCredentials();
@@ -637,14 +529,14 @@ describe('credentials', () => {
 
             expect(second).toEqual(first);
             expect(one).toEqual(first[0]);
-            expect((KeyChain as any).getAllInternetPasswordServers).not.toHaveBeenCalled();
+            expect(KeyChain.getAllGenericPasswordServices).not.toHaveBeenCalled();
             expect(KeyChain.getInternetCredentials).not.toHaveBeenCalled();
         });
     });
 
     describe('credential cache', () => {
         const loadCache = async (preauthSecret?: string) => {
-            jest.mocked((KeyChain as any).getAllInternetPasswordServers).mockResolvedValue([mockServerUrl]);
+            jest.mocked(KeyChain.getAllGenericPasswordServices).mockResolvedValue([mockServerUrl]);
             jest.mocked(KeyChain.getInternetCredentials).mockResolvedValue({
                 username: mockUserId,
                 password: mockToken,

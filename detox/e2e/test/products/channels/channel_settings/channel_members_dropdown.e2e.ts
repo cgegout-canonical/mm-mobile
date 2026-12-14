@@ -21,7 +21,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToExist} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Channels', () => {
@@ -93,7 +93,7 @@ describe('Channels', () => {
         // * Verify user added system message appears
         await ChannelScreen.toBeVisible();
         await wait(timeouts.TWO_SEC);
-        const addedToChannel = isIos() ? /.*added to the channel.*/i : new RegExp(`.*@${newUser.username}.*added to the channel.*`, 'i');
+        const addedToChannel = new RegExp(`.*@${newUser.username}.*added to the channel.*`, 'i');
         await waitForElementToExist(element(by.text(addedToChannel).withAncestor(by.id(ChannelScreen.postList.testID.flatList))), timeouts.HALF_MIN);
         await ChannelScreen.back();
     });

@@ -4,7 +4,7 @@ import { compileGlob, impact } from "./impact.ts";
 
 const paths = JSON.stringify({
     fingerprintShared: ["app/"],
-    fingerprintByPlatform: { ios: ["ios/"] },
+    fingerprintByPlatform: { "android-detox": ["android/"] },
     triggerExtra: ["detox/**"],
 });
 
@@ -16,7 +16,7 @@ test("a documentation path misses and an app path hits", () => {
 test("a directory glob matches nested files and a previous path counts", () => {
     assert.equal(compileGlob("app/**").test("app/screens/channel.tsx"), true);
     assert.equal(compileGlob("app/**").test("docs/app/index.ts"), false);
-    assert.equal(impact(paths, "docs/readme.md\tios/App.tsx"), "hit");
+    assert.equal(impact(paths, "docs/readme.md\tandroid/App.kt"), "hit");
 });
 
 test("unreadable paths.json is an error, not a miss", () => {

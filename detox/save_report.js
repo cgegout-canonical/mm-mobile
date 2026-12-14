@@ -16,7 +16,6 @@
  *   DEVICE_NAME=[device_name]       : Name of the device used for testing
  *   DEVICE_OS_NAME=[device_os_name] : OS of the device used for testing
  *   HEADLESS=[boolean]              : Headed by default (false) or headless (true)
- *   IOS=[boolean]                   : Android by default (false) or iOS (true)
  *
  *   For saving artifacts to AWS S3
  *      - DETOX_AWS_S3_BUCKET, DETOX_AWS_ACCESS_KEY_ID and DETOX_AWS_SECRET_ACCESS_KEY
@@ -84,7 +83,6 @@ const saveReport = async () => {
         DEVICE_NAME,
         DEVICE_OS_VERSION,
         HEADLESS,
-        IOS,
         TYPE,
         WEBHOOK_URL,
         ZEPHYR_ENABLE,
@@ -95,7 +93,7 @@ const saveReport = async () => {
     removeOldGeneratedReports();
 
     const detox_version = shell.exec('npm list detox').stdout.split('\n')[1].split('@')[1].trim();
-    const headless = IOS === 'true' ? 'false' : HEADLESS === 'true';
+    const headless = HEADLESS === 'true';
     const os_name = os.platform();
     const os_version = os.release();
     const node_version = process.version;
@@ -119,7 +117,7 @@ const saveReport = async () => {
     // Merge all XML reports into one single XML report.
     // download-artifact v8 extracts a single matched artifact directly into
     // ARTIFACTS_DIR (flat layout). Multiple shards land in ARTIFACTS_DIR/{platform}-results-*.
-    const platform = process.env.IOS === 'true' ? 'ios' : 'android';
+    const platform = 'android';
     const combinedFilePath = `${ARTIFACTS_DIR}/${platform}-combined.xml`;
     const junitPatterns = [
         `${ARTIFACTS_DIR}/${platform}-results*/${platform}-junit*.xml`,

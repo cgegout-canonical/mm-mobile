@@ -20,7 +20,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Account - Profile Picture', () => {
@@ -77,11 +77,7 @@ describe('Account - Profile Picture', () => {
         // Verification ends at confirming the picker options are present.
 
         // # Dismiss the bottom sheet — on iOS swipe it down; device.pressBack() is Android-only
-        if (isIos()) {
-            await element(by.id('attachment.browseFiles')).swipe('down', 'fast');
-        } else {
-            await device.pressBack();
-        }
+        await device.pressBack();
         await waitFor(element(by.id('attachment.browseFiles'))).not.toBeVisible().withTimeout(timeouts.TWO_SEC);
 
         // # Close edit profile and return to channel list

@@ -47,23 +47,6 @@ appId: ${MAESTRO_APP_ID}
 - tapOn:
     id: "report_problem.report.button"
 
-# * iOS: Safari sheet. tryOpenURL on iOS 26 does not always expose
-# id:breadcrumb (CI 33924565190); wait for the same OS chrome help_url.yml
-# dismisses, then dismiss it. Product does not pop the report screen.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - retry:
-          maxRetries: 5
-          commands:
-            - waitForAnimationToEnd:
-                timeout: 3000
-            - runFlow:
-                file: ../../subflows/browser/_ios_safari_opened.yml
-      - takeScreenshot: report-problem-action-opened
-      - runFlow:
-          file: ../../subflows/browser/dismiss_ios_safari.yml
 # * Android: Chrome Custom Tab covers the report screen.
 - runFlow:
     when:

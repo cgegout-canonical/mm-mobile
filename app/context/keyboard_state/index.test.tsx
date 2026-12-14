@@ -24,7 +24,6 @@ const mockStateContext = {
     isEmojiPickerTransition: {value: false},
     isEmojiSearchActive: {value: false},
     isReconcilerPaused: {value: false},
-    maxKeyboardProgress: {value: 0},
     postInputTranslateY: {value: 0},
     scrollOffset: {value: 0},
     scrollPosition: {value: 0},

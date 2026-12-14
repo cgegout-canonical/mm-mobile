@@ -4,7 +4,7 @@
 import {Alert} from '@support/ui/component';
 import {dismissKnownModals} from '@support/ui/modal_dismiss';
 import {ChannelListScreen} from '@support/ui/screen';
-import {isAndroid, isIos, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 const TUTORIAL_DISMISS_POINT = {x: 40, y: 140};
@@ -64,34 +64,6 @@ class ServerListScreen {
     };
 
     toBeVisible = async () => {
-        if (isIos()) {
-            await waitForElementToExist(this.serverListScreen, timeouts.TEN_SEC);
-
-            /* eslint-disable no-await-in-loop -- bounded retry: only re-throw when something known is genuinely blocking */
-            for (let attempt = 0; attempt < 3; attempt++) {
-                try {
-                    await waitForElementToBeVisible(this.serverListTitle, timeouts.FOUR_SEC);
-                    return this.serverListScreen;
-                } catch (error) {
-                    // Only retry when something known-blocking was actually there and went
-                    // away: the first-run tutorial, or the native "Logout not complete" alert
-                    // raised when a server-side logout request fails (MM-T4691_6). Any other
-                    // reason the sheet is not visible is a real failure and is rethrown with
-                    // its original message.
-                    //
-                    // Both checks only run once the sheet has already failed to be visible, so
-                    // a passing run pays nothing for them. A short alert poll is enough: the
-                    // four-second visibility wait above has already given a late alert time to
-                    // land, and three attempts give it two more chances.
-                    const recovered = (await Alert.dismissLogoutNotCompleteIfPresent(timeouts.ONE_SEC)) ||
-                        (await this.dismissTutorialIfPresent());
-                    if (attempt === 2 || !recovered) {
-                        throw error;
-                    }
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-        }
 
         return this.serverListScreen;
     };
@@ -122,7 +94,7 @@ class ServerListScreen {
             }
         }
 
-        const iconTimeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const iconTimeout = timeouts.TWENTY_SEC;
         await waitForElementToExist(ChannelListScreen.serverIcon, iconTimeout);
 
         /* eslint-disable no-await-in-loop -- retry server icon tap while header overlay clears */
@@ -150,11 +122,7 @@ class ServerListScreen {
         }
 
         try {
-            if (isIos()) {
-                await this.serverListScreen.swipe('down');
-            } else {
-                await device.pressBack();
-            }
+            await device.pressBack();
         } catch {
             // The sheet may have completed its own dismissal after the existence check.
         }
@@ -198,37 +166,14 @@ class ServerListScreen {
     };
 
     closeTutorial = async () => {
-        if (isIos()) {
-            // open() dismisses the tutorial as part of its visibility wait, so by the time
-            // a spec calls this the Modal is usually already gone. Absence is not failure.
-            await this.dismissTutorialIfPresent();
-            return;
-        }
         await wait(timeouts.ONE_SEC);
         await device.pressBack();
         await wait(timeouts.ONE_SEC);
     };
 
     scrollServerListIntoView = async () => {
-        if (isIos()) {
-            /* eslint-disable no-await-in-loop -- retry the swipe around tutorial dismissal */
-            for (let attempt = 0; attempt < 3; attempt++) {
-                try {
-                    await this.serverListTitle.swipe('up', 'fast', 0.3, 0.5, 0.5);
-                    return;
-                } catch (error) {
-                    if (attempt === 2 || !(await this.dismissTutorialIfPresent())) {
-                        throw error;
-                    }
-                    await wait(timeouts.ONE_SEC);
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-        }
-        if (isAndroid()) {
-            await waitForElementToBeVisible(this.serverListTitle, timeouts.TWO_SEC);
-            await this.serverListTitle.swipe('up', 'fast', 0.1, 0.5, 0.3);
-        }
+        await waitForElementToBeVisible(this.serverListTitle, timeouts.TWO_SEC);
+        await this.serverListTitle.swipe('up', 'fast', 0.1, 0.5, 0.3);
     };
 
     tapAddServerButton = async () => {
@@ -248,8 +193,8 @@ class ServerListScreen {
     };
 
     scrollServerItemIntoView = async (item: Detox.NativeElement) => {
-        const maxScrolls = isIos() ? 10 : 5;
-        const scrollAmount = isIos() ? 40 : 120;
+        const maxScrolls = 5;
+        const scrollAmount = 120;
         const visibilityThreshold = 75;
         let lastError: unknown;
         try {
@@ -279,7 +224,7 @@ class ServerListScreen {
                     // iOS reports the list's full 464pt frame even when the collapsed
                     // sheet exposes only its top ~114pt. A 40pt gesture beginning 10%
                     // down stays inside that visible slice.
-                    await this.serverList.scroll(scrollAmount, 'down', 0.5, isIos() ? 0.1 : 0.5);
+                    await this.serverList.scroll(scrollAmount, 'down', 0.5, 0.5);
                 } catch {
                     // The list may already be at its boundary.
                 }
@@ -307,9 +252,6 @@ class ServerListScreen {
             const attributes = await option.getAttributes();
             if (!('visible' in attributes) || !attributes.visible) {
                 return false;
-            }
-            if (isIos()) {
-                return 'hittable' in attributes && attributes.hittable;
             }
             return true;
         } catch {
@@ -359,13 +301,7 @@ class ServerListScreen {
         option: {atIndex: (index: number) => Detox.NativeElement},
     ) => {
         const revealed = await this.swipeRevealOption(serverDisplayName, option);
-        if (isIos()) {
-            if (!await this.isOptionHittable(revealed)) {
-                throw new Error('Server option became unhittable before tap');
-            }
-        } else {
-            await waitForElementToBeVisible(revealed, timeouts.TEN_SEC);
-        }
+        await waitForElementToBeVisible(revealed, timeouts.TEN_SEC);
         await revealed.tap();
     };
 

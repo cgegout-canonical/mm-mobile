@@ -101,15 +101,6 @@ const FAKE_ADB = `#!/usr/bin/env bash
 printf 'adb %s\\n' "$*" >> "$FAKE_LOG"
 `;
 
-// reset_ios_app.sh's simctl: the app container is a directory it can copy, and every other call succeeds.
-const FAKE_XCRUN = `#!/usr/bin/env bash
-printf 'xcrun %s\\n' "$*" >> "$FAKE_LOG"
-if [[ "$2" == get_app_container ]]; then
-  mkdir -p "$FAKE_APP"
-  echo "$FAKE_APP"
-fi
-`;
-
 async function run(args, env) {
     try {
         const {stdout, stderr} = await promisify(execFile)('bash', [SCRIPT, ...args], {cwd: MAESTRO_DIR, env});
@@ -142,7 +133,6 @@ describe('tsio_maestro.sh', () => {
         fs.mkdirSync(bin);
         fs.writeFileSync(path.join(bin, 'maestro'), FAKE_MAESTRO, {mode: 0o755});
         fs.writeFileSync(path.join(bin, 'adb'), FAKE_ADB, {mode: 0o755});
-        fs.writeFileSync(path.join(bin, 'xcrun'), FAKE_XCRUN, {mode: 0o755});
         const envFile = path.join(tmpDir, 'env.sh');
         fs.writeFileSync(envFile, [
             `export SITE_1_URL='${mock.url}'`,
@@ -160,7 +150,6 @@ describe('tsio_maestro.sh', () => {
             FAKE_LOG: path.join(tmpDir, 'fake.log'),
             FAKE_SITE: mock.url,
             FAKE_PASSWORD: password,
-            FAKE_APP: path.join(tmpDir, 'Fake.app'),
             CONFIG_MAX_TIME_SECS: '2',
             CONFIG_TIMED_OUT_WRITE_SETTLE_SECS: '0',
         };
@@ -182,7 +171,7 @@ describe('tsio_maestro.sh', () => {
     it('should print the seeded values and the CI settings as dispatch-run maestro-env lines', async () => {
         await setup();
 
-        const result = await run(['env', '--platform', 'ios'], env);
+        const result = await run(['env', '--platform', 'android'], env);
 
         assert.equal(result.code, 0, result.stderr);
         assert.deepEqual(result.stdout.trim().split('\n'), [
@@ -241,18 +230,11 @@ describe('tsio_maestro.sh', () => {
         assert.equal(fs.existsSync(marker()), false);
     });
 
-    it('should reinstall the iOS app before the flow and patch the link variant for report_problem_action there only', async () => {
+    it('should retain the default report problem action on Android', async () => {
         await setup();
 
-        const ios = await run(unit('report_problem_action.yml', 'ios', ['--device', 'SIM-1']), env);
-        const iosLog = log();
-        fs.rmSync(env.FAKE_LOG);
         const android = await run(unit('report_problem_action.yml'), env);
 
-        assert.equal(ios.code, 0, ios.stdout + ios.stderr);
-        assert.match(iosLog, /xcrun simctl uninstall SIM-1 com.mattermost.rnbeta/);
-        assert.match(iosLog, /--env MAESTRO_APP_RESET_BY_RUNNER=true --debug-output/);
-        assert.match(iosLog, /seen=link/);
         assert.equal(android.code, 0, android.stdout + android.stderr);
         assert.match(log(), /seen=default/);
         assert.doesNotMatch(log(), /MAESTRO_APP_RESET_BY_RUNNER/);

@@ -11,7 +11,7 @@ import {
     HomeScreen,
     PostOptionsScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, isIos, longPressWithRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, longPressWithRetry, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class SearchMessagesScreen {
@@ -77,18 +77,13 @@ class SearchMessagesScreen {
     removeRecentSearchItem = async (searchTerm: string) => {
         const removeButton = this.getRecentSearchItemRemoveButton(searchTerm);
         await waitFor(this.getRecentSearchItem(searchTerm)).toExist().withTimeout(timeouts.TEN_SEC);
-        if (isIos()) {
-            try {
-                await waitFor(removeButton).toBeVisible(50).whileElement(by.id('search.recents_list')).scroll(100, 'down');
-            } catch { /* item already in view */ }
-        }
         await waitFor(removeButton).toExist().withTimeout(timeouts.TEN_SEC);
         await removeButton.tap();
     };
 
     toBeVisible = async () => {
         await wait(timeouts.ONE_SEC);
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitFor(this.searchMessagesScreen).toExist().withTimeout(timeout);
 
         return this.searchMessagesScreen;
@@ -101,11 +96,7 @@ class SearchMessagesScreen {
         await waitFor(HomeScreen.searchTab).toExist().withTimeout(timeouts.TEN_SEC);
 
         // Corner-tap is for Android overlays; iOS CI fails to open search with {x:1,y:1} (MM-T5294_6–9).
-        if (isIos()) {
-            await HomeScreen.searchTab.tap();
-        } else {
-            await HomeScreen.searchTab.tap({x: 1, y: 1});
-        }
+        await HomeScreen.searchTab.tap({x: 1, y: 1});
 
         try {
             await waitFor(this.searchMessagesScreen).toExist().withTimeout(timeouts.FIVE_SEC);
@@ -148,7 +139,7 @@ class SearchMessagesScreen {
             // Android: post row may exist before passing visibility threshold
         }
 
-        const longPressTarget = isAndroid()? element(by.id(`${this.testID.searchResultsScreenPrefix}post_list.post.${postId}`)): postListPostItem;
+        const longPressTarget = element(by.id(`${this.testID.searchResultsScreenPrefix}post_list.post.${postId}`));
 
         await longPressWithRetry(
             longPressTarget,

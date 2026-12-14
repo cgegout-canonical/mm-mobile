@@ -7,7 +7,7 @@ import assert from 'assert';
 
 import CallsNative from '@mattermost/calls-native';
 import {act, renderHook} from '@testing-library/react-native';
-import {AppState, Platform} from 'react-native';
+import {AppState} from 'react-native';
 
 import {needsRecordingAlert} from '@calls/alerts';
 import {
@@ -88,9 +88,6 @@ import {advanceTimers, disableFakeTimers, enableFakeTimers} from '@test/timer_he
 import type {CallJobState, LiveCaptionData, UserReactionData} from '@mattermost/calls/lib/types';
 
 jest.mock('@calls/alerts');
-jest.mock('@calls/native_call', () => ({
-    endNativeCall: jest.fn(),
-}));
 
 jest.mock('@constants/calls', () => {
     const actual = jest.requireActual('@constants/calls');
@@ -548,72 +545,6 @@ describe('useCallsState', () => {
         assert.deepEqual(result.current[0].calls, expectedCallsState);
         assert.deepEqual(result.current[1], expectedChannelsWithCallsState);
         assert.deepEqual(result.current[2], expectedCurrentCallState);
-    });
-
-    it('userLeftCall ends the native overlay when the last session leaves', () => {
-        const {endNativeCall} = require('@calls/native_call');
-        jest.clearAllMocks();
-
-        const soloCall = {
-            ...call1,
-            sessions: {
-                session1: {sessionId: 'session1', userId: 'user-1', muted: false, raisedHand: 0},
-            },
-        };
-        act(() => {
-            setCallsState('server1', {...DefaultCallsState, calls: {'channel-1': soloCall}});
-            setChannelsWithCalls('server1', {'channel-1': true});
-        });
-
-        act(() => userLeftCall('server1', 'channel-1', 'session1'));
-
-        expect(endNativeCall).toHaveBeenCalledWith('server1', 'channel-1', 'remoteEnded');
-    });
-
-    it('userLeftCall does not end the native overlay when other sessions remain', () => {
-        const {endNativeCall} = require('@calls/native_call');
-        jest.clearAllMocks();
-
-        act(() => {
-            setCallsState('server1', {...DefaultCallsState, calls: {'channel-1': call1}});
-            setChannelsWithCalls('server1', {'channel-1': true});
-        });
-
-        act(() => userLeftCall('server1', 'channel-1', 'session1'));
-
-        expect(endNativeCall).not.toHaveBeenCalled();
-    });
-
-    it('setCalls ends the native overlay for calls that disappeared from the server snapshot', async () => {
-        const {endNativeCall} = require('@calls/native_call');
-        jest.clearAllMocks();
-
-        // Pre-existing state: two calls tracked locally.
-        act(() => {
-            setCallsState('server1', {...DefaultCallsState, calls: {'channel-1': call1, 'channel-2': call2}});
-            setChannelsWithCalls('server1', {'channel-1': true, 'channel-2': true});
-        });
-
-        // Server now reports only channel-1; channel-2's call vanished while
-        // we were disconnected (caller cancelled, or we missed call_end).
-        await act(async () => setCalls('server1', 'myId', {'channel-1': call1}, {}));
-
-        expect(endNativeCall).toHaveBeenCalledWith('server1', 'channel-2', 'remoteEnded');
-        expect(endNativeCall).not.toHaveBeenCalledWith('server1', 'channel-1', expect.anything());
-    });
-
-    it('setCalls does not end the native overlay for calls still present', async () => {
-        const {endNativeCall} = require('@calls/native_call');
-        jest.clearAllMocks();
-
-        act(() => {
-            setCallsState('server1', {...DefaultCallsState, calls: {'channel-1': call1}});
-            setChannelsWithCalls('server1', {'channel-1': true});
-        });
-
-        await act(async () => setCalls('server1', 'myId', {'channel-1': call1, 'channel-2': call2}, {}));
-
-        expect(endNativeCall).not.toHaveBeenCalled();
     });
 
     it('callStarted', async () => {
@@ -1581,43 +1512,8 @@ describe('useCallsState', () => {
         assert.deepEqual(result.current[2], expectedIncomingCalls);
     });
 
-    // TODO: Flaky test - disabled until root cause is identified
-    // See https://mattermost.atlassian.net/browse/MM-67173
-    it('should not ring on iOS (CallKit handles it)', async () => {
-        const initialIncomingCalls = {
-            ...DefaultIncomingCalls,
-            incomingCalls: [{
-                callID: 'call1',
-                callerID: 'user-5',
-                callerModel: TestHelper.fakeUserModel({username: 'user-5'}),
-                channelID: 'channel-dm',
-                myUserId: 'myId',
-                serverUrl: 'server1',
-                startAt: 123,
-                type: 0,
-            }],
-        };
-
-        await DatabaseManager.init(['server1']);
-        const {result} = renderHook(() => useIncomingCalls());
-        await act(async () => {
-            setIncomingCalls(initialIncomingCalls);
-        });
-        AppState.currentState = 'active';
-
-        // Platform.OS defaults to 'ios' in the test environment
-        await act(async () => {
-            await playIncomingCallsRinging('server1', 'call1', 'online');
-        });
-
-        expect(CallsNative.startRingtone).not.toHaveBeenCalled();
-        assert.deepEqual(result.current, initialIncomingCalls);
-    });
-
     it('should ring on Android with correct guards and expire after RING_LENGTH', async () => {
         enableFakeTimers();
-        const originalOS = Platform.OS;
-        Platform.OS = 'android';
 
         try {
             const initialIncomingCalls = {
@@ -1698,7 +1594,6 @@ describe('useCallsState', () => {
             });
             assert.deepEqual(result.current.currentRingingCallId, 'call2');
         } finally {
-            Platform.OS = originalOS;
             disableFakeTimers();
         }
     });
@@ -2194,7 +2089,7 @@ describe('useCallsState', () => {
             expect(CallsNative.stopRingtone).toHaveBeenCalledTimes(1);
         });
 
-        it('keeps ringing back while the app is backgrounded, and still expires on the ringback timeout', async () => {
+        it('stops ringback on background and cancels the pending timeout', async () => {
             await connect();
             expect(CallsNative.startRingtone).toHaveBeenCalledTimes(1);
 
@@ -2202,9 +2097,7 @@ describe('useCallsState', () => {
                 await callsOnAppStateChange('background');
             });
 
-            // The caller is still in the call, so the tone plays on rather than leaving them in
-            // silence with no cue that the callee picked up.
-            expect(CallsNative.stopRingtone).not.toHaveBeenCalled();
+            expect(CallsNative.stopRingtone).toHaveBeenCalledTimes(1);
 
             await act(async () => {
                 await advanceTimers(Calls.RINGBACK_TONE_TIMEOUT);

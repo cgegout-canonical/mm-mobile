@@ -30,7 +30,7 @@ on:
         type: string
         default: "prod"
       build:
-        description: "ios-simulator-build, android-debug-build or android-release-build"
+        description: "android-debug-build or android-release-build"
         type: string
         required: true
       fingerprint:

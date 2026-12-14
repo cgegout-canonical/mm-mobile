@@ -24,8 +24,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait, waitForElementToExist} from '@support/utils';
-import {expect} from 'detox';
+import {timeouts, wait, waitForElementToExist} from '@support/utils';
 
 // Several tests here call device.reloadReactNative(), which can take 30-90s on iOS CI.
 jest.setTimeout(360000);
@@ -71,13 +70,8 @@ describe('Channels - Browse Channels', () => {
 
         // * Verify empty search state for browse channels
         await wait(timeouts.ONE_SEC);
-        if (isAndroid()) {
-            await waitForElementToExist(element(by.text(`No matches found for \u201C${searchTerm}\u201D`)), timeouts.HALF_MIN);
-            await waitForElementToExist(element(by.text('Check the spelling or try another search.')), timeouts.HALF_MIN);
-        } else {
-            await expect(element(by.text(`No matches found for \u201C${searchTerm}\u201D`))).toBeVisible();
-            await expect(element(by.text('Check the spelling or try another search.'))).toBeVisible();
-        }
+        await waitForElementToExist(element(by.text(`No matches found for \u201C${searchTerm}\u201D`)), timeouts.HALF_MIN);
+        await waitForElementToExist(element(by.text('Check the spelling or try another search.')), timeouts.HALF_MIN);
 
         // # Go back to channel list screen
         await BrowseChannelsScreen.close();

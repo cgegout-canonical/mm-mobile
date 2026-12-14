@@ -27,7 +27,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect} from 'detox';
 
 const FILE_UPLOAD_FIXTURE = path.resolve(__dirname, 'fixtures/sample.txt');
@@ -265,11 +265,7 @@ export async function ensureDialogOpen() {
 
 async function dismissErrorAlert() {
     try {
-        if (isAndroid()) {
-            await element(by.text('OK')).tap();
-        } else {
-            await element(by.label('OK')).atIndex(1).tap();
-        }
+        await element(by.text('OK')).tap();
         await wait(300);
     } catch {}
 }

@@ -4,7 +4,7 @@
 import {ProfilePicture} from '@support/ui/component';
 import {dismissKnownModals} from '@support/ui/modal_dismiss';
 import {ChannelListScreen} from '@support/ui/screen';
-import {isAndroid, isIos, timeouts, wait, waitForElementToBeVisible, waitForElementToNotExist} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible, waitForElementToNotExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class CreateDirectMessageScreen {
@@ -70,14 +70,10 @@ class CreateDirectMessageScreen {
     // Wait for search spinner to settle on the per-userId display_name, then tap it.
     selectUser = async (userId: string) => {
         const displayName = this.getUserItemDisplayName(userId);
-        await waitFor(displayName).toBeVisible(isAndroid() ? 40 : 75).withTimeout(timeouts.HALF_MIN);
+        await waitFor(displayName).toBeVisible(40).withTimeout(timeouts.HALF_MIN);
 
         // Corner-tap on Android: row center can sit under keyboard/insets.
-        if (isAndroid()) {
-            await displayName.tap({x: 1, y: 1});
-        } else {
-            await displayName.tap();
-        }
+        await displayName.tap({x: 1, y: 1});
     };
 
     searchAndSelectUser = async (username: string, userId: string) => {
@@ -105,12 +101,8 @@ class CreateDirectMessageScreen {
     };
 
     toBeVisible = async () => {
-        if (isAndroid()) {
-            await this.dismissLongPressProfileTutorial();
-            await waitFor(this.createDirectMessageScreen).toExist().withTimeout(timeouts.ONE_MIN);
-        } else {
-            await waitFor(this.createDirectMessageScreen).toExist().withTimeout(timeouts.ONE_MIN);
-        }
+        await this.dismissLongPressProfileTutorial();
+        await waitFor(this.createDirectMessageScreen).toExist().withTimeout(timeouts.ONE_MIN);
         try {
             await waitFor(this.searchInput).toBeVisible().withTimeout(timeouts.TEN_SEC);
         } catch {
@@ -163,14 +155,12 @@ class CreateDirectMessageScreen {
             /* eslint-enable no-await-in-loop */
         });
 
-        if (isAndroid()) {
-            // A long-press tutorial Modal holds the Dialog window focus, so Espresso cannot see
-            // create_direct_message.screen until the tutorial is dismissed.
-            await wait(timeouts.ONE_SEC);
-            await this.dismissLongPressProfileTutorial();
-            await waitFor(this.createDirectMessageScreen).toExist().withTimeout(timeouts.TWENTY_SEC);
-            await this.dismissScheduledPostTooltip();
-        }
+        // A long-press tutorial Modal holds the Dialog window focus, so Espresso cannot see
+        // create_direct_message.screen until the tutorial is dismissed.
+        await wait(timeouts.ONE_SEC);
+        await this.dismissLongPressProfileTutorial();
+        await waitFor(this.createDirectMessageScreen).toExist().withTimeout(timeouts.TWENTY_SEC);
+        await this.dismissScheduledPostTooltip();
 
         await this.toBeVisible();
 
@@ -189,15 +179,9 @@ class CreateDirectMessageScreen {
 
     closeTutorial = async () => {
         try {
-            if (isIos()) {
-                await waitFor(this.tutorialHighlight).toExist().withTimeout(timeouts.TEN_SEC);
-                await this.tutorialSwipeLeft.tap();
-                await waitFor(this.tutorialHighlight).not.toExist().withTimeout(timeouts.TEN_SEC);
-            } else {
-                // dismissLongPressProfileTutorial() handles the single guarded pressBack — a blind
-                // pressBack here dismisses create_direct_message.screen underneath the tutorial.
-                await this.dismissLongPressProfileTutorial();
-            }
+            // dismissLongPressProfileTutorial() handles the single guarded pressBack — a blind
+            // pressBack here dismisses create_direct_message.screen underneath the tutorial.
+            await this.dismissLongPressProfileTutorial();
         } catch {
             // Tutorial may not appear if already dismissed in a previous run
         }

@@ -24,7 +24,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Account - Custom Status', () => {
@@ -60,11 +60,7 @@ describe('Account - Custom Status', () => {
             /* eslint-disable no-await-in-loop */
             for (let attempt = 0; attempt < 3; attempt++) {
                 try {
-                    if (isIos()) {
-                        await element(by.id('close.custom_status.button')).tap();
-                    } else {
-                        await device.pressBack();
-                    }
+                    await device.pressBack();
                     await wait(timeouts.ONE_SEC);
                     await waitFor(customStatusScreen).not.toBeVisible().withTimeout(timeouts.TWO_SEC);
                     break;
@@ -97,12 +93,7 @@ describe('Account - Custom Status', () => {
         /* eslint-disable no-await-in-loop */
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                if (isIos()) {
-                    // Custom-status modal X (only present if the modal is open).
-                    await element(by.id('close.custom_status.button')).tap();
-                } else {
-                    await device.pressBack();
-                }
+                await device.pressBack();
                 await wait(timeouts.ONE_SEC);
             } catch { /* nothing to dismiss */ }
             if (await probe()) {
@@ -269,15 +260,6 @@ const openCustomStatusScreen = async () => {
 const selectSuggestedStatus = async (status: {emoji: string; text: string; duration: string}) => {
     const suggested = CustomStatusScreen.getSuggestedCustomStatus(status.emoji, status.text, status.duration);
     const scrollIntoView = async (target: Detox.NativeElement) => {
-        if (isIos()) {
-            try {
-                await waitFor(target).toBeVisible(50).whileElement(by.id(CustomStatusScreen.testID.scrollView)).scroll(100, 'down');
-            } catch {
-                try {
-                    await waitFor(target).toBeVisible(50).whileElement(by.id(CustomStatusScreen.testID.scrollView)).scroll(100, 'up');
-                } catch { /* already in view */ }
-            }
-        }
         await waitFor(target).toExist().withTimeout(timeouts.FIVE_SEC);
         await target.tap();
     };
@@ -308,11 +290,7 @@ const openEmojiPickerForDefault = async () => {
 
 const verifyStatusInInput = async (status: {emoji: string; text: string; duration: string}) => {
     await expect(CustomStatusScreen.getCustomStatusEmoji(status.emoji)).toBeVisible();
-    if (isIos()) {
-        await expect(CustomStatusScreen.statusInput).toHaveValue(status.text);
-    } else {
-        await expect(CustomStatusScreen.statusInput).toHaveText(status.text);
-    }
+    await expect(CustomStatusScreen.statusInput).toHaveText(status.text);
 };
 
 const clearStatusInput = async () => {

@@ -7,7 +7,7 @@ export function getBaseReportRequest(start: number, end: number): {body: Perform
             version: '0.1.0',
             start,
             end,
-            labels: {agent: 'rnapp', platform: 'ios'},
+            labels: {agent: 'rnapp', platform: 'android'},
             histograms: [],
             counters: [],
         },

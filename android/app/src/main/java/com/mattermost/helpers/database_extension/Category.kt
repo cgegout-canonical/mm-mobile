@@ -21,7 +21,7 @@ fun insertCategory(db: WMDatabase, category: ReadableMap) {
                 (id, collapsed, display_name, muted, sort_order, sorting, team_id, type, _changed, _status)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', 'created')
                 """.trimIndent(),
-                arrayOf(
+                arrayOf<Any?>(
                         id, collapsed, displayName, muted,
                         sortOrder / 10, sorting, teamId, type
                 )
@@ -42,7 +42,7 @@ fun insertCategoryChannels(db: WMDatabase, categoryId: String, teamId: String, c
                     (id, category_id, channel_id, sort_order, _changed, _status)
                     VALUES (?, ?, ?, ?, '', 'created')
                     """.trimIndent(),
-                    arrayOf(id, categoryId, channelId, i)
+                    arrayOf<Any?>(id, categoryId, channelId, i)
             )
         }
     } catch (e: Exception) {
@@ -81,7 +81,7 @@ fun insertChannelToDefaultCategory(db: WMDatabase, categoryChannels: ReadableArr
                                 (id, category_id, channel_id, sort_order, _changed, _status)
                                 VALUES (?, ?, ?, ?, '', 'created')
                             """.trimIndent(),
-                            arrayOf(id, categoryId, channelId, if (count > 0) count + 1 else count)
+                            arrayOf<Any?>(id, categoryId, channelId, if (count > 0) count + 1 else count)
                     )
                 }
             }

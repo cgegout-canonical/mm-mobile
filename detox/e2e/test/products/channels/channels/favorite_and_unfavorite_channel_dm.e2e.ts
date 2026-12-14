@@ -25,10 +25,8 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, waitForElementToExist} from '@support/utils';
+import {timeouts, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
-
-const itNotAndroid = isAndroid() ? it.skip : it;
 
 describe('Channels - Favorite and Unfavorite Channel', () => {
     const serverOneDisplayName = 'Server 1';
@@ -57,7 +55,7 @@ describe('Channels - Favorite and Unfavorite Channel', () => {
         await HomeScreen.logout();
     });
 
-    itNotAndroid('MM-T4929_3 - should be able to favorite/unfavorite a direct message channel from channel intro', async () => {
+    it.skip('MM-T4929_3 - should be able to favorite/unfavorite a direct message channel from channel intro', async () => {
         // # Open a direct message channel screen, post a message, tap on intro favorite action to favorite the channel, and go back to channel list screen
         const {user: newUser} = await User.apiCreateUser(siteOneUrl);
         await Team.apiAddUserToTeam(siteOneUrl, newUser.id, testTeam.id);

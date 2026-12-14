@@ -72,22 +72,6 @@ appId: ${MAESTRO_APP_ID}
 # Tap close.settings.button (that X), then Home.
 - runFlow:
     when:
-      platform: iOS
-    commands:
-      - retry:
-          maxRetries: 3
-          commands:
-            - launchApp:
-                stopApp: true
-                clearState: false
-            - waitForAnimationToEnd:
-                timeout: 30000
-            - extendedWaitUntil:
-                visible:
-                  id: "tab_bar.home.tab"
-                timeout: 30000
-- runFlow:
-    when:
       platform: Android
     commands:
       - pressKey: Back

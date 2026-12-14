@@ -23,7 +23,7 @@ import {
     SearchMessagesScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, reloadApp, timeouts, wait} from '@support/utils';
+import {reloadApp, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Channels - Channel Bookmarks Search', () => {
@@ -165,15 +165,9 @@ describe('Channels - Channel Bookmarks Search', () => {
         await SearchMessagesScreen.searchInput.typeText('\n');
 
         // * Wait for the Files tab to appear (requires search submission to complete)
-        if (isAndroid()) {
-            await waitFor(element(by.id('search.tabs.FILES.button'))).
-                toExist().
-                withTimeout(timeouts.TEN_SEC);
-        } else {
-            await waitFor(element(by.id('search.tabs.FILES.button'))).
-                toBeVisible().
-                withTimeout(timeouts.TEN_SEC);
-        }
+        await waitFor(element(by.id('search.tabs.FILES.button'))).
+            toExist().
+            withTimeout(timeouts.TEN_SEC);
 
         // # Tap the Files tab
         await element(by.id('search.tabs.FILES.button')).tap();

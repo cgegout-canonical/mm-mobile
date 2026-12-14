@@ -226,13 +226,13 @@ function MarkdownTable({children, numColumns}: MarkdownTableProps) {
 
             // Android expanded tables already scroll horizontally at CELL_MAX_WIDTH.
             // Only iOS needs renderAsFlex so the full-view container gets a real width.
-            renderAsFlex: Platform.OS === 'ios' && shouldRenderAsFlex(true),
+            renderAsFlex: false,
             width: getTableWidth(true),
         };
         CallbackStore.setCallback(renderRows);
 
         navigateToScreen(screen, passProps);
-    }, [getTableWidth, renderRows, shouldRenderAsFlex]));
+    }, [getTableWidth, renderRows]));
 
     const handleContainerLayout = useCallback((e: LayoutChangeEvent) => {
         setContainerWidth(e.nativeEvent.layout.width);

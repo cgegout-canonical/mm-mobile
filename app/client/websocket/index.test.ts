@@ -90,7 +90,7 @@ describe('WebSocketClient', () => {
 
         await client.initialize();
 
-        expect(mockedGetOrCreateWebSocketClient).toHaveBeenCalledWith('wss://example.com/api/v4/websocket', {headers: {origin: 'wss://example.com'}, timeoutInterval: 30000});
+        expect(mockedGetOrCreateWebSocketClient).toHaveBeenCalledWith('wss://example.com/api/v4/websocket', {headers: {origin: 'wss://example.com', Authorization: 'Bearer test-token'}, timeoutInterval: 30000});
         expect(logInfo).toHaveBeenCalledWith('websocket connecting to wss://example.com/api/v4/websocket');
     });
 
@@ -101,7 +101,7 @@ describe('WebSocketClient', () => {
 
         await secretClient.initialize();
 
-        expect(mockedGetOrCreateWebSocketClient).toHaveBeenLastCalledWith('wss://example.com/api/v4/websocket', {headers: {origin: 'wss://example.com', 'X-Mattermost-Preauth-Secret': 'test-secret'}, timeoutInterval: 30000});
+        expect(mockedGetOrCreateWebSocketClient).toHaveBeenLastCalledWith('wss://example.com/api/v4/websocket', {headers: {origin: 'wss://example.com', Authorization: 'Bearer test-token', 'X-Mattermost-Preauth-Secret': 'test-secret'}, timeoutInterval: 30000});
         secretClient.close(true);
     });
 
@@ -112,7 +112,7 @@ describe('WebSocketClient', () => {
 
         await secretClient.initialize();
 
-        expect(mockedGetOrCreateWebSocketClient).toHaveBeenLastCalledWith('ws://example.com/api/v4/websocket', {headers: {origin: 'ws://example.com'}, timeoutInterval: 30000});
+        expect(mockedGetOrCreateWebSocketClient).toHaveBeenLastCalledWith('ws://example.com/api/v4/websocket', {headers: {origin: 'ws://example.com', Authorization: 'Bearer test-token'}, timeoutInterval: 30000});
         secretClient.close(true);
     });
 

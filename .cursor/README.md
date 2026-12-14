@@ -1,8 +1,8 @@
 # Cursor Cloud Agent (PR babysitter)
 
-Linux environment for Cloud Agents that watch pull requests: ESLint, TypeScript, Jest, i18n, and `gh pr checks`. It does **not** include Xcode, Android SDK, Docker-in-Docker, or device simulators.
+Linux environment for Cloud Agents that watch pull requests: ESLint, TypeScript, Jest, i18n, and `gh pr checks`. It does **not** include the Android SDK, Docker-in-Docker, or device simulators.
 
-Native iOS/Android work belongs on a Mac development node, not this VM.
+Native Android work requires an Android development environment, not this VM.
 
 ## Layout
 

@@ -13,7 +13,6 @@ import {getFullErrorMessage} from '@utils/errors';
 import {generateId} from '@utils/general';
 import keyMirror from '@utils/key_mirror';
 import {logDebug, logError} from '@utils/log';
-import {getIOSAppGroupDetails} from '@utils/mattermost_managed';
 import {urlSafeBase64Encode} from '@utils/security';
 import {safeDecodeURIComponent} from '@utils/url';
 
@@ -56,27 +55,11 @@ export const GENERAL_SUPPORTED_DOCS_FORMAT = [
     'text/plain',
 ];
 
-const SUPPORTED_DOCS_FORMAT = Platform.select({
-    android: GENERAL_SUPPORTED_DOCS_FORMAT,
-    ios: [
-        ...GENERAL_SUPPORTED_DOCS_FORMAT,
-        'application/vnd.apple.pages',
-        'application/vnd.apple.numbers',
-        'application/vnd.apple.keynote',
-    ],
-});
-
 const SUPPORTED_IMAGE_FORMAT = ['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'svg', 'xcf', 'gif', 'webp'];
 
-const SUPPORTED_VIDEO_FORMAT = Platform.select({
-    ios: ['video/mp4', 'video/x-m4v', 'video/quicktime'],
-    android: ['video/3gpp', 'video/x-matroska', 'video/mp4', 'video/webm', 'video/quicktime'],
-});
+const SUPPORTED_VIDEO_FORMAT = ['video/3gpp', 'video/x-matroska', 'video/mp4', 'video/webm', 'video/quicktime'];
 
-const SUPPORTED_AUDIO_FORMAT = Platform.select({
-    ios: ['audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-aiff'],
-    android: ['audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/webm', 'audio/3gpp'],
-});
+const SUPPORTED_AUDIO_FORMAT = ['audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/webm', 'audio/3gpp'];
 
 const types: Record<string, string> = {};
 const extensions: Record<string, readonly string[]> = {};
@@ -156,11 +139,6 @@ export function deleteFileCache(serverUrl: string) {
 }
 
 export function deleteFileCacheByDir(dir: string) {
-    if (Platform.OS === 'ios') {
-        const appGroupCacheDir = `${getIOSAppGroupDetails().appGroupSharedDirectory}/Library/Caches/${dir}`;
-        deleteFilesInDir(appGroupCacheDir);
-    }
-
     const cacheDir = `${Paths.cache.uri}/${dir}`;
     deleteFilesInDir(cacheDir);
 
@@ -320,7 +298,7 @@ export const isDocument = (file?: FileInfo | FileModel) => {
         mime = lookupMimeType(file.name);
     }
 
-    return SUPPORTED_DOCS_FORMAT!.includes(mime);
+    return GENERAL_SUPPORTED_DOCS_FORMAT.includes(mime);
 };
 
 export const isPdf = (file?: FileInfo | FileModel) => {
@@ -350,7 +328,7 @@ export const isVideo = (file?: FileInfo | FileModel) => {
         mime = lookupMimeType(file.name);
     }
 
-    return SUPPORTED_VIDEO_FORMAT!.includes(mime);
+    return SUPPORTED_VIDEO_FORMAT.includes(mime);
 };
 
 export const isAudio = (file?: FileInfo | FileModel) => {
@@ -365,7 +343,7 @@ export const isAudio = (file?: FileInfo | FileModel) => {
         mime = lookupMimeType(file.name);
     }
 
-    return SUPPORTED_AUDIO_FORMAT!.includes(mime);
+    return SUPPORTED_AUDIO_FORMAT.includes(mime);
 };
 
 export function getFormattedFileSize(bytes: number): string {
@@ -560,7 +538,7 @@ export const fileExists = (path: string) => {
 };
 
 export const hasWriteStoragePermission = async (intl: IntlShape) => {
-    if (Platform.OS === 'android' && Platform.Version < 33) {
+    if (Number(Platform.Version) < 33) {
         const storagePermission = PERMISSIONS.ANDROID.WRITE_EXTERNAL_STORAGE;
         let permissionRequest;
         const hasPermissionToStorage = await Permissions.check(storagePermission);
@@ -612,25 +590,9 @@ export const hasWriteStoragePermission = async (intl: IntlShape) => {
 
 export const getAllFilesInCachesDirectory = (serverUrl: string) => {
     try {
-        const infos: ExpoFileInfo[] = [];
-
-        const paths = [`${Paths.cache.uri}/${urlSafeBase64Encode(serverUrl)}`];
-        if (Platform.OS === 'ios') {
-            paths.push(`${getIOSAppGroupDetails().appGroupSharedDirectory}/Library/Caches/${urlSafeBase64Encode(serverUrl)}`);
-        }
-
-        for (const p of paths) {
-            const info = new Directory(p).info();
-            if (info.exists) {
-                infos.push(info);
-            }
-        }
-
-        const totalSize = infos.reduce((acc, info) => acc + (info.size ?? 0), 0);
-        return {
-            files: infos,
-            totalSize,
-        };
+        const info = new Directory(`${Paths.cache.uri}/${urlSafeBase64Encode(serverUrl)}`).info();
+        const files: ExpoFileInfo[] = info.exists ? [info] : [];
+        return {files, totalSize: info.exists ? (info.size ?? 0) : 0};
     } catch (error) {
         return {error};
     }

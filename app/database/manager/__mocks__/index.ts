@@ -6,7 +6,7 @@ import {Database, Q} from '@nozbe/watermelondb';
 import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 import logger from '@nozbe/watermelondb/utils/common/logger';
 import {File} from 'expo-file-system';
-import {DeviceEventEmitter, Platform} from 'react-native';
+import {DeviceEventEmitter} from 'react-native';
 
 import {AiBotModel, AiThreadModel} from '@agents/database/models';
 import {Events} from '@constants';
@@ -26,7 +26,6 @@ import ServerDataOperator from '@database/operator/server_data_operator';
 import {schema as appSchema} from '@database/schema/app';
 import {serverSchema} from '@database/schema/server';
 import {PlaybookRunModel, PlaybookChecklistModel, PlaybookChecklistItemModel, PlaybookRunPropertyFieldModel, PlaybookRunPropertyValueModel} from '@playbooks/database/models';
-import {deleteIOSDatabase} from '@utils/mattermost_managed';
 import {urlSafeBase64Encode} from '@utils/security';
 import {removeProtocol} from '@utils/url';
 
@@ -352,12 +351,6 @@ class DatabaseManagerSingleton {
     public deleteServerDatabaseFiles = async (serverUrl: string): Promise<void> => {
         const databaseName = urlSafeBase64Encode(serverUrl);
 
-        if (Platform.OS === 'ios') {
-        // On iOS, we'll delete the *.db file under the shared app-group/databases folder
-            deleteIOSDatabase({databaseName});
-            return;
-        }
-
         // On Android, we'll delete both the *.db file and the *.db-journal file
         const androidFilesDir = `${this.databaseDirectory}databases/`;
         const databaseFile = `${androidFilesDir}${databaseName}.db`;
@@ -390,23 +383,6 @@ class DatabaseManagerSingleton {
         }
     };
 
-    factoryReset = (shouldRemoveDirectory: boolean): boolean => {
-        try {
-        //On iOS, we'll delete the databases folder under the shared AppGroup folder
-            if (Platform.OS === 'ios') {
-                deleteIOSDatabase({shouldRemoveDirectory});
-                return true;
-            }
-
-            // On Android, we'll remove the databases folder under the Document Directory
-            const androidFilesDir = `${this.databaseDirectory}databases/`;
-            new File(androidFilesDir).delete();
-            return true;
-        } catch (e) {
-            return false;
-        }
-    };
-
     private buildMigrationCallbacks = (dbName: string) => {
         const migrationEvents = {
             onSuccess: () => {
@@ -431,7 +407,7 @@ class DatabaseManagerSingleton {
     };
 
     private getDatabaseFilePath = (dbName: string): string => {
-        return Platform.OS === 'ios' ? `${this.databaseDirectory}/${dbName}.db` : `${this.databaseDirectory}${dbName}.db`;
+        return `${this.databaseDirectory}${dbName}.db`;
     };
 
     public searchUrl = (toFind: string): string | undefined => {

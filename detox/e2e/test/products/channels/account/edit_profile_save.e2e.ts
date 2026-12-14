@@ -19,7 +19,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos} from '@support/utils';
+import {getRandomId} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Account - Edit Profile', () => {
@@ -74,21 +74,12 @@ describe('Account - Edit Profile', () => {
         await EditProfileScreen.open();
 
         // * Verify edited profile fields contain the updated values
-        if (isIos()) {
-            await expect(EditProfileScreen.firstNameInput).toHaveValue(`${testUser.first_name}${suffix}`);
-            await expect(EditProfileScreen.lastNameInput).toHaveValue(`${testUser.last_name}${suffix}`);
-            await expect(EditProfileScreen.usernameInput).toHaveValue(`${testUser.username}${suffix}`);
-            await expect(EditProfileScreen.emailInputDisabled).toHaveValue(testUser.email);
-            await expect(EditProfileScreen.nicknameInput).toHaveValue(`${testUser.nickname}${suffix}`);
-            await expect(EditProfileScreen.positionInput).toHaveValue(`${testUser.position}${suffix}`);
-        } else {
-            await expect(EditProfileScreen.firstNameInput).toHaveText(`${testUser.first_name}${suffix}`);
-            await expect(EditProfileScreen.lastNameInput).toHaveText(`${testUser.last_name}${suffix}`);
-            await expect(EditProfileScreen.usernameInput).toHaveText(`${testUser.username}${suffix}`);
-            await expect(EditProfileScreen.emailInputDisabled).toHaveText(testUser.email);
-            await expect(EditProfileScreen.nicknameInput).toHaveText(`${testUser.nickname}${suffix}`);
-            await expect(EditProfileScreen.positionInput).toHaveText(`${testUser.position}${suffix}`);
-        }
+        await expect(EditProfileScreen.firstNameInput).toHaveText(`${testUser.first_name}${suffix}`);
+        await expect(EditProfileScreen.lastNameInput).toHaveText(`${testUser.last_name}${suffix}`);
+        await expect(EditProfileScreen.usernameInput).toHaveText(`${testUser.username}${suffix}`);
+        await expect(EditProfileScreen.emailInputDisabled).toHaveText(testUser.email);
+        await expect(EditProfileScreen.nicknameInput).toHaveText(`${testUser.nickname}${suffix}`);
+        await expect(EditProfileScreen.positionInput).toHaveText(`${testUser.position}${suffix}`);
 
         // # Go back to account screen
         await EditProfileScreen.close();

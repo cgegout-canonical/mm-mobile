@@ -95,7 +95,6 @@ defaults:
 
 env:
   PLATFORM: android
-  IOS: "false"
   HEADLESS: "true"
   RUNNING_E2E: "true"
   ANDROID_HOME: /usr/local/lib/android/sdk

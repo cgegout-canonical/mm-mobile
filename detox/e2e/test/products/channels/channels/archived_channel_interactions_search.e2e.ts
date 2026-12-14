@@ -20,21 +20,12 @@ import {
     SearchMessagesScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isIos, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 
 // Wait for archived channel screen after non-tap navigation (e.g. permalink).
 async function waitForArchivedChannelScreen() {
-    if (isIos()) {
-        await disableSynchronization();
-    }
-    try {
-        await waitForElementToExist(ChannelScreen.channelScreen, timeouts.ONE_MIN);
-        await waitForElementToExist(ChannelScreen.postDraftArchived, timeouts.HALF_MIN);
-    } finally {
-        if (isIos()) {
-            await enableSynchronization();
-        }
-    }
+    await waitForElementToExist(ChannelScreen.channelScreen, timeouts.ONE_MIN);
+    await waitForElementToExist(ChannelScreen.postDraftArchived, timeouts.HALF_MIN);
 }
 
 // Android skipped: Detox/Fabric incompatibility with text input on archived channels.

@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React, {type ComponentProps} from 'react';
-import {Platform} from 'react-native';
 
 import OptionItem from '@components/option_item';
 import SlideUpPanelItem from '@components/slide_up_panel_item';
@@ -40,7 +39,7 @@ describe('PlaybookRunsOption', () => {
         expect(optionItem.props.label).toBe('Playbook checklists');
         expect(optionItem.props.info).toBe('3');
         expect(optionItem.props.icon).toBe('product-playbooks');
-        expect(optionItem.props.type).toBe('arrow');
+        expect(optionItem.props.type).toBe('default');
         expect(optionItem.props.action).toBeDefined();
 
         expect(queryByTestId('slide-up-panel-item')).toBeNull();
@@ -56,17 +55,6 @@ describe('PlaybookRunsOption', () => {
         expect(slideUpPanelItem.props.onPress).toBeDefined();
 
         expect(queryByTestId('option-item')).toBeNull();
-    });
-
-    it('uses correct type based on platform', () => {
-        const props = getBaseProps();
-
-        // We need to use any because typescript is not inferring the correct type for the dict
-        jest.mocked(Platform.select).mockImplementation((dict) => dict.android ?? (dict as any).default);
-        const {getByTestId} = renderWithIntl(<PlaybookRunsOption {...props}/>);
-
-        const optionItem = getByTestId('option-item');
-        expect(optionItem.props.type).toBe('default');
     });
 
     it('calls goToPlaybookRuns when pressed', async () => {

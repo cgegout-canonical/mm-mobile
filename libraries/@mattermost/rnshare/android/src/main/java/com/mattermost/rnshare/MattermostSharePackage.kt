@@ -1,12 +1,12 @@
 package com.mattermost.rnshare
 
-import com.facebook.react.TurboReactPackage
+import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 
-class MattermostSharePackage : TurboReactPackage() {
+class MattermostSharePackage : BaseReactPackage() {
   override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? {
     return if (name == MattermostShareImpl.NAME) {
       MattermostShareModule(reactContext)
@@ -22,7 +22,6 @@ class MattermostSharePackage : TurboReactPackage() {
         className = MattermostShareImpl.NAME,
         canOverrideExistingModule = false,
         needsEagerInit = false,
-        hasConstants = false,
         isCxxModule = false,
         isTurboModule = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED
       )

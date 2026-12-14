@@ -13,16 +13,13 @@
 const STATUS_CONTEXT_PREFIX = 'e2e-test';
 
 const PR_MAIN_JOBS = {
-    'detox-ios': {statusName: 'detox-ios', framework: 'detox'},
     'detox-android': {statusName: 'detox-android', framework: 'detox'},
-    'detox-ipad': {statusName: 'detox-ipad', framework: 'detox'},
-    'maestro-ios-e2e': {statusName: 'maestro-ios', framework: 'maestro'},
     'maestro-android-e2e': {statusName: 'maestro-android', framework: 'maestro'},
 };
 
 /**
- * @param {string} name - unprefixed check name (e.g. detox-ios, detox-ios-Server_11.9.0)
- * @returns {string} namespaced commit-status context (e.g. e2e-test/detox-ios)
+ * @param {string} name - unprefixed check name (e.g. detox-android, detox-android-Server_11.9.0)
+ * @returns {string} namespaced commit-status context (e.g. e2e-test/detox-android)
  */
 function statusContextFor(name) {
     return `${STATUS_CONTEXT_PREFIX}/${name}`;
@@ -34,7 +31,7 @@ function statusContextFor(name) {
 const E2E_STATUS_CONTEXTS = Object.values(PR_MAIN_JOBS).map((job) => statusContextFor(job.statusName));
 
 /**
- * CMT shard keys (detox-ios-Server_11.9.0, maestro-android-Server_11.9.0) are not in
+ * CMT shard keys (detox-android-Server_11.9.0, maestro-android-Server_11.9.0) are not in
  * PR_MAIN_JOBS, so infer the framework from the key. Without this a Maestro shard
  * inherits the base identity's `detox`, disagreeing with the `framework: maestro`
  * the upload action posts for the same report group.
@@ -53,7 +50,7 @@ function frameworkFromJobKey(jobKey) {
 
 /**
  * @param {object} baseIdentity - shared fields (repository, commit_sha, branch, name prefix, …)
- * @param {string} jobKey - tsio-shard-name / platform key (e.g. detox-ios, detox-ios-Server_11.9.0)
+ * @param {string} jobKey - tsio-shard-name / platform key (e.g. detox-android, detox-android-Server_11.9.0)
  * @param {{statusName?: string, framework?: string}} [overrides]
  * @returns {{composite_identity: object, total_reports_expected: number, status_context: string}}
  */
@@ -98,26 +95,14 @@ function buildTsioJobConfigMap(baseIdentity, jobKeys) {
 }
 
 /**
- * Job keys that run for a given PLATFORM input (ios | android | both).
- * @param {string} [platform]
- * @returns {string[]}
+ * Android jobs reported for each run.
  */
-function jobKeysForPlatform(platform) {
-    const p = (platform || 'both').toLowerCase();
-    if (p === 'ios') {
-        return ['detox-ios', 'detox-ipad', 'maestro-ios-e2e'];
-    }
-    if (p === 'android') {
-        return ['detox-android', 'maestro-android-e2e'];
-    }
+function jobKeysForPlatform() {
     return Object.keys(PR_MAIN_JOBS);
 }
 
 // CMT shard names are `<framework>-<platform>-Server_<version>` (see
 // compatibility-matrix-testing.yml tsio-shard-name inputs).
-const CMT_DETOX_SHARD_PREFIXES = ['detox-ios', 'detox-ipad', 'detox-android'];
-const CMT_MAESTRO_SHARD_PREFIXES = ['maestro-ios', 'maestro-android'];
-
 /**
  * CMT shard keys for the channel rollup. Detox runs against every server version in
  * the matrix; Maestro only against the latest-filtered `prepare-maestro-matrix` output.
@@ -133,14 +118,10 @@ function cmtJobKeys(cmtMatrix, maestroMatrix) {
 
     const keys = [];
     for (const version of versionsOf(cmtMatrix)) {
-        for (const prefix of CMT_DETOX_SHARD_PREFIXES) {
-            keys.push(`${prefix}-Server_${version}`);
-        }
+        keys.push(`detox-android-Server_${version}`);
     }
     for (const version of versionsOf(maestroMatrix)) {
-        for (const prefix of CMT_MAESTRO_SHARD_PREFIXES) {
-            keys.push(`${prefix}-Server_${version}`);
-        }
+        keys.push(`maestro-android-Server_${version}`);
     }
     return keys;
 }

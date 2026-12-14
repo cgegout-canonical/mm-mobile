@@ -125,7 +125,6 @@ describe('Server Login - Custom Terms of Service', () => {
         // re-evaluating on the restored session.
         await device.launchApp({
             newInstance: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
 
         // * Verify the channel list is back and the ToS modal did not re-appear

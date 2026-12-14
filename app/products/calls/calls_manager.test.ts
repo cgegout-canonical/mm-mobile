@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {AppState, Platform} from 'react-native';
+import {AppState} from 'react-native';
 
 import {callsOnAppStateChange} from '@calls/state';
 
@@ -17,21 +17,7 @@ describe('CallsManager', () => {
         jest.spyOn(AppState, 'addEventListener');
     });
 
-    afterEach(() => {
-        // Reset platform to its original value
-        Platform.OS = 'ios';
-    });
-
-    it('initializes AppState listeners correctly for iOS', () => {
-        Platform.OS = 'ios';
-        CallsManager.initialize();
-
-        expect(AppState.addEventListener).toHaveBeenCalledWith('change', callsOnAppStateChange);
-        expect(AppState.addEventListener).toHaveBeenCalledTimes(1);
-    });
-
     it('initializes AppState listeners correctly for Android', () => {
-        Platform.OS = 'android';
         CallsManager.initialize();
 
         expect(AppState.addEventListener).toHaveBeenCalledWith('blur', expect.any(Function));

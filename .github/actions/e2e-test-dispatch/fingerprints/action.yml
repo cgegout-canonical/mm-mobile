@@ -28,9 +28,6 @@ outputs:
   fingerprints:
     description: JSON object of the fingerprints, by target
     value: ${{ steps.fingerprints.outputs.fingerprints }}
-  fingerprint-ios:
-    description: The iOS simulator build's fingerprint, or empty
-    value: ${{ steps.fingerprints.outputs.fingerprint-ios }}
   fingerprint-android-detox:
     description: The Android debug build's fingerprint, or empty
     value: ${{ steps.fingerprints.outputs.fingerprint-android-detox }}

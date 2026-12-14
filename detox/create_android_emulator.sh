@@ -26,7 +26,7 @@ setup_avd_home() {
 }
 
 get_cpu_architecture() {
-    if [[ $(uname -p) == 'arm' ]]; then
+    if [[ $(uname -m) =~ ^(arm64|aarch64)$ ]]; then
         echo "arm64-v8a arm64"
     else
         echo "x86_64 x86_64"
@@ -270,7 +270,13 @@ resolve_app_apk() {
 }
 
 install_app() {
-    local app_apk
+    local app_apk supported_abis
+    # Google APIs emulator images on x86 hosts can run ARM64 APKs via native translation.
+    supported_abis=$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')
+    if [[ ",$supported_abis," != *,arm64-v8a,* ]]; then
+        echo "Emulator must support arm64-v8a (advertised ABIs: $supported_abis)" >&2
+        return 1
+    fi
     app_apk=$(resolve_app_apk)
     echo "Installing the app from $app_apk..."
     adb install -r "$app_apk"

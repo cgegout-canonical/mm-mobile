@@ -38,13 +38,7 @@ suspend fun PushNotificationDataRunnable.Companion.fetchMyChannel(db: WMDatabase
             "G" -> {
                 profilesArray = fetchProfileInChannel(db, serverUrl, channelId)
                 if ((profilesArray?.size() ?: 0) > 0) {
-                    val localeString = getCurrentUserLocale(db)
-                    val localeArray = localeString.split("-")
-                    val locale = if (localeArray.size == 1) {
-                        Locale(localeString)
-                    } else {
-                        Locale(localeArray[0], localeArray[1])
-                    }
+                    val locale = Locale.forLanguageTag(getCurrentUserLocale(db))
                     val displayName = displayGroupMessageName(profilesArray!!, locale, displayNameSetting)
                     val data = Arguments.createMap()
                     data.merge(channelData)

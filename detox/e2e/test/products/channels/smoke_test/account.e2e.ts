@@ -29,7 +29,7 @@ import {
     SettingsScreen,
     ThemeDisplaySettingsScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, isIos, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Smoke Test - Account', () => {
@@ -72,7 +72,7 @@ describe('Smoke Test - Account', () => {
     // the clear button. It fails about half the time even when this spec runs alone on a fresh
     // server (3 of 6 attempts in runs 46234795936, 46234798207 and 46234800244), with the same
     // code, APK, server image and emulator as the 4c0ee46 baseline. iOS keeps the coverage.
-    (isAndroid() ? it.skip : it)('MM-T5114_1 - should be able to set user presence and custom status', async () => {
+    it.skip('MM-T5114_1 - should be able to set user presence and custom status', async () => {
         // # Tap on user presence option and tap on online user status option
         await AccountScreen.userPresenceOption.tap();
         await wait(timeouts.ONE_SEC);
@@ -167,7 +167,7 @@ describe('Smoke Test - Account', () => {
     //
     // Not reproducible locally: the full spec passes 4/4 against a live server both with and
     // without the intermediate assertions below. Android is unaffected and keeps the coverage.
-    (isIos() ? it.skip : it)('MM-T5114_3 - should be able to set notification settings', async () => {
+    it('MM-T5114_3 - should be able to set notification settings', async () => {
         // # Open settings screen, open notification settings screen, open mention notification settings screen, type in keywords, tap on back button, and go back to mention notification settings screen
         const keywords = `${getRandomId()}`;
         await SettingsScreen.open();

@@ -22,7 +22,7 @@ import {
     IntegrationSelectorScreen,
     InteractiveDialogScreen,
 } from '@support/ui/screen';
-import {wait, isAndroid} from '@support/utils';
+import {wait} from '@support/utils';
 import {expect} from 'detox';
 
 // Runs on the pool servers: every full-suite server has the demo plugin, in DialogOnlyMode, and this spec
@@ -52,7 +52,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
         await cleanUpAfterDialogTest(channelsCategory, testChannel);
     });
 
-    (isAndroid() ? it.skip : it)('MM-T4980 should complete multistep dialog progression (Plugin)', async () => {
+    it.skip('MM-T4980 should complete multistep dialog progression (Plugin)', async () => {
         await ensureDialogClosed();
         await postSlashCommandDirect('/dialog multistep');
         await ensureDialogOpen();

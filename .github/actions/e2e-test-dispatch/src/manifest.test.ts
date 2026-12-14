@@ -19,17 +19,16 @@ test("every target has a build name and members", () => {
 });
 
 test("membersProblem wants each pattern matched by exactly one file and no other", () => {
-    assert.equal(membersProblem("ios", ["Mattermost-simulator-arm64.app.zip"]), undefined);
-    assert.match(membersProblem("ios", []) ?? "", /matches 0 files/);
-    assert.match(membersProblem("ios", ["a.app.zip"]) ?? "", /not part of the ios build/);
+    assert.equal(
+        membersProblem("android-maestro", ["android/app/build/outputs/apk/release/app-release.apk"]),
+        undefined,
+    );
+    assert.match(membersProblem("android-maestro", []) ?? "", /matches 0 files/);
+    assert.match(membersProblem("android-maestro", ["other.zip"]) ?? "", /not part of the android-maestro build/);
 });
 
-test("builds-manifest.json is what the shared cache's manifest accepts: its three builds, relative members, one * in a last segment", () => {
-    assert.deepEqual(Object.keys(manifest).sort(), [
-        "android-debug-build",
-        "android-release-build",
-        "ios-simulator-build",
-    ]);
+test("builds-manifest.json is what the shared cache's manifest accepts: its builds, relative members, one * in a last segment", () => {
+    assert.deepEqual(Object.keys(manifest).sort(), ["android-debug-build", "android-release-build"]);
     for (const members of Object.values(manifest)) {
         assert.ok(members.length > 0);
         for (const member of members) {

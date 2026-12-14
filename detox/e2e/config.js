@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-const platform = process.env.IOS === 'true' ? 'ios' : 'android';
+const platform = 'android';
 const shard = process.env.CI_NODE_INDEX ? process.env.CI_NODE_INDEX : '';
 const parsedMaxWorkers = Number.parseInt(process.env.DETOX_MAX_WORKERS || '', 10);
 const maxWorkers = Number.isNaN(parsedMaxWorkers) ? 1 : parsedMaxWorkers;
@@ -34,7 +34,7 @@ module.exports = {
     ],
     globalSetup: './global_setup.js',
     globalTeardown: 'detox/runners/jest/globalTeardown',
-    testEnvironment: './environment.js',
+    testEnvironment: 'detox/runners/jest/testEnvironment',
     verbose: true,
     moduleNameMapper: {
         '^@support/(.*)': '<rootDir>/support/$1',

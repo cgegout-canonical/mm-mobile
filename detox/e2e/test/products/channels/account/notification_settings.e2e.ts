@@ -25,7 +25,6 @@ import {
     ServerScreen,
     SettingsScreen,
 } from '@support/ui/screen';
-import {isAndroid} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Account - Settings - Notification Settings', () => {
@@ -65,9 +64,6 @@ describe('Account - Settings - Notification Settings', () => {
         // back navigation is handled by the hardware back button, not a React Native
         // NavigationHeader component. The navigation.header.back testID is never
         // rendered on Android for this screen, so skip the check there.
-        if (!isAndroid()) {
-            await expect(NotificationSettingsScreen.backButton).toBeVisible();
-        }
         await expect(NotificationSettingsScreen.mentionsOption).toBeVisible();
         await expect(NotificationSettingsScreen.pushNotificationsOption).toBeVisible();
         await expect(NotificationSettingsScreen.emailNotificationsOption).toBeVisible();

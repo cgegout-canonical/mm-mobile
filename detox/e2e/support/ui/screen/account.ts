@@ -7,7 +7,7 @@ import {
 } from '@support/ui/component';
 import {dismissKnownModals} from '@support/ui/modal_dismiss';
 import {ChannelScreen, HomeScreen, LoginScreen, ServerListScreen, ServerScreen} from '@support/ui/screen';
-import {isAndroid, isIos, isOptionalElementPresent, timeouts, wait, waitForElementToNotExist, waitForFirstPresent, withSynchronizationDisabled} from '@support/utils';
+import {isOptionalElementPresent, timeouts, wait, waitForElementToNotExist, waitForFirstPresent} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 import {logInfo} from '../../../../provision/log';
@@ -96,7 +96,7 @@ class AccountScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitFor(this.accountScreen).toExist().withTimeout(timeout);
         await waitFor(this.logoutOption).toBeVisible().withTimeout(timeouts.FIVE_SEC);
 
@@ -129,7 +129,7 @@ class AccountScreen {
                 }
             }
         };
-        await (isIos() ? withSynchronizationDisabled(dismiss) : dismiss());
+        await (dismiss());
     };
 
     /**
@@ -156,20 +156,6 @@ class AccountScreen {
 
         // Dismiss iOS native dialogs whose backdrop UIView covers the full screen and
         // blocks all hit-tests — these appear after login on iOS 26+ (iPad and iPhone).
-        if (device.getPlatform() === 'ios') {
-            // "Save Password?" sheet (iOS Password manager autofill offer after login).
-            // Tap "Not Now" directly — if the native sheet is present it will be dismissed;
-            // if not present Detox throws "element not found" which we catch safely.
-            try {
-                await element(by.label('Not Now')).tap();
-                await wait(timeouts.HALF_SEC);
-            } catch { /* not present */ }
-            // "Notifications cannot be received from this server" alert.
-            try {
-                await element(by.label('Okay')).tap();
-                await wait(timeouts.HALF_SEC);
-            } catch { /* not present */ }
-        }
 
         // Dismiss the "Removed from team" alert if a stale WebSocket team-
         // membership-change event from a previous test file's teardown reaches
@@ -209,8 +195,8 @@ class AccountScreen {
         await waitForElementToNotExist(customStatusScreen, timeouts.TEN_SEC);
         await this.toBeVisible();
 
-        const {accountCustomStatusEmoji, accountCustomStatusText} = this.getCustomStatus(status.emoji, status.duration);
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const {accountCustomStatusEmoji} = this.getCustomStatus(status.emoji, status.duration);
+        const timeout = timeouts.TWENTY_SEC;
 
         if (status.text === undefined) {
             await waitFor(accountCustomStatusEmoji).toExist().withTimeout(timeout);
@@ -220,12 +206,8 @@ class AccountScreen {
 
         // Android: toHaveText requires visibility, but the status text can exist before it passes
         // the visibility threshold — match id and text with toExist instead.
-        if (isAndroid()) {
-            const statusTextMatcher = by.id(`${this.testID.customStatusPrefix}custom_status_text`).and(by.text(status.text));
-            await waitFor(element(statusTextMatcher)).toExist().withTimeout(timeout);
-        } else {
-            await waitFor(accountCustomStatusText).toHaveText(status.text).withTimeout(timeout);
-        }
+        const statusTextMatcher = by.id(`${this.testID.customStatusPrefix}custom_status_text`).and(by.text(status.text));
+        await waitFor(element(statusTextMatcher)).toExist().withTimeout(timeout);
         await waitFor(accountCustomStatusEmoji).toExist().withTimeout(timeout);
         await waitFor(this.customStatusClearButton).toExist().withTimeout(timeout);
     };
@@ -234,13 +216,9 @@ class AccountScreen {
     waitForCustomStatusCleared = async (timeout: number = timeouts.TWENTY_SEC) => {
         // Android: toHaveText requires visibility and the row can exist before it passes the
         // visibility threshold -- match id and text with toExist, as waitForCustomStatus does.
-        if (isAndroid()) {
-            const clearedMatcher = by.id(this.testID.customStatusText).and(by.text('Set a custom status'));
-            await waitFor(element(clearedMatcher)).toExist().withTimeout(timeout);
-            return;
-        }
+        const clearedMatcher = by.id(this.testID.customStatusText).and(by.text('Set a custom status'));
+        await waitFor(element(clearedMatcher)).toExist().withTimeout(timeout);
 
-        await waitFor(this.customStatusText).toHaveText('Set a custom status').withTimeout(timeout);
     };
 
     // Clear the custom status from the account row and wait for the row to show its unset

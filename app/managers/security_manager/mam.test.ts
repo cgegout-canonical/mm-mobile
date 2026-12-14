@@ -38,7 +38,6 @@ jest.mock('@mattermost/react-native-emm', () => ({
     applyBlurEffect: jest.fn(),
     removeBlurEffect: jest.fn(),
     addListener: jest.fn(),
-    setAppGroupId: jest.fn(),
     getManagedConfig: jest.fn(() => ({})),
 }));
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {isAndroid, isIos, timeouts, wait, waitForElementToExist, withSynchronizationDisabled} from '@support/utils';
+import {timeouts, wait, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 import ProfilePicture from './profile_picture';
@@ -123,24 +123,9 @@ class Autocomplete {
         await waitForElementToExist(item, timeouts.TEN_SEC);
         const target = label ?? item;
         try {
-            await waitFor(target).toBeVisible(isAndroid() ? 40 : 25).withTimeout(timeouts.FIVE_SEC);
+            await waitFor(target).toBeVisible(40).withTimeout(timeouts.FIVE_SEC);
         } catch {
             // Visibility % flaky — still attempt platform tap below.
-        }
-        if (isIos()) {
-            // Sync + keyboard often report false "not hittable"; disable briefly like alert dismiss.
-            await withSynchronizationDisabled(async () => {
-                try {
-                    await target.tapAtPoint({x: 12, y: 12});
-                } catch {
-                    try {
-                        await target.tapAtPoint({x: 24, y: 8});
-                    } catch {
-                        await target.tap();
-                    }
-                }
-            });
-            return;
         }
         try {
             await target.tap();

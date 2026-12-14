@@ -14,6 +14,13 @@ import {showScheduledPostCreationErrorSnackbar} from '@utils/snack_bar';
 
 import type Database from '@nozbe/watermelondb/Database';
 
+jest.mock('@gorhom/bottom-sheet', () => ({
+    ...jest.requireActual('@gorhom/bottom-sheet/mock'),
+    __esModule: true,
+    default: jest.requireActual('@test/mock_bottom_sheet').default,
+    BottomSheetFooter: require('react-native').View,
+}));
+
 jest.mock('@screens/navigation', () => ({
     dismissBottomSheet: jest.fn(),
 }));

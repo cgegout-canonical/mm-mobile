@@ -134,8 +134,7 @@ function loadMutationManifest(filePath) {
   }
   raw.mutation.forEach((entry, i) => {
     const nonEmpty = (v) => typeof v === 'string' && v.length > 0;
-    const ok = Boolean(entry) && nonEmpty(entry.spec) && nonEmpty(entry.target) &&
-      (entry.iosTarget === undefined || nonEmpty(entry.iosTarget));
+    const ok = Boolean(entry) && nonEmpty(entry.spec) && nonEmpty(entry.target);
     if (!ok) {
       throw new Error(`${filePath}: mutation[${i}] needs non-empty "spec" and "target" strings`);
     }
@@ -167,35 +166,14 @@ function resolveMutationTarget(wanted, available) {
 }
 
 
-const IPAD_SPEC_SUFFIX = '.ipad.e2e.ts';
-const IPAD_SEARCH_GLOB = '/*.ipad.e2e.ts';
-
-// A search path ending in /*.ipad.e2e.ts is the iPad lane: walk the directory
-// and keep only those files. Every other walk skips them.
-function parseSearchPath(searchPath) {
-  if (searchPath.endsWith(IPAD_SEARCH_GLOB)) {
-    return {dir: searchPath.slice(0, -IPAD_SEARCH_GLOB.length), onlyIpad: true};
-  }
-  return {dir: searchPath, onlyIpad: false};
-}
-
-function isIpadSpec(file) {
-  return file.endsWith(IPAD_SPEC_SUFFIX);
-}
-
-const OTHER_PLATFORM_SPEC_SUFFIX = {android: '.ios.e2e.ts', ios: '.android.e2e.ts'};
-
-// The other platform's Detox config ignores these, so a shard given one would run nothing.
-function isOtherPlatformSpec(file, platform) {
-  const suffix = OTHER_PLATFORM_SPEC_SUFFIX[platform];
-  return Boolean(suffix) && file.endsWith(suffix);
+// Older release branches can include Apple-only specs alongside the Android tests.
+function isAndroidSpec(file) {
+  return file.endsWith('.e2e.ts') && !/\.(ios|ipad)\.e2e\.ts$/.test(file);
 }
 
 class Specs {
   constructor(searchPath, parallelism, deviceInfo, durations = {}, mutation = {}) {
-    const parsed = parseSearchPath(searchPath);
-    this.searchPath = parsed.dir;
-    this.onlyIpad = parsed.onlyIpad;
+    this.searchPath = searchPath;
     this.parallelism = parallelism;
     this.rawFiles = [];
     this.groupedFiles = [];
@@ -204,7 +182,6 @@ class Specs {
     this.mutation = {
       entries: mutation.entries || [],
       targets: mutation.targets || [],
-      platform: mutation.platform || '',
     };
   }
 
@@ -216,15 +193,13 @@ class Specs {
     const root = path.resolve(this.searchPath);
     this.rawFiles = [...new Set(files)].filter((file) => {
       const full = path.resolve(file);
-      return /\.e2e\.ts$/.test(full) && isIpadSpec(full) === this.onlyIpad && !isOtherPlatformSpec(full, this.mutation.platform) &&
+      return isAndroidSpec(full) &&
         full.startsWith(root + path.sep) && fs.existsSync(full);
     }).map(toRepoRelative);
   }
 
   findFiles() {
     const dirPath = path.join(this.searchPath);
-
-    const fileRegex = /\.e2e\.ts$/;
 
     const walkSync = (currentPath) => {
       const files = fs.readdirSync(currentPath);
@@ -235,7 +210,7 @@ class Specs {
 
         if (stats.isDirectory()) {
           walkSync(filePath);
-        } else if (fileRegex.test(filePath) && isIpadSpec(file) === this.onlyIpad && !isOtherPlatformSpec(file, this.mutation.platform)) {
+        } else if (isAndroidSpec(file)) {
           const relativeFilePath = filePath.replace(dirPath + '/', '');
           const fullPath = path.join(this.searchPath, relativeFilePath);
           this.rawFiles.push(toRepoRelative(fullPath));
@@ -284,7 +259,7 @@ class Specs {
         logDiag(`Warning: mutation spec not found in search path, ignored: ${entry.spec}`);
         continue;
       }
-      const wanted = this.mutation.platform === 'ios' && entry.iosTarget ? entry.iosTarget : entry.target;
+      const wanted = entry.target;
       const target = resolveMutationTarget(wanted, available);
       if (available.length > 0 && target !== wanted) {
         logDiag(`split-tests: ${file} wants target ${wanted}, not available; running on ${target}`);
@@ -401,7 +376,6 @@ function main() {
   const mutation = {
     entries: loadMutationManifest(process.env.MUTATION_MANIFEST || DEFAULT_MUTATION_MANIFEST),
     targets: parseTargets(process.env.MUTATION_TARGETS),
-    platform: (process.env.PLATFORM || '').trim().toLowerCase(),
   };
   const specs = new Specs(searchPath, parallelism, deviceInfo, durations, mutation);
 

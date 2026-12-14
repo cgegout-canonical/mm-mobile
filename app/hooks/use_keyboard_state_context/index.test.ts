@@ -15,14 +15,13 @@ jest.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: jest.fn(() => ({bottom: 0, top: 0, left: 0, right: 0})),
 }));
 
-// Deterministic reanimated: withTiming calls callback, withDelay is a passthrough
+// Deterministic reanimated: withTiming calls its completion callback
 jest.mock('react-native-reanimated', () => ({
     ...jest.requireActual('react-native-reanimated'),
     withTiming: (toValue: number, _config?: unknown, callback?: (finished: boolean) => void) => {
         callback?.(true);
         return toValue;
     },
-    withDelay: (_delay: number, animation: unknown) => animation,
     useSharedValue: <T>(init: T) => ({value: init}),
 }));
 
@@ -180,7 +179,7 @@ describe('useKeyboardStateContext', () => {
             expect(mockCalculateAdjustedHeight).not.toHaveBeenCalled();
         });
 
-        it('should default progress to 0 when event.progress is undefined', () => {
+        it('should handle a move event without progress', () => {
             mockFindTransition.mockReturnValue(makeTransition(InputContainerStateType.KEYBOARD_OPENING));
             const result = renderContext();
 
@@ -195,7 +194,7 @@ describe('useKeyboardStateContext', () => {
             expect(mockFindTransition).toHaveBeenCalled();
         });
 
-        it('should process non-keyboard events with rawHeight without updating maxKeyboardProgress', () => {
+        it('should dispatch non-keyboard events with their adjusted height', () => {
             mockFindTransition.mockReturnValue(makeTransition(InputContainerStateType.KEYBOARD_OPENING));
             const result = renderContext();
 
@@ -207,78 +206,40 @@ describe('useKeyboardStateContext', () => {
                 });
             });
 
-            // maxKeyboardProgress should NOT be updated for USER_* events
-            expect(result.current.maxKeyboardProgress.value).toBe(0);
+            expect(mockFindTransition).toHaveBeenCalledWith(
+                InputContainerStateType.IDLE,
+                StateMachineEventType.USER_FOCUS_INPUT,
+                expect.anything(),
+                expect.objectContaining({height: 251}),
+            );
         });
 
-        it('should skip fake events when progress > 1', () => {
-            const result = renderContext();
-            mockFindTransition.mockReturnValue(makeTransition(InputContainerStateType.KEYBOARD_OPENING));
-
-            act(() => {
-                result.current.processEvent({
-                    type: StateMachineEventType.KEYBOARD_EVENT_MOVE,
-                    rawHeight: 300,
-                    progress: 1.5,
-                });
-            });
-
-            expect(mockFindTransition).not.toHaveBeenCalled();
-        });
-
-        it('should update maxKeyboardProgress when progress advances', () => {
+        it.each([1.5, 0.1])('should dispatch keyboard moves with progress %s after opening', (progress) => {
             const result = renderContext();
 
             act(() => {
                 result.current.processEvent({
                     type: StateMachineEventType.KEYBOARD_EVENT_MOVE,
-                    rawHeight: 300,
-                    progress: 0.5,
-                });
-            });
-
-            expect(result.current.maxKeyboardProgress.value).toBe(0.5);
-        });
-
-        it('should reset maxKeyboardProgress via withDelay on KEYBOARD_EVENT_END', () => {
-            const result = renderContext();
-
-            act(() => {
-                result.current.processEvent({
-                    type: StateMachineEventType.KEYBOARD_EVENT_END,
                     rawHeight: 300,
                     progress: 1,
                 });
             });
-
-            expect(result.current.maxKeyboardProgress.value).toBe(0);
-        });
-
-        it('should block spurious backwards-progress events after keyboard fully opened', () => {
-            const result = renderContext();
-            mockFindTransition.mockReturnValue(makeTransition(InputContainerStateType.KEYBOARD_OPENING));
-
-            // Advance to near-complete progress
-            act(() => {
-                result.current.processEvent({
-                    type: StateMachineEventType.KEYBOARD_EVENT_MOVE,
-                    rawHeight: 300,
-                    progress: 1.0,
-                });
-            });
-
             mockFindTransition.mockClear();
 
-            // Backwards progress event (well below maxProgress * 0.95)
             act(() => {
                 result.current.processEvent({
                     type: StateMachineEventType.KEYBOARD_EVENT_MOVE,
                     rawHeight: 300,
-                    progress: 0.1,
+                    progress,
                 });
             });
 
-            expect(mockFindTransition).not.toHaveBeenCalled();
+            expect(mockFindTransition).toHaveBeenCalledWith(
+                InputContainerStateType.IDLE,
+                StateMachineEventType.KEYBOARD_EVENT_MOVE,
+                expect.anything(),
+                expect.objectContaining({progress}),
+            );
         });
     });
 
@@ -708,7 +669,7 @@ describe('useKeyboardStateContext', () => {
         });
     });
 
-    describe('processEvent: fake-event filter', () => {
+    describe('processEvent: interactive drag', () => {
         it('should not filter backwards-progress events while dragging the keyboard', () => {
             mockFindTransition.mockReturnValue(makeTransition(InputContainerStateType.KEYBOARD_OPENING));
             const result = renderContext();

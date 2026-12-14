@@ -26,7 +26,7 @@ import {
     openArchivedChannel,
     postArchivedChannelSentinel,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, reloadApp, timeouts, wait, waitForElementToNotExist} from '@support/utils';
+import {getRandomId, reloadApp, timeouts, wait, waitForElementToNotExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 jest.setTimeout(timeouts.ONE_MIN * 30);
@@ -293,11 +293,7 @@ async function openChannelSettings() {
 
         await waitFor(ChannelScreen.channelScreen).toExist().withTimeout(timeouts.TEN_SEC);
         await wait(timeouts.FOUR_SEC);
-        if (isAndroid()) {
-            await waitFor(ChannelScreen.postDraft).toExist().withTimeout(timeouts.TWENTY_SEC);
-        } else {
-            await expect(ChannelScreen.postDraft).toBeVisible();
-        }
+        await waitFor(ChannelScreen.postDraft).toExist().withTimeout(timeouts.TWENTY_SEC);
 
         await closeArchivedChannel();
     });

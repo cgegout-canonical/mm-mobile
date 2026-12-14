@@ -13,7 +13,7 @@ import DatabaseManager from '@database/manager';
 import IntuneManager from '@managers/intune_manager';
 import NetworkManager from '@managers/network_manager';
 import WebsocketManager from '@managers/websocket_manager';
-import {getDeviceToken, getVoIPDeviceToken} from '@queries/app/global';
+import {getDeviceToken} from '@queries/app/global';
 import {getServerDisplayName} from '@queries/app/servers';
 import {getCurrentUserId} from '@queries/servers/system';
 import {getCurrentUser} from '@queries/servers/user';
@@ -128,13 +128,12 @@ export const login = async (serverUrl: string, {ldapOnly = false, loginId, mfaTo
     try {
         const client = NetworkManager.getClient(serverUrl);
         deviceToken = await getDeviceToken();
-        const voipDeviceToken = await getVoIPDeviceToken();
         user = await client.login(
             loginId,
             password,
             mfaToken,
             deviceToken,
-            voipDeviceToken,
+            undefined,
             ldapOnly,
         );
 
@@ -378,12 +377,11 @@ export const nativeEntraLogin = async (serverUrl: string, serverDisplayName: str
             client = await NetworkManager.createClient(serverUrl, undefined, EphemeralStore.getPendingPreauthSecret(serverUrl));
         }
         const deviceToken = await getDeviceToken();
-        const voipDeviceToken = await getVoIPDeviceToken();
         let csrfToken: string;
         let userData: UserProfile | undefined;
 
         try {
-            userData = await client.loginByIntune(accessToken, deviceToken, voipDeviceToken);
+            userData = await client.loginByIntune(accessToken, deviceToken);
             csrfToken = await getCSRFFromCookie(serverUrl);
         } catch (error) {
             if (isErrorWithStatusCode(error)) {
@@ -393,7 +391,7 @@ export const nativeEntraLogin = async (serverUrl: string, serverDisplayName: str
                         logDebug('nativeEntraLogin: Token expired, retrying');
                         const refreshedTokens = await IntuneManager.login(serverUrl, [intuneScope]);
                         identity = refreshedTokens.identity;
-                        userData = await client.loginByIntune(refreshedTokens.accessToken, deviceToken, voipDeviceToken);
+                        userData = await client.loginByIntune(refreshedTokens.accessToken, deviceToken);
                         csrfToken = await getCSRFFromCookie(serverUrl);
                         break;
                     }
@@ -472,10 +470,9 @@ export const magicLinkLogin = async (serverUrl: string, token: string): Promise<
         const client = await NetworkManager.createClient(serverUrlToUse, undefined);
         const config = await client.getClientConfigOld();
         const deviceId = await getDeviceToken();
-        const voipDeviceId = await getVoIPDeviceToken();
         const serverDisplayName = config.SiteName;
 
-        const user = await client.loginByMagicLinkLogin(token, deviceId, voipDeviceId);
+        const user = await client.loginByMagicLinkLogin(token, deviceId);
 
         const server = await DatabaseManager.createServerDatabase({
             config: {

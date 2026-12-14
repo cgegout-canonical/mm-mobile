@@ -5,7 +5,7 @@ import DateTimePicker, {type DateTimePickerEvent} from '@react-native-community/
 import moment, {type Moment} from 'moment-timezone';
 import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {View, Button, Platform, TextInput} from 'react-native';
+import {View, Button, TextInput} from 'react-native';
 
 import FormattedText from '@components/formatted_text';
 import {parseDateInTimezone} from '@utils/date_utils';
@@ -129,7 +129,7 @@ const DateTimeSelector = ({
         }
 
         const currentDate = selectedDate || date;
-        setShow(Platform.OS === 'ios');
+        setShow(false);
 
         // Fall back to local time when no timezone is set.
         const momentDate = timezone ? moment.tz(currentDate, timezone) : moment(currentDate);
@@ -245,7 +245,7 @@ const DateTimeSelector = ({
                     value={date.toDate()}
                     mode={mode}
                     is24Hour={isMilitaryTime}
-                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    display='default'
                     onChange={onChange}
                     textColor={theme.centerChannelColor}
                     minimumDate={calculatedMinDate?.toDate()}

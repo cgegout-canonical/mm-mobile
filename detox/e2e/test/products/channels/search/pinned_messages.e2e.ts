@@ -20,7 +20,7 @@ import {
     ServerScreen,
     ChannelInfoScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {by, expect, waitFor} from 'detox';
 
 describe('Search - Pinned Messages', () => {
@@ -40,20 +40,18 @@ describe('Search - Pinned Messages', () => {
     beforeEach(async () => {
         // Recover from a prior test leaving Thread or Channel stacked above the list — Android
         // channel_list.screen can still exist behind channel.screen.
-        if (isAndroid()) {
-            for (let i = 0; i < 4; i++) {
-                try {
-                    // eslint-disable-next-line no-await-in-loop
-                    await waitFor(ChannelListScreen.channelListScreen).
-                        toBeVisible().
-                        withTimeout(timeouts.TWO_SEC);
-                    break;
-                } catch {
-                    // eslint-disable-next-line no-await-in-loop
-                    await device.pressBack();
-                    // eslint-disable-next-line no-await-in-loop
-                    await wait(timeouts.ONE_SEC);
-                }
+        for (let i = 0; i < 4; i++) {
+            try {
+                // eslint-disable-next-line no-await-in-loop
+                await waitFor(ChannelListScreen.channelListScreen).
+                    toBeVisible().
+                    withTimeout(timeouts.TWO_SEC);
+                break;
+            } catch {
+                // eslint-disable-next-line no-await-in-loop
+                await device.pressBack();
+                // eslint-disable-next-line no-await-in-loop
+                await wait(timeouts.ONE_SEC);
             }
         }
 
@@ -72,11 +70,7 @@ describe('Search - Pinned Messages', () => {
         // spinner animation + fetchPinnedPosts I/O, so waitFor().toBeVisible() never fires
         // (BridgeIdlingResource timeout). Use the polling helper instead on Android.
         const emptyTitleElement = element(by.text('No pinned messages yet'));
-        if (isAndroid()) {
-            await waitForElementToBeVisible(emptyTitleElement, timeouts.TWENTY_SEC);
-        } else {
-            await waitFor(emptyTitleElement).toBeVisible().withTimeout(timeouts.FOUR_SEC);
-        }
+        await waitForElementToBeVisible(emptyTitleElement, timeouts.TWENTY_SEC);
         await expect(PinnedMessagesScreen.emptyTitle).toHaveText('No pinned messages yet');
         await expect(PinnedMessagesScreen.emptyParagraph).toHaveText('To pin important messages, long-press on a message and choose Pin To Channel. Pinned messages will be visible to everyone in this channel.');
 

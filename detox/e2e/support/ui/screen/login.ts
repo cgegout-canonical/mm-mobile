@@ -3,11 +3,11 @@
 
 import {serverOneUrl} from '@support/test_config';
 import {ChannelListScreen, ServerScreen} from '@support/ui/screen';
-import {isAndroid, isIos, reloadApp, retryWithReload, tapNativeBackButton, timeouts, wait, waitForElementToExist, waitForFirstPresent} from '@support/utils';
+import {reloadApp, retryWithReload, tapNativeBackButton, timeouts, wait, waitForElementToExist, waitForFirstPresent} from '@support/utils';
 import {waitFor} from 'detox';
 
 // Android CI emulators can be slow after app launch — use a longer timeout.
-const loginScreenTimeout = () => (isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC);
+const loginScreenTimeout = () => (timeouts.HALF_MIN);
 
 class LoginScreen {
     testID = {
@@ -38,7 +38,7 @@ class LoginScreen {
     // `accessibilityLabel="Back"`, Android via the AppCompat Toolbar's
     // default navigation-icon contentDescription "Navigate up".
     get backButton(): Detox.NativeElement {
-        return isIos()? element(by.label('Back')).atIndex(0): element(by.label('Navigate up')).atIndex(0);
+        return element(by.label('Navigate up')).atIndex(0);
     }
 
     titleLoginToAccount = element(by.id(this.testID.titleLoginToAccount));
@@ -61,13 +61,8 @@ class LoginScreen {
         // On Android, use the polling helper instead of waitFor().toExist() to avoid
         // BridgeIdlingResource blocking when the JS bridge is still busy after
         // a cold-start (newInstance) launch or device.reloadReactNative().
-        if (isAndroid()) {
-            await waitForElementToExist(this.loginScreen, timeout);
-            await waitForElementToExist(this.usernameInput, timeout);
-        } else {
-            await waitFor(this.loginScreen).toExist().withTimeout(timeout);
-            await waitFor(this.usernameInput).toExist().withTimeout(timeout);
-        }
+        await waitForElementToExist(this.loginScreen, timeout);
+        await waitForElementToExist(this.usernameInput, timeout);
         return this.loginScreen;
     };
 
@@ -91,7 +86,7 @@ class LoginScreen {
      * channel list then looks like a 60s hang, and retryWithReload hunts server.screen.
      */
     waitUntilOnChannelList = async () => {
-        const timeout = isAndroid() ? timeouts.ONE_MIN : timeouts.HALF_MIN;
+        const timeout = timeouts.ONE_MIN;
         const started = Date.now();
         const deadline = started + timeout;
 
@@ -109,11 +104,7 @@ class LoginScreen {
             }
             try {
                 await waitForElementToExist(ChannelScreen.channelScreen, timeouts.TWO_SEC);
-                if (isAndroid()) {
-                    await device.pressBack();
-                } else {
-                    await ChannelScreen.back();
-                }
+                await device.pressBack();
                 await waitForElementToExist(ChannelListScreen.channelListScreen, timeouts.TEN_SEC);
                 return;
             } catch {
@@ -240,7 +231,7 @@ class LoginScreen {
 
                     // Try "Dismiss" first (unsupportedServerAdminAlert variant)
                     try {
-                        const dismissBtn = isAndroid() ? element(by.text('DISMISS')) : element(by.text('Dismiss'));
+                        const dismissBtn = element(by.text('DISMISS'));
                         // eslint-disable-next-line no-await-in-loop
                         await waitFor(dismissBtn).toBeVisible().withTimeout(timeouts.ONE_SEC);
                         // eslint-disable-next-line no-await-in-loop

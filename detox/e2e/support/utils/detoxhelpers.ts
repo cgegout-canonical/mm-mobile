@@ -36,7 +36,7 @@ export async function tapNativeBackButton(timeout = 10_000): Promise<void> {
         // Native stack header without the shared testID.
     }
 
-    const label = device.getPlatform() === 'ios' ? 'Back' : 'Navigate up';
+    const label = 'Navigate up';
     const backButton = element(by.label(label)).atIndex(0);
     await waitFor(backButton).toBeVisible().withTimeout(timeout);
     await backButton.tap();
@@ -48,7 +48,7 @@ export async function waitForVisibilityWithRetry(
     timeout?: number,
     maxAttempts = 3,
 ): Promise<void> {
-    const effectiveTimeout = timeout ?? (device.getPlatform() === 'android' ? 20000 : 10000);
+    const effectiveTimeout = timeout ?? (20000);
 
     /* eslint-disable no-await-in-loop, no-console */
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {

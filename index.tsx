@@ -13,9 +13,7 @@ import {logInfo} from './app/utils/log';
 // Opt out of the nitro-bg-timer-plus foreground service — we removed its manifest
 // entries, so we also disable it at runtime to prevent the library from attempting
 // startForegroundService() and hitting an exception.
-if (Platform.OS === 'android') {
-    BackgroundTimer.disableForegroundService();
-}
+BackgroundTimer.disableForegroundService();
 
 // eslint-disable-next-line no-process-env
 process.env.EXPO_OS = Platform.OS;
@@ -55,10 +53,8 @@ if (global.HermesInternal) {
     require('@formatjs/intl-displaynames/polyfill-force.js');
 }
 
-if (Platform.OS === 'android') {
-    const ShareExtension = require('./share_extension/index.tsx').default;
-    AppRegistry.registerComponent('MattermostShare', () => ShareExtension);
-}
+const ShareExtension = require('./share_extension/index.tsx').default;
+AppRegistry.registerComponent('MattermostShare', () => ShareExtension);
 
 // Must be exported or Fast Refresh won't update the context
 export function App() {
@@ -66,5 +62,4 @@ export function App() {
     return <ExpoRoot context={ctx}/>;
 }
 
-// Register with the name that iOS AppDelegate expects
 AppRegistry.registerComponent('Mattermost', () => App);

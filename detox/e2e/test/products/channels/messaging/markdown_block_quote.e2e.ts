@@ -21,7 +21,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, waitForElementToBeVisible} from '@support/utils';
+import {timeouts, waitForElementToBeVisible} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Markdown Block Quote', () => {
@@ -60,7 +60,7 @@ describe('Messaging - Markdown Block Quote', () => {
         // render keeps the bridge busy, so expect().toBeVisible() hits the synchronization timeout.
         const {postListPostItemBlockQuote} = ChannelScreen.getPostListPostItem(post.id, message);
 
-        await waitForElementToBeVisible(postListPostItemBlockQuote, isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC);
+        await waitForElementToBeVisible(postListPostItemBlockQuote, timeouts.HALF_MIN);
         await expect(element(by.text(message))).toBeVisible(50);
 
         // # Go back to channel list screen

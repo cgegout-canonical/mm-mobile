@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {PostOptionsScreen} from '@support/ui/screen';
-import {isAndroid, timeouts} from '@support/utils';
+import {timeouts} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class EditPostScreen {
@@ -23,7 +23,7 @@ class EditPostScreen {
     messageInputErrorExtra = element(by.id(this.testID.messageInputErrorExtra));
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitFor(this.editPostScreen).toExist().withTimeout(timeout);
         await waitFor(this.messageInput).toBeVisible().withTimeout(timeout);
 
@@ -74,12 +74,10 @@ class EditPostScreen {
                 await this.closeButton.tap();
                 await waitFor(this.editPostScreen).not.toExist().withTimeout(timeouts.TEN_SEC);
             } catch {
-                if (isAndroid()) {
-                    try {
-                        await device.pressBack();
-                        await waitFor(this.editPostScreen).not.toExist().withTimeout(timeouts.TEN_SEC);
-                    } catch { /* fall through */ }
-                }
+                try {
+                    await device.pressBack();
+                    await waitFor(this.editPostScreen).not.toExist().withTimeout(timeouts.TEN_SEC);
+                } catch { /* fall through */ }
             }
             throw primaryError;
         }

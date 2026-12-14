@@ -3,7 +3,7 @@
 
 import {Alert, ProfilePicture} from '@support/ui/component';
 import {ChannelInfoScreen} from '@support/ui/screen';
-import {isAndroid, isIos, timeouts, wait, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
+import {timeouts, wait, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class ManageChannelMembersScreen {
@@ -52,12 +52,12 @@ class ManageChannelMembersScreen {
 
     selectUser = async (userId: string) => {
         const displayName = this.getUserItemDisplayName(userId);
-        await waitFor(displayName).toBeVisible(isAndroid() ? 40 : 75).withTimeout(timeouts.HALF_MIN);
+        await waitFor(displayName).toBeVisible(40).withTimeout(timeouts.HALF_MIN);
         await displayName.tap({x: 1, y: 1});
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC;
+        const timeout = timeouts.HALF_MIN;
         await waitForElementToExist(this.manageMembersScreen, timeout);
 
         return this.manageMembersScreen;
@@ -75,19 +75,13 @@ class ManageChannelMembersScreen {
         // On Android the first-run onboarding tutorial (a React Native Modal)
         // opens over ManageChannelMembersScreen and steals Espresso's window focus, so
         // `manage_members.screen` is not matchable until the tutorial is dismissed.
-        if (isAndroid()) {
-            await this.closeTutorial();
-        }
+        await this.closeTutorial();
 
         return this.toBeVisible();
     };
 
     close = async () => {
-        if (isIos()) {
-            await this.manageMembersScreen.swipe('right', 'slow', 0.75, 0.01, 0.5);
-        } else {
-            await device.pressBack();
-        }
+        await device.pressBack();
         await expect(this.manageMembersScreen).not.toBeVisible();
     };
 
@@ -131,12 +125,6 @@ class ManageChannelMembersScreen {
 
         const userDisplayName = this.getUserItemDisplayName(userId);
         await waitForElementToExist(userDisplayName, timeouts.TEN_SEC);
-        if (isIos()) {
-            try {
-                await this.searchInput.tapReturnKey();
-            } catch { /* keyboard may already be dismissed */ }
-            await wait(timeouts.HALF_SEC);
-        }
 
         // Corner-tap: the member row's center is obscured by the manage-members
         // modal's UITransitionView (same workaround as PostOptionsScreen.deletePost).
@@ -154,9 +142,7 @@ class ManageChannelMembersScreen {
 
         // Dismiss the remove-member alert overlay on Android. On iOS pressBack() is not
         // supported — callers use close() to pop ManageChannelMembersScreen instead.
-        if (isAndroid()) {
-            await device.pressBack();
-        }
+        await device.pressBack();
     };
 }
 

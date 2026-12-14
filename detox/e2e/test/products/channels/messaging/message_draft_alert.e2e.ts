@@ -23,7 +23,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {buildMessageOfLength, isIos} from '@support/utils';
+import {buildMessageOfLength} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Message Draft', () => {
@@ -61,10 +61,6 @@ describe('Messaging - Message Draft', () => {
         await ChannelScreen.open(channelsCategory, testChannel.name);
         await ChannelScreen.postInput.tap();
         await ChannelScreen.postInput.replaceText(overLimitMessage);
-
-        if (isIos()) {
-            await ChannelScreen.postInput.typeText('a');
-        }
 
         // * Verify message length alert is shown
         await expect(Alert.messageLengthTitle).toBeVisible();

@@ -40,7 +40,6 @@ jest.mock('@mattermost/react-native-emm', () => ({
         removeBlurEffect: jest.fn(),
         addListener: jest.fn(),
         getManagedConfig: jest.fn(() => ({})),
-        setAppGroupId: jest.fn(),
     },
 }));
 jest.mock('@actions/remote/session');

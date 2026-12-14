@@ -54,7 +54,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, isAndroid, timeouts, wait} from '@support/utils';
+import {disableSynchronization, enableSynchronization, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 // Stacked dialogs are separate expo-router screens pushed by
@@ -249,13 +249,9 @@ async function closeTopDialog() {
         return;
     } catch {}
 
-    if (isAndroid()) {
-        await device.pressBack();
-        await wait(timeouts.ONE_SEC);
-        return;
-    }
+    await device.pressBack();
+    await wait(timeouts.ONE_SEC);
 
-    throw new Error('closeTopDialog: could not close the top dialog');
 }
 
 // Unwind the WHOLE stack. Leaving levels open makes the next test hit

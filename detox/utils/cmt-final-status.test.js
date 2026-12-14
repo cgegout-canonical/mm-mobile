@@ -13,24 +13,17 @@ const ALL_SUCCESS_JOBS = {
     cmtIdentity: 'success',
     prepareMaestro: 'success',
     provision: 'success',
-    buildIos: 'success',
     buildAndroidDetox: 'success',
     buildAndroidMaestro: 'success',
-    detoxIos: 'success',
-    detoxIpad: 'success',
     detoxAndroid: 'success',
-    maestroIos: 'success',
     maestroAndroid: 'success',
     tsioTriage: 'skipped',
     planRerun: 'skipped',
-    rerunDetoxIos: 'skipped',
-    rerunDetoxIpad: 'skipped',
     rerunDetoxAndroid: 'skipped',
-    rerunMaestroIos: 'skipped',
     rerunMaestroAndroid: 'skipped',
 };
 
-const EXPECTED_KEYS = ['detox-ios-Server_11.9.0', 'detox-android-Server_11.9.0'];
+const EXPECTED_KEYS = ['detox-android-Server_11.9.0', 'maestro-android-Server_11.9.0'];
 
 describe('cmt-final-status', () => {
     it('returns success and upstreamSucceeded=true when all upstream and matrix jobs pass', () => {
@@ -49,7 +42,7 @@ describe('cmt-final-status', () => {
 
     it('returns error when any job is cancelled', () => {
         const res = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'cancelled'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'cancelled'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [],
             rerunResults: {},
@@ -62,10 +55,9 @@ describe('cmt-final-status', () => {
         const res = evaluateCmtFinalStatus({
             jobResults: {
                 ...ALL_SUCCESS_JOBS,
-                buildIos: 'failure',
-                detoxIos: 'skipped',
-                detoxIpad: 'skipped',
-                maestroIos: 'skipped',
+                buildAndroidDetox: 'failure',
+                detoxAndroid: 'skipped',
+                maestroAndroid: 'skipped',
             },
             expectedJobKeys: EXPECTED_KEYS,
             triage: [],
@@ -90,12 +82,12 @@ describe('cmt-final-status', () => {
 
     it('returns success in mixed pass/fail matrix when failing shard findings are all cleared by triage and passing shard has empty SUCCESS findings', () => {
         const res = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 99, failed: 1, flaky: 0, skipped: 0},
@@ -103,7 +95,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 100, failed: 0, flaky: 0, skipped: 0},
@@ -121,16 +113,16 @@ describe('cmt-final-status', () => {
         const res = evaluateCmtFinalStatus({
             jobResults: {
                 ...ALL_SUCCESS_JOBS,
-                detoxIos: 'failure',
+                detoxAndroid: 'failure',
                 tsioTriage: 'success',
                 planRerun: 'success',
-                rerunDetoxIos: 'success',
+                rerunDetoxAndroid: 'success',
             },
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'FAILURE',
                     counts: {total: 100, passed: 98, failed: 2, flaky: 0, skipped: 0},
@@ -141,7 +133,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 100, failed: 0, flaky: 0, skipped: 0},
@@ -149,7 +141,7 @@ describe('cmt-final-status', () => {
                 },
             ],
             rerunResults: {
-                'detox-ios-Server_11.9.0': new Map([['rerun flake', 'passed']]),
+                'detox-android-Server_11.9.0': new Map([['rerun flake', 'passed']]),
             },
         });
         assert.equal(res.upstreamSucceeded, false);
@@ -159,12 +151,12 @@ describe('cmt-final-status', () => {
 
     it('fails when blocking finding fails rerun or was not rerun', () => {
         const res = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'FAILURE',
                     counts: {total: 100, passed: 99, failed: 1, flaky: 0, skipped: 0},
@@ -172,7 +164,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 100, failed: 0, flaky: 0, skipped: 0},
@@ -180,7 +172,7 @@ describe('cmt-final-status', () => {
                 },
             ],
             rerunResults: {
-                'detox-ios-Server_11.9.0': new Map([['real product bug', 'failed']]),
+                'detox-android-Server_11.9.0': new Map([['real product bug', 'failed']]),
             },
         });
         assert.equal(res.upstreamSucceeded, false);
@@ -190,12 +182,12 @@ describe('cmt-final-status', () => {
 
     it('fails closed when a shard finding artifact is missing or not triaged (e.g. superseded/no_results)', () => {
         const res = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: false,
                     not_triaged_reason: 'no_results: TSIO has no results for this run',
                     verdict: null,
@@ -211,12 +203,12 @@ describe('cmt-final-status', () => {
 
     it('fails closed on unnamed shard placeholders or non-SUCCESS verdict with 0 blocking findings', () => {
         const unnamedRes = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'FAILURE',
                     counts: {total: 10, passed: 8, failed: 2, flaky: 0, skipped: 0},
@@ -224,7 +216,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 10, passed: 10, failed: 0, flaky: 0, skipped: 0},
@@ -237,12 +229,12 @@ describe('cmt-final-status', () => {
         assert.match(unnamedRes.description, /1 unsettled lane/);
 
         const missingReportRes = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'FAILURE',
                     counts: {total: 10, passed: 10, failed: 0, flaky: 0, skipped: 0},
@@ -250,7 +242,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 10, passed: 10, failed: 0, flaky: 0, skipped: 0},
@@ -265,7 +257,7 @@ describe('cmt-final-status', () => {
 
     it('fails closed when triage was skipped or expectedJobKeys is empty on a failing matrix', () => {
         const skippedTriage = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'skipped'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'skipped'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [],
             rerunResults: {},
@@ -274,7 +266,7 @@ describe('cmt-final-status', () => {
         assert.match(skippedTriage.description, /triage findings unavailable/);
 
         const emptyKeys = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: [],
             triage: [],
             rerunResults: {},
@@ -287,16 +279,16 @@ describe('cmt-final-status', () => {
         const res = evaluateCmtFinalStatus({
             jobResults: {
                 ...ALL_SUCCESS_JOBS,
-                detoxIos: 'failure',
+                detoxAndroid: 'failure',
                 tsioTriage: 'success',
                 planRerun: 'success',
-                rerunDetoxIos: 'success',
+                rerunDetoxAndroid: 'success',
             },
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'FAILURE',
                     counts: {total: 100, passed: 98, failed: 2, flaky: 0, skipped: 0},
@@ -317,7 +309,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 100, failed: 0, flaky: 0, skipped: 0},
@@ -325,7 +317,7 @@ describe('cmt-final-status', () => {
                 },
             ],
             rerunResults: {
-                'detox-ios-Server_11.9.0': new Map([
+                'detox-android-Server_11.9.0': new Map([
                     ['detox/e2e/test/a.e2e.ts\nSpec A > MM-T1 - renders', 'passed'],
                     ['detox/e2e/test/b.e2e.ts\nSpec B > MM-T1 - renders', 'failed'],
                 ]),
@@ -338,12 +330,12 @@ describe('cmt-final-status', () => {
 
     it('fails closed when findings are empty with counts.failed > 0 or verdict is ACTION_REQUIRED despite rerun clears', () => {
         const emptyWithFailedCounts = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 10, passed: 8, failed: 2, flaky: 0, skipped: 0},
@@ -351,7 +343,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 10, passed: 10, failed: 0, flaky: 0, skipped: 0},
@@ -364,12 +356,12 @@ describe('cmt-final-status', () => {
         assert.match(emptyWithFailedCounts.description, /1 unsettled lane/);
 
         const actionRequiredWithClearedRerun = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success', planRerun: 'success', rerunDetoxIos: 'success'},
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success', planRerun: 'success', rerunDetoxAndroid: 'success'},
             expectedJobKeys: EXPECTED_KEYS,
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'ACTION_REQUIRED',
                     counts: {total: 10, passed: 9, failed: 1, flaky: 0, skipped: 0},
@@ -384,7 +376,7 @@ describe('cmt-final-status', () => {
                 },
                 {
                     schema: 2,
-                    lane: 'detox-android-Server_11.9.0',
+                    lane: 'maestro-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 10, passed: 10, failed: 0, flaky: 0, skipped: 0},
@@ -392,7 +384,7 @@ describe('cmt-final-status', () => {
                 },
             ],
             rerunResults: {
-                'detox-ios-Server_11.9.0': new Map([
+                'detox-android-Server_11.9.0': new Map([
                     ['detox/e2e/test/a.e2e.ts\nSpec A > MM-T1 - renders', 'passed'],
                 ]),
             },
@@ -403,12 +395,12 @@ describe('cmt-final-status', () => {
 
     it('succeeds when passing CMT shards are omitted from expectedJobKeys and only failing shards are triaged', () => {
         const res = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', tsioTriage: 'success'},
-            expectedJobKeys: ['detox-ios-Server_11.9.0'],
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', tsioTriage: 'success'},
+            expectedJobKeys: ['detox-android-Server_11.9.0'],
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 99, failed: 1, flaky: 0, skipped: 0},
@@ -424,12 +416,12 @@ describe('cmt-final-status', () => {
 
     it('fails closed when a failing matrix suite has no shards in expectedJobKeys', () => {
         const res = evaluateCmtFinalStatus({
-            jobResults: {...ALL_SUCCESS_JOBS, detoxIos: 'failure', detoxAndroid: 'failure', tsioTriage: 'success'},
-            expectedJobKeys: ['detox-ios-Server_11.9.0'],
+            jobResults: {...ALL_SUCCESS_JOBS, detoxAndroid: 'failure', maestroAndroid: 'failure', tsioTriage: 'success'},
+            expectedJobKeys: ['detox-android-Server_11.9.0'],
             triage: [
                 {
                     schema: 2,
-                    lane: 'detox-ios-Server_11.9.0',
+                    lane: 'detox-android-Server_11.9.0',
                     triaged: true,
                     verdict: 'SUCCESS',
                     counts: {total: 100, passed: 99, failed: 1, flaky: 0, skipped: 0},

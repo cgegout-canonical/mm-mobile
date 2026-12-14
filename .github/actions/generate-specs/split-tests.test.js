@@ -19,15 +19,15 @@ const {
 
 // generateSplits() without touching the filesystem: findFiles() is what walks the tree.
 const split = (files, parallelism, durations = {}) => {
-    const s = new Specs('detox/e2e/test', parallelism, new DeviceInfo('iPhone', 'iOS 26.2'), durations);
+    const s = new Specs('detox/e2e/test', parallelism, new DeviceInfo('detox_pixel_8', '35'), durations);
     s.rawFiles = files;
     s.generateSplits();
     return s.groupedFiles.map((g) => g.specs.split(' ').filter(Boolean));
 };
 
 // Same as split(), with the mutation manifest and target/platform inputs.
-const splitWithMutation = ({files, parallelism, entries = [], targets = [], platform = 'android', durations = {}}) => {
-    const s = new Specs('detox/e2e/test', parallelism, new DeviceInfo('iPhone', 'iOS 26.2'), durations, {entries, targets, platform});
+const splitWithMutation = ({files, parallelism, entries = [], targets = [], durations = {}}) => {
+    const s = new Specs('detox/e2e/test', parallelism, new DeviceInfo('detox_pixel_8', '35'), durations, {entries, targets});
     s.rawFiles = files;
     s.generateSplits();
     return s.groupedFiles;
@@ -134,7 +134,7 @@ describe('generateSplits — mm_blocks isolation vs duration packing', () => {
     });
 
     it('should number shards contiguously from 1 across the mm_blocks and packed shards', () => {
-        const s = new Specs('detox/e2e/test', 3, new DeviceInfo('iPhone', 'iOS 26.2'), durations);
+        const s = new Specs('detox/e2e/test', 3, new DeviceInfo('detox_pixel_8', '35'), durations);
         s.rawFiles = [mm, ...others];
         s.generateSplits();
 
@@ -278,15 +278,12 @@ describe('platform-specific specs', () => {
             for (const name of ['a.e2e.ts', 'b.ios.e2e.ts', 'c.android.e2e.ts']) {
                 fs.writeFileSync(path.join(dir, name), '');
             }
-            const specsFor = (platform) => new Specs(dir, 1, new DeviceInfo('iPhone', 'iOS 26.2'), {}, {platform});
-
-            const android = specsFor('android');
+            const android = new Specs(dir, 1, new DeviceInfo('detox_pixel_8', '35'));
             android.findFiles();
             expect(android.rawFiles.map((f) => path.basename(f)).sort()).toEqual(['a.e2e.ts', 'c.android.e2e.ts']);
 
-            const ios = specsFor('ios');
-            ios.useFiles(['a.e2e.ts', 'b.ios.e2e.ts', 'c.android.e2e.ts'].map((name) => path.join(dir, name)));
-            expect(ios.rawFiles.map((f) => path.basename(f)).sort()).toEqual(['a.e2e.ts', 'b.ios.e2e.ts']);
+            android.useFiles(['a.e2e.ts', 'b.ios.e2e.ts', 'c.android.e2e.ts'].map((name) => path.join(dir, name)));
+            expect(android.rawFiles.map((f) => path.basename(f)).sort()).toEqual(['a.e2e.ts', 'c.android.e2e.ts']);
         } finally {
             fs.rmSync(dir, {recursive: true, force: true});
         }
@@ -302,10 +299,9 @@ describe('server mutation isolation', () => {
     ];
     const m1 = 'detox/e2e/test/m_login.e2e.ts';
     const m2 = 'detox/e2e/test/m_flag.e2e.ts';
-    // m2 mutates B on Android but the shared SITE_3 on iOS.
     const entries = [
         {spec: m1, target: 'B'},
-        {spec: m2, target: 'B', iosTarget: 'site3'},
+        {spec: m2, target: 'site3'},
     ];
     const mutationOf = (groups) => groups.filter((g) => g.role === 'mutation');
     const poolOf = (groups) => groups.filter((g) => g.role === 'pool');
@@ -319,7 +315,7 @@ describe('server mutation isolation', () => {
     });
 
     it('should keep mutation specs out of the pool and give each target its own shard', () => {
-        const groups = splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: ['B', 'site3'], platform: 'ios'});
+        const groups = splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: ['B', 'site3']});
 
         expect(groups.map((g) => [g.runId, g.role, g.target])).toEqual([
             ['1', 'pool', 'A'],
@@ -332,27 +328,19 @@ describe('server mutation isolation', () => {
         expect(specsOf(groups[3])).toEqual([m2]);
     });
 
-    it('should apply the iOS target override only on iOS', () => {
-        const ios = splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: ['B', 'site3'], platform: 'ios'});
-        const android = splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: ['B', 'site3'], platform: 'android'});
-
-        expect(mutationOf(ios).map((g) => g.target)).toEqual(['B', 'site3']);
-        expect(mutationOf(android)).toEqual([expect.objectContaining({target: 'B', specs: [m1, m2].sort().join(' ')})]);
-    });
-
     it('should merge a target without a server into B', () => {
-        const groups = splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: ['B'], platform: 'ios'});
+        const groups = splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: ['B']});
 
         expect(mutationOf(groups)).toEqual([expect.objectContaining({target: 'B', specs: [m1, m2].sort().join(' ')})]);
     });
 
     it('should fail when mutation specs are selected and there is no second server', () => {
-        expect(() => splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: [], platform: 'android'})).
+        expect(() => splitWithMutation({files: [...pool, m1, m2], parallelism: 4, entries, targets: []})).
             toThrow('2 server mutation spec(s) selected but there is no second test server');
     });
 
     it('should split normally without a second server when no mutation spec is selected', () => {
-        const groups = splitWithMutation({files: pool, parallelism: 2, entries, targets: [], platform: 'android'});
+        const groups = splitWithMutation({files: pool, parallelism: 2, entries, targets: []});
 
         expect(mutationOf(groups)).toEqual([]);
         expect(groups.length).toBeGreaterThan(0);
@@ -366,7 +354,7 @@ describe('server mutation isolation', () => {
 
     it('should count mutation shards toward PARALLELISM and keep runIds contiguous', () => {
         const many = Array.from({length: 30}, (_, i) => `detox/e2e/test/s${String(i).padStart(2, '0')}.e2e.ts`);
-        const groups = splitWithMutation({files: [...many, m1, m2], parallelism: 28, entries, targets: ['B', 'site3'], platform: 'ios'});
+        const groups = splitWithMutation({files: [...many, m1, m2], parallelism: 28, entries, targets: ['B', 'site3']});
 
         expect(groups).toHaveLength(28);
         expect(poolOf(groups)).toHaveLength(26);
@@ -374,7 +362,7 @@ describe('server mutation isolation', () => {
     });
 
     it('should keep at least one pool shard when mutation shards fill PARALLELISM', () => {
-        const groups = splitWithMutation({files: [...pool, m1, m2], parallelism: 2, entries, targets: ['B', 'site3'], platform: 'ios'});
+        const groups = splitWithMutation({files: [...pool, m1, m2], parallelism: 2, entries, targets: ['B', 'site3']});
 
         expect(poolOf(groups)).toHaveLength(1);
         expect(mutationOf(groups)).toHaveLength(2);
@@ -382,7 +370,7 @@ describe('server mutation isolation', () => {
 
     it('should keep mm_blocks as the first pool shard at runId 1 and mutation shards after it', () => {
         const mm = 'detox/e2e/test/mm_blocks_tunnel.e2e.ts';
-        const groups = splitWithMutation({files: [mm, ...pool, m1], parallelism: 3, entries: [{spec: m1, target: 'B'}], targets: ['B'], platform: 'android'});
+        const groups = splitWithMutation({files: [mm, ...pool, m1], parallelism: 3, entries: [{spec: m1, target: 'B'}], targets: ['B']});
 
         expect(groups[0]).toMatchObject({runId: '1', role: 'pool', target: 'A'});
         expect(specsOf(groups[0])).toEqual([mm]);
@@ -397,7 +385,6 @@ describe('server mutation isolation', () => {
             parallelism: 2,
             entries: [{spec: missing, target: 'B'}],
             targets: ['B'],
-            platform: 'android',
         });
 
         expect(groups.every((g) => g.role === 'pool')).toBe(true);
@@ -474,7 +461,7 @@ describe('mutation manifest and target helpers', () => {
 
 describe('Specs.useFiles', () => {
     it('keeps only existing specs under the search path, once each', () => {
-        const s = new Specs('detox/e2e/test', 1, new DeviceInfo('iPhone', 'iOS 26.2'));
+        const s = new Specs('detox/e2e/test', 1, new DeviceInfo('detox_pixel_8', '35'));
         s.useFiles([
             'detox/e2e/test/products/channels/smoke_test/account.e2e.ts',
             'detox/e2e/test/products/channels/smoke_test/account.e2e.ts',

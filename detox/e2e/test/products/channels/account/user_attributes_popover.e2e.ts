@@ -82,7 +82,6 @@ describe('Account - User Attributes', () => {
         // FeatureFlagCustomProfileAttributes — relaunch so login picks up the flag.
         await device.launchApp({
             newInstance: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
         await ServerScreen.connectToServer(serverOneUrl, serverOneDisplayName);
         await LoginScreen.login(testUser);
@@ -94,7 +93,6 @@ describe('Account - User Attributes', () => {
         // to force full re-init which re-reads stored config.
         await device.launchApp({
             newInstance: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
         });
         await ChannelListScreen.toBeVisible();
 

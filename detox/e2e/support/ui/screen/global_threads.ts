@@ -6,7 +6,7 @@ import {
     ChannelListScreen,
     ThreadOptionsScreen,
 } from '@support/ui/screen';
-import {isAndroid, longPressWithRetry, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {longPressWithRetry, timeouts, wait, waitForElementToExist} from '@support/utils';
 import {by, expect, waitFor} from 'detox';
 
 class GlobalThreadsScreen {
@@ -61,7 +61,7 @@ class GlobalThreadsScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitFor(this.globalThreadsScreen).toExist().withTimeout(timeout);
 
         return this.globalThreadsScreen;

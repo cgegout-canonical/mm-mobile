@@ -23,7 +23,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - File Upload', () => {
@@ -121,11 +121,7 @@ describe('Messaging - File Upload', () => {
 
         // # Dismiss the gallery — .atIndex(0) on iOS works around RNGH exposing the same
         // testID on both outer wrapper and inner Button ("Multiple elements found").
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await element(by.id('gallery.header.close.button')).atIndex(0).tap();
-        }
+        await device.pressBack();
         await waitFor(galleryCloseButton).not.toExist().withTimeout(timeouts.TEN_SEC);
         await wait(timeouts.ONE_SEC);
 

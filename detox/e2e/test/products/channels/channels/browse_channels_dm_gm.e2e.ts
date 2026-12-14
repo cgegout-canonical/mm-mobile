@@ -27,8 +27,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait, waitForElementToExist} from '@support/utils';
-import {expect} from 'detox';
+import {timeouts, wait, waitForElementToExist} from '@support/utils';
 
 // Several tests here call device.reloadReactNative(), which can take 30-90s on iOS CI.
 jest.setTimeout(360000);
@@ -82,21 +81,13 @@ describe('Channels - Browse Channels', () => {
         // * Verify empty search state for browse channels
         // On Android edge-to-edge, empty-state text may have <50% visible area. Use toExist().
         await wait(timeouts.ONE_SEC);
-        if (isAndroid()) {
-            await waitForElementToExist(element(by.text(`No matches found for \u201C${testOtherUser1.username}\u201D`)), timeouts.HALF_MIN);
-        } else {
-            await expect(element(by.text(`No matches found for \u201C${testOtherUser1.username}\u201D`))).toBeVisible();
-        }
+        await waitForElementToExist(element(by.text(`No matches found for \u201C${testOtherUser1.username}\u201D`)), timeouts.HALF_MIN);
 
         // # Search for the group message channel
         await BrowseChannelsScreen.searchInput.replaceText(testOtherUser2.username);
 
         // * Verify empty search state for browse channels
-        if (isAndroid()) {
-            await waitForElementToExist(element(by.text(`No matches found for \u201C${testOtherUser2.username}\u201D`)), timeouts.HALF_MIN);
-        } else {
-            await expect(element(by.text(`No matches found for \u201C${testOtherUser2.username}\u201D`))).toBeVisible();
-        }
+        await waitForElementToExist(element(by.text(`No matches found for \u201C${testOtherUser2.username}\u201D`)), timeouts.HALF_MIN);
 
         // # Go back to channel list screen
         await BrowseChannelsScreen.close();

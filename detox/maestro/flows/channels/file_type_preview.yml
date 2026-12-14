@@ -73,12 +73,6 @@ appId: ${MAESTRO_APP_ID}
 # # Close the gallery (platform-specific: iOS uses the close button; Android uses Back)
 - runFlow:
     when:
-      platform: iOS
-    commands:
-      - tapOn:
-          id: "gallery.header.close.button"
-- runFlow:
-    when:
       platform: Android
     commands:
       - back
@@ -116,12 +110,6 @@ appId: ${MAESTRO_APP_ID}
 - takeScreenshot: file-preview-video-gallery-open
 
 # # Close the gallery
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          id: "gallery.header.close.button"
 - runFlow:
     when:
       platform: Android
@@ -184,28 +172,7 @@ appId: ${MAESTRO_APP_ID}
 - takeScreenshot: file-preview-pdf-viewer-open
 
 # # Navigate back to the channel (handles both system viewer and in-app viewer)
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Done"
-          optional: true
-      - tapOn:
-          text: "Close"
-          optional: true
-
 # # Quick Look dismisses with Done; only fall back to back navigation for in-app viewers.
-- runFlow:
-    when:
-      platform: iOS
-      notVisible:
-        id: "channel.post_draft.post.input"
-    commands:
-      - tapOn:
-          id: "navigation.header.back"
-          optional: true
-      - back
 - runFlow:
     when:
       platform: Android

@@ -126,7 +126,6 @@ const sorted = (list: readonly string[]) => [...list].sort();
 export function manifestProblems(file: string, text: string): string[] {
     const problems: string[] = [];
     const artifacts = [
-        { prefix: "ios-build-simulator-", target: "ios" },
         { prefix: "android-build-files-", target: "android-detox" },
         { prefix: "android-maestro-build-files-", target: "android-maestro" },
     ] as const;
@@ -282,7 +281,7 @@ test("the new pipeline's build uploads and Detox verify step name exactly the ma
     const build = stepsOf(read(join(WORKFLOWS, "e2e-test-build.yml")));
     const restore = stepsOf(read(join(WORKFLOWS, "e2e-test-ci.yml")));
     for (const steps of [build, restore]) {
-        for (const prefix of ["ios-build-simulator-", "android-build-files-", "android-maestro-build-files-"])
+        for (const prefix of ["android-build-files-", "android-maestro-build-files-"])
             assert.equal(steps.filter((step) => isUpload(step) && step.text.includes(`name: ${prefix}`)).length, 1);
     }
     assert.equal(build.filter((step) => step.name === "Verify Detox APKs").length, 1);
@@ -370,9 +369,6 @@ test("the guard passes the manifest's uploads and fails any other", () => {
     );
     assert.match(manifestProblems("fixture.yml", guarded).join("\n"), /conditional on files/);
 
-    const ios = (path: string) => upload(path, undefined, "ios-build-simulator-${{ github.run_id }}");
-    assert.deepEqual(manifestProblems("fixture.yml", ios("Mattermost-simulator-*.app.zip")), []);
-    assert.match(manifestProblems("fixture.yml", ios("Mattermost-simulator-*")).join("\n"), /ios-simulator-build/);
     const maestro = (path: string) => upload(path, undefined, "android-maestro-build-files-${{ github.run_id }}");
     assert.deepEqual(manifestProblems("fixture.yml", maestro("android/app/build/outputs/apk/release/*.apk")), []);
     assert.match(

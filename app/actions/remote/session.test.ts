@@ -81,8 +81,7 @@ jest.mock('@queries/app/global', () => {
     const original = jest.requireActual('@queries/app/global');
     return {
         ...original,
-        getDeviceToken: jest.fn().mockResolvedValue('apple_rn-v2:standard-token'),
-        getVoIPDeviceToken: jest.fn().mockResolvedValue('apple_rn-v2:voip-token'),
+        getDeviceToken: jest.fn().mockResolvedValue('android_rn-v2:standard-token'),
     };
 });
 
@@ -552,8 +551,7 @@ describe('Session Actions', () => {
             expect(IntuneManager.login).toHaveBeenCalledWith(serverUrl, [intuneScope]);
             expect(mockClient.loginByIntune).toHaveBeenCalledWith(
                 mockTokens.accessToken,
-                'apple_rn-v2:standard-token',
-                'apple_rn-v2:voip-token',
+                'android_rn-v2:standard-token',
             );
             expect(mockClient.setCSRFToken).toHaveBeenCalledWith('csrfid');
             expect(IntuneManager.enrollAndWait).toHaveBeenCalledWith(serverUrl, mockTokens.identity);
@@ -576,8 +574,7 @@ describe('Session Actions', () => {
             expect(mockClient.loginByIntune).toHaveBeenNthCalledWith(
                 2,
                 refreshedTokens.accessToken,
-                'apple_rn-v2:standard-token',
-                'apple_rn-v2:voip-token',
+                'android_rn-v2:standard-token',
             );
         });
 

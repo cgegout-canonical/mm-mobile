@@ -43,7 +43,7 @@ jest.mock('react-native-keychain', () => {
     const original = jest.requireActual('react-native-keychain');
     return {
         ...original,
-        getAllInternetPasswordServers: jest.fn(() => Promise.resolve([serverUrl])),
+        getAllGenericPasswordServices: jest.fn(() => Promise.resolve([serverUrl])),
     };
 });
 

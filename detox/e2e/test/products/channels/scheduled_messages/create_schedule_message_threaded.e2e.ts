@@ -29,7 +29,7 @@ import {
     DraftScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Scheduled Draft,', () => {
@@ -84,14 +84,12 @@ describe('Scheduled Draft,', () => {
         await waitForElementToBeVisible(ChannelScreen.postInput, timeouts.FOUR_SEC);
         await ChannelScreen.postMessage(parentMessage);
 
-        if (isAndroid()) {
-            try {
-                await ChannelScreen.postList.getFlatList().swipe('down', 'slow', 0.1);
-            } catch {
-                // swipe failed — longPressWithScrollRetry retries will handle it
-            }
-            await wait(timeouts.ONE_SEC);
+        try {
+            await ChannelScreen.postList.getFlatList().swipe('down', 'slow', 0.1);
+        } catch {
+            // swipe failed — longPressWithScrollRetry retries will handle it
         }
+        await wait(timeouts.ONE_SEC);
 
         // # Open reply thread
         const {post: parentPost} = await Post.apiGetLastPostInChannel(siteOneUrl, testChannel.id);

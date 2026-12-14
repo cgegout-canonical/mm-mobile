@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {Alert} from '@support/ui/component';
-import {disableSynchronization, enableSynchronization, isAndroid, isIos, longPressWithRetry, timeouts, wait, waitForElementToExist, waitForElementToNotExist, withSynchronizationDisabled} from '@support/utils';
+import {disableSynchronization, enableSynchronization, longPressWithRetry, timeouts, wait, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class PostOptionsScreen {
@@ -52,22 +52,18 @@ class PostOptionsScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitForElementToExist(this.postOptionsScreen, timeout);
 
         return postOptionsScreen;
     };
 
     close = async () => {
-        if (isIos()) {
-            await this.postOptionsScreen.swipe('down');
-        } else {
+        await device.pressBack();
+        try {
+            await waitFor(this.postOptionsScreen).not.toExist().withTimeout(timeouts.TWO_SEC);
+        } catch {
             await device.pressBack();
-            try {
-                await waitFor(this.postOptionsScreen).not.toExist().withTimeout(timeouts.TWO_SEC);
-            } catch {
-                await device.pressBack();
-            }
         }
         await waitFor(this.postOptionsScreen).not.toExist().withTimeout(timeouts.FIVE_SEC);
     };
@@ -128,32 +124,11 @@ class PostOptionsScreen {
         await longPressWithRetry(this.searchedPostListItem(postId), this.postOptionsScreen);
     };
 
-    // Gorhom + Reanimated keeps Detox's idle timer busy, so waitFor().withTimeout()
-    // never fires and Jest hits 300s (MM-T4909_5 / MM-T4911_3). Disable sync
-    // before any matcher, then poll. Corner tap avoids the row-center miss.
-    private tapSheetRowIos = async (option: Detox.NativeElement) => {
-        await withSynchronizationDisabled(async () => {
-            await waitForElementToExist(this.postOptionsScreen, timeouts.TEN_SEC);
-            await waitForElementToExist(option, timeouts.TEN_SEC);
-            await option.tap({x: 1, y: 1});
-            try {
-                await waitForElementToNotExist(this.postOptionsScreen, timeouts.FIVE_SEC);
-            } catch {
-                await option.tap({x: 1, y: 1});
-                await waitForElementToNotExist(this.postOptionsScreen, timeouts.FIVE_SEC);
-            }
-        });
-    };
-
     private tapPostOption = async (
         option: Detox.NativeElement,
         optionLabel: Detox.NativeElement,
         labelText: string,
     ) => {
-        if (isIos()) {
-            await this.tapSheetRowIos(option);
-            return;
-        }
 
         await this.toBeVisible();
 
@@ -192,10 +167,6 @@ class PostOptionsScreen {
     };
 
     private tapPinOption = async (option: Detox.NativeElement) => {
-        if (isIos()) {
-            await this.tapSheetRowIos(option);
-            return;
-        }
 
         await this.toBeVisible();
 
@@ -218,10 +189,6 @@ class PostOptionsScreen {
     tapUnpinPost = async () => {
         // The unpin option container is not 100% hittable (lower in the sheet),
         // so tap the label — pin's option tap can succeed where unpin fails.
-        if (isIos()) {
-            await this.tapSheetRowIos(this.unpinPostOptionLabel);
-            return;
-        }
         await this.toBeVisible();
         try {
             await waitFor(this.unpinPostOptionLabel).

@@ -21,7 +21,7 @@ import {
     SearchMessagesScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Search - Search Cycle', () => {
@@ -75,11 +75,7 @@ describe('Search - Search Cycle', () => {
 
         // * Verify search results contain the posted message
         const {postListPostItem: searchResultPostItem} = SearchMessagesScreen.getPostListPostItem(post.id, message);
-        if (isAndroid()) {
-            await waitFor(searchResultPostItem).toExist().withTimeout(timeouts.TEN_SEC);
-        } else {
-            await expect(searchResultPostItem).toBeVisible();
-        }
+        await waitFor(searchResultPostItem).toExist().withTimeout(timeouts.TEN_SEC);
 
         // # Tap on the search result post to open the permalink view
         await searchResultPostItem.tap();

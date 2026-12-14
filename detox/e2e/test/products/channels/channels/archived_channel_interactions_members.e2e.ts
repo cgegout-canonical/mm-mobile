@@ -22,7 +22,7 @@ import {
     openArchivedChannel,
     postArchivedChannelSentinel,
 } from '@support/ui/screen';
-import {isAndroid, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect} from 'detox';
 
 // Android skipped: Detox/Fabric incompatibility with text input on archived channels.
@@ -91,15 +91,13 @@ describe('Channels - Archived Channel Interactions', () => {
 
         // # Dismiss the long-press tutorial on BOTH platforms — its Modal overlay consumes
         // touches across the whole screen and blocks back-nav/swipe-pop.
-        if (isAndroid()) {
-            try {
-                await waitForElementToBeVisible(
-                    element(by.text("Long-press on an item to view a user's profile")),
-                    timeouts.TEN_SEC,
-                );
-            } catch {
-                // Tutorial already dismissed
-            }
+        try {
+            await waitForElementToBeVisible(
+                element(by.text("Long-press on an item to view a user's profile")),
+                timeouts.TEN_SEC,
+            );
+        } catch {
+            // Tutorial already dismissed
         }
         await ManageChannelMembersScreen.closeTutorial();
         await ManageChannelMembersScreen.toBeVisible();
@@ -110,11 +108,7 @@ describe('Channels - Archived Channel Interactions', () => {
         await expect(ManageChannelMembersScreen.removeButton).not.toExist();
 
         // # Go back — Android pressBack() is more reliable when back button is occluded post-tutorial.
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await ManageChannelMembersScreen.close();
-        }
+        await device.pressBack();
         await ChannelInfoScreen.close();
         await closeArchivedChannel();
         await ChannelListScreen.toBeVisible();

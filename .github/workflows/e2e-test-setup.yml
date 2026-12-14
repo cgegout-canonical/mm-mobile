@@ -1,21 +1,6 @@
 ---
 name: E2E Tests - Setup
 
-# Setup for e2e-test-ci.yml: validates its inputs, resolves the e2e-test-stack account, channel and server image,
-# and names each chosen lane's batch. The pending job then posts each lane's status. A lane's status is the
-# required check for that lane (e2e-test/detox-ios, e2e-test/detox-ipad, e2e-test/detox-android,
-# e2e-test/maestro-ios, e2e-test/maestro-android). The lane-to-device mapping in
-# .github/actions/e2e-test-dispatch still gives e2e-test-ci.yml each lane's device inputs.
-#
-# The lanes' app comes from one of three places (build-source):
-#   inline  e2e-test-ci.yml builds it, and this posts each build's pending status: e2e-test/ios-simulator-build,
-#           e2e-test/android-debug-build or e2e-test/android-release-build
-#   run     build_run_id: a successful E2E Tests - App Build run of this commit for the lanes' build
-#   cache   build_fingerprint: e2e-test-ci.yml looks the cached build the dispatcher found up again in the shared
-#           build cache, downloads it, and its restore-build job checks the fingerprint against the commit and
-#           unpacks it with no credentials; restore-status posts the build's status, or starts the build when the
-#           lookup, the download or the restore fails
-# run and cache need every chosen lane to share one build.
 
 on:
   workflow_call:
@@ -29,7 +14,7 @@ on:
         type: string
         default: ""
       lanes:
-        description: "Comma-separated lanes: detox-ios, detox-ipad, detox-android, maestro-ios, maestro-android"
+        description: "Comma-separated lanes: detox-android, maestro-android"
         type: string
         required: true
       account:
@@ -63,9 +48,6 @@ on:
       lanes:
         description: "JSON array of the chosen lanes"
         value: ${{ jobs.setup.outputs.lanes }}
-      build-ios:
-        description: "Whether a chosen lane needs the iOS simulator app"
-        value: ${{ jobs.setup.outputs.build-ios }}
       build-android-detox:
         description: "Whether a chosen lane needs the Android Detox APKs"
         value: ${{ jobs.setup.outputs.build-android-detox }}
@@ -97,7 +79,7 @@ on:
         description: "The run the lanes download the app from"
         value: ${{ jobs.setup.outputs.artifact-run-id }}
       build-name:
-        description: "The one build's name, ios-simulator-build, android-debug-build or android-release-build, for run and cache"
+        description: "The one build's name, android-debug-build or android-release-build, for run and cache"
         value: ${{ jobs.setup.outputs.build-name }}
       contexts:
         description: "JSON object of every lane's commit status context, by lane"
@@ -125,7 +107,6 @@ jobs:
     outputs:
       commit-sha: ${{ steps.inputs.outputs.commit-sha }}
       lanes: ${{ steps.inputs.outputs.lanes }}
-      build-ios: ${{ steps.source.outputs.build-ios }}
       build-android-detox: ${{ steps.source.outputs.build-android-detox }}
       build-android-maestro: ${{ steps.source.outputs.build-android-maestro }}
       build-source: ${{ steps.source.outputs.build-source }}
@@ -190,18 +171,16 @@ jobs:
             name=$(printf '%s' "$name" | tr -d '[:space:]')
             [ -n "$name" ] || continue
             case "$name" in
-              detox-ios | detox-ipad | detox-android | maestro-ios | maestro-android) ;;
-              *) echo "::error::unknown lane '${name}': lanes are detox-ios, detox-ipad, detox-android, maestro-ios and maestro-android"; exit 1 ;;
+              detox-android | maestro-android) ;;
+              *) echo "::error::unknown lane '${name}': lanes are detox-android, maestro-android"; exit 1 ;;
             esac
             lanes=$(jq -c --arg l "$name" 'if index($l) then . else . + [$l] end' <<< "$lanes")
           done
           if [ "$lanes" = '[]' ]; then
-            echo "::error::lanes names no lane: give one or more of detox-ios, detox-ipad, detox-android, maestro-ios and maestro-android"
+            echo "::error::lanes names no lane: give one or more of detox-android, maestro-android"
             exit 1
           fi
           has() { jq -e --arg l "$1" 'index($l) != null' <<< "$lanes" > /dev/null; }
-          build_ios=false
-          if has detox-ios || has detox-ipad || has maestro-ios; then build_ios=true; fi
           build_android_detox=false
           if has detox-android; then build_android_detox=true; fi
           build_android_maestro=false
@@ -248,7 +227,6 @@ jobs:
           {
             echo "commit-sha=${sha}"
             echo "lanes=${lanes}"
-            echo "build-ios=${build_ios}"
             echo "build-android-detox=${build_android_detox}"
             echo "build-android-maestro=${build_android_maestro}"
             echo "account=${ACCOUNT}"
@@ -256,9 +234,6 @@ jobs:
             echo "server-image=${image}"
           } >> "$GITHUB_OUTPUT"
 
-      # Each lane's batch name, <dt|ms>-<ios|ipad|andr>-<run type>, which create, provision, the test jobs and destroy
-      # use; the run id in the instance key tells runs apart. The run type is pr with pr_number, else main on main and
-      # rel on release-<major>.<minor>, the only refs e2e-test-ci.yml runs on.
       - name: e2e-tests/batch
         id: batch
         env:
@@ -278,8 +253,8 @@ jobs:
             exit 1
           fi
           batches=$(jq -c --arg t "$type" '
-            {"detox-ios": "dt-ios", "detox-ipad": "dt-ipad", "detox-android": "dt-andr",
-             "maestro-ios": "ms-ios", "maestro-android": "ms-andr"} as $prefix
+            {"detox-android": "dt-andr",
+             "maestro-android": "ms-andr"} as $prefix
             | map({key: ., value: "\($prefix[.])-\($t)"}) | from_entries' <<< "$LANES")
           echo "batches=${batches}" >> "$GITHUB_OUTPUT"
 
@@ -391,7 +366,6 @@ jobs:
           COMMIT_SHA: ${{ steps.inputs.outputs.commit-sha }}
           REPO: ${{ github.repository }}
           TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          BUILD_IOS: ${{ steps.source.outputs.build-ios }}
           BUILD_ANDROID_DETOX: ${{ steps.source.outputs.build-android-detox }}
           BUILD_ANDROID_MAESTRO: ${{ steps.source.outputs.build-android-maestro }}
           BUILDS: ${{ steps.lanes.outputs.builds }}
@@ -399,7 +373,7 @@ jobs:
           set -euo pipefail
           # Lane statuses are posted by the pending job, which keeps an E2E/Override
           # waiver. One status per build this run makes, whichever lanes share it.
-          for build in "ios:${BUILD_IOS}" "android-detox:${BUILD_ANDROID_DETOX}" "android-maestro:${BUILD_ANDROID_MAESTRO}"; do
+          for build in "android-detox:${BUILD_ANDROID_DETOX}" "android-maestro:${BUILD_ANDROID_MAESTRO}"; do
             IFS=: read -r target wanted <<< "$build"
             [ "$wanted" = true ] || continue
             context=$(jq -er --arg t "$target" '.[$t].context' <<< "$BUILDS")

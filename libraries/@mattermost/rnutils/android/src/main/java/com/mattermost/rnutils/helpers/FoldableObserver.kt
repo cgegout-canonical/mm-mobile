@@ -2,9 +2,7 @@ package com.mattermost.rnutils.helpers
 
 import android.app.Activity
 import android.graphics.Rect
-import androidx.window.core.layout.WindowHeightSizeClass
 import androidx.window.core.layout.WindowSizeClass
-import androidx.window.core.layout.WindowWidthSizeClass
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
@@ -125,11 +123,8 @@ class FoldableObserver(activity: Activity) {
         val width = bounds?.width() ?: 0
         val height = bounds?.height() ?: 0
         val density = activity.resources.displayMetrics.density
-        val windowSizeClass = WindowSizeClass.compute(width / density, height / density)
-        val widthWindowSizeClass = windowSizeClass.windowWidthSizeClass
-        val heightWindowSizeClass = windowSizeClass.windowHeightSizeClass
-
-        return widthWindowSizeClass === WindowWidthSizeClass.COMPACT || heightWindowSizeClass === WindowHeightSizeClass.COMPACT
+        return width / density < WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND ||
+                height / density < WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
     }
 
     private fun isTableTopPosture(foldFeature: FoldingFeature?): Boolean {

@@ -42,7 +42,7 @@ internal fun insertThread(db: WMDatabase, thread: ReadableMap) {
                 (id, last_reply_at, last_fetched_at, last_viewed_at, reply_count, is_following, unread_replies, unread_mentions, viewed_at, _changed, _status) 
                 VALUES (?, ?, 0, ?, ?, ?, ?, ?, 0, '', 'created')
                 """.trimIndent(),
-                arrayOf(
+                arrayOf<Any?>(
                         id, lastReplyAt, lastViewedAt,
                         replyCount, isFollowing, unreadReplies, unreadMentions
                 )
@@ -69,7 +69,7 @@ internal fun updateThread(db: WMDatabase, thread: ReadableMap, existingRecord: R
                 last_reply_at = ?, last_viewed_at = ?, reply_count = ?, is_following = ?, unread_replies = ?, 
                 unread_mentions = ?, _status = 'updated' where id = ?
                 """.trimIndent(),
-                arrayOf(
+                arrayOf<Any?>(
                         lastReplyAt, lastViewedAt, replyCount,
                         isFollowing, unreadReplies, unreadMentions, id
                 )
@@ -106,7 +106,7 @@ fun insertTeamThreadsSync(db: WMDatabase, teamId: String, earliest: Double, late
             INSERT INTO TeamThreadsSync (id, _changed, _status, earliest, latest)
             VALUES (?, '', 'created', ?, ?)
             """
-        db.execute(query, arrayOf(teamId, earliest, latest))
+        db.execute(query, arrayOf<Any?>(teamId, earliest, latest))
     } catch (e: Exception) {
         e.printStackTrace()
     }
@@ -117,7 +117,7 @@ fun updateTeamThreadsSync(db: WMDatabase, teamId: String, earliest: Double, late
         val storeEarliest = minOf(earliest, existingRecord.getDouble("earliest"))
         val storeLatest = maxOf(latest, existingRecord.getDouble("latest"))
         val query = "UPDATE TeamThreadsSync SET earliest=?, latest=? WHERE id=?"
-        db.execute(query, arrayOf(storeEarliest, storeLatest, teamId))
+        db.execute(query, arrayOf<Any?>(storeEarliest, storeLatest, teamId))
     } catch (e: Exception) {
         e.printStackTrace()
     }
@@ -154,7 +154,7 @@ internal fun handlePostsInThread(db: WMDatabase, postsInThread: Map<String, List
                     val storeLatest = maxOf(latest, cursorMap.getDouble("latest"))
                     db.execute(
                             "UPDATE PostsInThread SET earliest = ?, latest = ?, _status = 'updated' WHERE root_id = ?",
-                            arrayOf(
+                            arrayOf<Any?>(
                                     storeEarliest,
                                     storeLatest,
                                     key
@@ -170,7 +170,7 @@ internal fun handlePostsInThread(db: WMDatabase, postsInThread: Map<String, List
                             (id, root_id, earliest, latest, _changed, _status) 
                             VALUES (?, ?, ?, ?, '', 'created')
                             """.trimIndent(),
-                        arrayOf(id, key, earliest, latest)
+                        arrayOf<Any?>(id, key, earliest, latest)
                 )
             }
         } catch (e: Exception) {

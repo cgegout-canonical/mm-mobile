@@ -28,7 +28,7 @@ describe('rerun-failed', () => {
                         row('MM-T6 - broken before', 'detox/e2e/test/e.e2e.ts', 'BROKEN_ON_TRUNK', 'broken on main'),
                     ]},
                 {lane: 'maestro-android-e2e', findings: [row('clock_display', 'detox/maestro/flows/timezone/clock_display.yml')]},
-                {lane: 'detox-ios', findings: [row('no file', '')]},
+                {lane: 'detox-android', findings: [row('no file', '')]},
             ]);
             assert.deepEqual(plan, {
                 lanes: {
@@ -50,7 +50,7 @@ describe('rerun-failed', () => {
             const ordinary = 'detox/maestro/flows/account/report_problem_action.yml';
             const findings = [row('mail', mail), row('link', link), row('action', ordinary)];
             const plan = planRerun([
-                {lane: 'maestro-ios-e2e', findings: [row('link', link)]},
+                {lane: 'maestro-android-e2e', findings: [row('link', link)]},
                 {lane: 'maestro-android-e2e', findings},
                 {lane: 'maestro-android-Server_12.0.1', findings},
             ]);
@@ -82,13 +82,13 @@ describe('rerun-failed', () => {
         });
 
         it('does not re-run on a release build a spec that differs from main', () => {
-            const plan = planRerun([{lane: 'detox-ios-Server_12.0.0-rc3',
+            const plan = planRerun([{lane: 'detox-android-Server_12.0.0-rc3',
                 findings: [
                     row('MM-T4896_1 - markdown image', 'detox/e2e/test/products/channels/messaging/markdown_image.e2e.ts'),
                     row('MM-T1 - logs in', 'detox/e2e/test/a.e2e.ts'),
                 ]}], {isStale: (file) => file.endsWith('markdown_image.e2e.ts')});
-            assert.deepEqual(plan.lanes, {'detox-ios-Server_12.0.0-rc3': {files: ['detox/e2e/test/a.e2e.ts'], titles: ['MM-T1 - logs in']}});
-            assert.deepEqual(plan.stale, {'detox-ios-Server_12.0.0-rc3': ['MM-T4896_1 - markdown image']});
+            assert.deepEqual(plan.lanes, {'detox-android-Server_12.0.0-rc3': {files: ['detox/e2e/test/a.e2e.ts'], titles: ['MM-T1 - logs in']}});
+            assert.deepEqual(plan.stale, {'detox-android-Server_12.0.0-rc3': ['MM-T4896_1 - markdown image']});
         });
 
         it('leaves out the tests already known to differ from main, so they do not count toward the limit', () => {
@@ -102,13 +102,13 @@ describe('rerun-failed', () => {
 
     it('re-runs a CMT lane against its own server', () => {
         const plan = planRerun([
-            {lane: 'detox-ios-Server_12.0.1', findings: [row('MM-T1 - logs in', 'detox/e2e/test/a.e2e.ts')]},
+            {lane: 'detox-android-Server_12.0.1', findings: [row('MM-T1 - logs in', 'detox/e2e/test/a.e2e.ts')]},
             {lane: 'maestro-android-Server_12.1.0-rc2', findings: [row('clock_display', 'detox/maestro/flows/timezone/clock_display.yml')]},
             {lane: 'detox-android-Server_9.9.9', findings: [row('MM-T2 - unknown server', 'detox/e2e/test/b.e2e.ts')]},
         ]);
-        const matrix = {server: [{version: '12.0.1', latest: false, ios_site_1_url: 'https://a'}, {version: '12.1.0-rc2', latest: true, android_site_1_url: 'https://b'}]};
+        const matrix = {server: [{version: '12.0.1', latest: false, android_site_1_url: 'https://a'}, {version: '12.1.0-rc2', latest: true, android_site_1_url: 'https://b'}]};
         assert.deepEqual(cmtMatrices(plan, matrix), {
-            'detox-ios': {server: [{version: '12.0.1', latest: false, ios_site_1_url: 'https://a', specs: 'detox/e2e/test/a.e2e.ts'}]},
+            'detox-android': {server: [{version: '12.0.1', latest: false, android_site_1_url: 'https://a', specs: 'detox/e2e/test/a.e2e.ts'}]},
             'maestro-android': {server: [{version: '12.1.0-rc2', latest: true, android_site_1_url: 'https://b', specs: 'detox/maestro/flows/timezone/clock_display.yml'}]},
         });
     });
@@ -137,7 +137,7 @@ describe('rerun-failed', () => {
                 '<testcase name="skipped_flow"><skipped/></testcase>',
                 '</testsuite></testsuites>',
             ].join('\n'));
-            fs.mkdirSync(path.join(dir, 'e2e-triage-findings-detox-ios-a1'));
+            fs.mkdirSync(path.join(dir, 'e2e-triage-findings-detox-android-a1'));
             assert.deepEqual(loadRerunResults(dir), {
                 'detox-android': new Map([['detox/e2e/test/a.e2e.ts\nMM-T1 - logs in', 'failed'], ['detox/e2e/test/a.e2e.ts\nMM-T2 - logs out', 'passed']]),
                 'maestro-android-Server_12.1.0-rc2': new Map([['clock_display', 'passed'], ['leave_call', 'failed']]),
@@ -151,7 +151,7 @@ describe('rerun-failed', () => {
     it('keys Detox rerun results by file and fullName so same-title tests in different specs or blocks do not collide', () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rerun-id-'));
         try {
-            const folder = path.join(dir, 'e2e-rerun-results-detox-ios-a1');
+            const folder = path.join(dir, 'e2e-rerun-results-detox-android-a1');
             fs.mkdirSync(folder);
             fs.writeFileSync(path.join(folder, 'jest-results-merged.json'), JSON.stringify({testResults: [
                 {
@@ -170,7 +170,7 @@ describe('rerun-failed', () => {
                 },
             ]}));
             const loaded = loadRerunResults(dir);
-            const lane = loaded['detox-ios'];
+            const lane = loaded['detox-android'];
             assert.equal(lookupRerunResult(lane, {file: 'detox/e2e/test/a.e2e.ts', full_title: 'detox/e2e/test/a.e2e.ts — spec did not run', title: 'spec did not run'}), 'passed');
             assert.equal(lookupRerunResult(lane, {file: 'detox/e2e/test/b.e2e.ts', full_title: 'detox/e2e/test/b.e2e.ts — spec did not run', title: 'spec did not run'}), 'failed');
             assert.equal(lookupRerunResult(lane, {file: 'detox/e2e/test/c.e2e.ts', full_title: 'detox/e2e/test/c.e2e.ts — spec did not run', title: 'spec did not run'}), undefined);
@@ -184,7 +184,7 @@ describe('rerun-failed', () => {
     it('keys Maestro rerun results by file attribute when present and falls back to title for legacy maps', () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rerun-maestro-'));
         try {
-            const folder = path.join(dir, 'e2e-rerun-results-maestro-ios-a1');
+            const folder = path.join(dir, 'e2e-rerun-results-maestro-android-a1');
             fs.mkdirSync(folder);
             fs.writeFileSync(path.join(folder, 'maestro-report.xml'), [
                 '<testsuites><testsuite name="flows">',
@@ -193,7 +193,7 @@ describe('rerun-failed', () => {
                 '</testsuite></testsuites>',
             ].join('\n'));
             const loaded = loadRerunResults(dir);
-            const lane = loaded['maestro-ios'];
+            const lane = loaded['maestro-android'];
             assert.equal(lookupRerunResult(lane, {file: 'detox/maestro/flows/a/submit.yml', full_title: 'detox/maestro/flows/a/submit.yml > submit', title: 'submit'}), 'passed');
             assert.equal(lookupRerunResult(lane, {file: 'detox/maestro/flows/b/submit.yml', full_title: 'detox/maestro/flows/b/submit.yml > submit', title: 'submit'}), 'failed');
             assert.equal(lookupRerunResult(new Map([['submit', 'passed']]), {file: 'detox/maestro/flows/a/submit.yml', full_title: 'detox/maestro/flows/a/submit.yml > submit', title: 'submit'}), 'passed');
@@ -205,7 +205,7 @@ describe('rerun-failed', () => {
     it('detects Maestro status="FAILED"/"ERROR" without <failure> child, unescapes XML entities, and handles mixed file/bare maps', () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rerun-maestro-xml-'));
         try {
-            const folder = path.join(dir, 'e2e-rerun-results-maestro-ios-a1');
+            const folder = path.join(dir, 'e2e-rerun-results-maestro-android-a1');
             fs.mkdirSync(folder);
             fs.writeFileSync(path.join(folder, 'maestro-report.xml'), [
                 '<testsuites><testsuite name="flows">',
@@ -214,7 +214,7 @@ describe('rerun-failed', () => {
                 '<testcase id="f3" name="bare-fail" classname="Suite" time="1.0" status="FAILED"/>',
                 '</testsuite></testsuites>',
             ].join('\n'));
-            const lane = loadRerunResults(dir)['maestro-ios'];
+            const lane = loadRerunResults(dir)['maestro-android'];
             assert.equal(lookupRerunResult(lane, {file: 'detox/maestro/flows/a/login&1.yml', title: 'login & "verify"'}), 'failed');
             assert.equal(lookupRerunResult(lane, {file: 'detox/maestro/flows/a/err.yml', title: 'err'}), 'failed');
             assert.equal(lookupRerunResult(lane, {file: 'detox/maestro/flows/other/bare.yml', title: 'bare-fail'}), undefined);

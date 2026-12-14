@@ -65,7 +65,7 @@ fun insertTeam(db: WMDatabase, team: ReadableMap): Boolean {
                   group_constrained, last_team_icon_update, invite_id, _changed, _status
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
                 """.trimIndent(),
-                arrayOf(
+                arrayOf<Any?>(
                         id, isAllowOpenInvite, description, displayName, name, updateAt,
                         type, allowedDomains, isGroupConstrained, lastTeamIconUpdatedAt, inviteId, status
                 )
@@ -96,7 +96,7 @@ fun insertMyTeam(db: WMDatabase, myTeam: ReadableMap): Boolean {
                     INSERT INTO TeamMembership (id, team_id, user_id, scheme_admin, _changed, _status)
                     VALUES (?, ?, ?, ?, '', ?)
                     """.trimIndent(),
-                arrayOf(membershipId, id, currentUserId, schemeAdmin, status)
+                arrayOf<Any?>(membershipId, id, currentUserId, schemeAdmin, status)
         )
         true
     } catch (e: Exception) {

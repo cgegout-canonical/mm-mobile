@@ -20,10 +20,8 @@ import {
     ServerScreen,
     ChannelInfoScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {timeouts, wait, waitForElementToExist} from '@support/utils';
 import {waitFor} from 'detox';
-
-const itNotIos = isIos() ? it.skip : it;
 
 describe('Channels - Favorite and Unfavorite Channel', () => {
     const serverOneDisplayName = 'Server 1';
@@ -63,7 +61,7 @@ describe('Channels - Favorite and Unfavorite Channel', () => {
     // Previously investigated without a root cause (11 instrumented local runs passed with the
     // server and app in agreement), not reproducible locally, and not observed in the
     // production app. Android is unaffected and keeps the coverage.
-    itNotIos('MM-T4929_1 - should be able to favorite/unfavorite a channel from channel quick actions', async () => {
+    it('MM-T4929_1 - should be able to favorite/unfavorite a channel from channel quick actions', async () => {
         // # Open a channel screen, tap on channel quick actions button, and tap on favorite quick action to favorite the channel
         await ChannelScreen.open(channelsCategory, testChannel.name);
         await ChannelScreen.channelQuickActionsButton.tap();

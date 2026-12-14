@@ -24,7 +24,7 @@ import {
     ServerScreen,
     ThreadScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToExist} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Messaging - Save and Unsave Message', () => {
@@ -79,9 +79,7 @@ describe('Messaging - Save and Unsave Message', () => {
         // * Verify saved text is displayed on the reply's pre-header
         await wait(timeouts.ONE_SEC);
         const {postListPostItemPreHeaderText} = ThreadScreen.getPostListPostItem(replyPost.id, replyMessage);
-        if (isAndroid()) {
-            await waitForElementToExist(postListPostItemPreHeaderText, timeouts.TEN_SEC);
-        }
+        await waitForElementToExist(postListPostItemPreHeaderText, timeouts.TEN_SEC);
         await expect(postListPostItemPreHeaderText).toHaveText(savedText);
 
         // # Open post options on the reply and unsave it

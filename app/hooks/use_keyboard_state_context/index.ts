@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {useEffect} from 'react';
-import {Platform} from 'react-native';
-import {useSharedValue, withDelay, withTiming, type SharedValue} from 'react-native-reanimated';
+import {useSharedValue, withTiming, type SharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {
@@ -34,8 +33,6 @@ export type KeyboardStateContextReturn = StateContext & {
 
 export const DEFAULT_POST_INPUT_HEIGHT = 95;
 
-const isAndroid = Platform.OS === 'android';
-
 export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): KeyboardStateContextReturn {
     const safeAreaInsets = useSafeAreaInsets();
 
@@ -62,9 +59,6 @@ export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): 
 
     // Enabled flag - allows disabling keyboard event processing when screen is not focused
     const isEnabled = useSharedValue(config.enabled);
-
-    // Spurious event detection - tracks maximum progress to detect backwards progress
-    const maxKeyboardProgress = useSharedValue(0);
 
     // Scroll adjustment SharedValues
     const postInputTranslateY = useSharedValue(0); // Input container position (also drives scroll padding)
@@ -133,7 +127,6 @@ export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): 
             isEmojiPickerTransition,
             isEmojiSearchActive,
             isWaitingForKeyboard,
-            maxKeyboardProgress,
             isReconcilerPaused,
             currentState,
         };
@@ -181,41 +174,6 @@ export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): 
             );
 
             event.height = adjustedHeight;
-
-            const shouldSkipFakeEventCheck = isAndroid || isDraggingKeyboard.value || isEmojiSearchActive.value;
-
-            if (!shouldSkipFakeEventCheck) {
-                let currentProgress = event.progress ?? 0;
-                if (currentProgress > 1) {
-                    return;
-                }
-
-                if (event.type === StateMachineEventType.KEYBOARD_EVENT_START) {
-                    currentProgress = 0;
-                }
-
-                const maxProgress = maxKeyboardProgress.value;
-                const isKeyboardEvent = event.type === StateMachineEventType.KEYBOARD_EVENT_START ||
-                    event.type === StateMachineEventType.KEYBOARD_EVENT_MOVE ||
-                    event.type === StateMachineEventType.KEYBOARD_EVENT_END;
-
-                if (isKeyboardEvent) {
-                    const hasReachedCompletion = maxProgress >= 0.99;
-                    const isBackwardsProgress = currentProgress <= maxProgress * 0.95;
-
-                    if (hasReachedCompletion && isBackwardsProgress) {
-                        return;
-                    }
-                }
-
-                if (isKeyboardEvent && currentProgress > maxProgress) {
-                    maxKeyboardProgress.value = currentProgress;
-                }
-
-                if (event.type === StateMachineEventType.KEYBOARD_EVENT_END) {
-                    maxKeyboardProgress.value = withDelay(250, withTiming(0, {duration: 0}));
-                }
-            }
 
             if (event.type === StateMachineEventType.KEYBOARD_EVENT_START) {
                 keyboardEventHeight.value = adjustedHeight;
@@ -354,7 +312,6 @@ export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): 
         isEmojiPickerTransition.value = false;
         isEmojiSearchActive.value = false;
         isDraggingKeyboard.value = false;
-        maxKeyboardProgress.value = 0;
         hasZeroKeyboardHeight.value = false;
     };
 
@@ -376,7 +333,6 @@ export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): 
         isEmojiSearchActive,
         isReconcilerPaused,
         isEnabled,
-        maxKeyboardProgress,
         postInputTranslateY,
         scrollOffset,
         scrollPosition,

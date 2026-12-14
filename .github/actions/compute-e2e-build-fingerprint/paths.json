@@ -25,13 +25,6 @@
     ".github/actions/prepare-node-deps/"
   ],
   "fingerprintByPlatform": {
-    "ios": [
-      "ios/",
-      "fastlane/",
-      "Gemfile",
-      "Gemfile.lock",
-      ".github/actions/prepare-ios-build/"
-    ],
     "android-detox": [
       "android/",
       "detox/.detoxrc.json",

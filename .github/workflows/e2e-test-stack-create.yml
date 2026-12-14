@@ -7,7 +7,7 @@ name: E2E Test Stack - Create
 # provisioning and test jobs open their servers from it with the open action;
 # e2e-test-stack-destroy.yml collects the logs and destroys every attempt's
 # batch of the run. A run creates one batch per lane, named by the batch input,
-# e.g. dt-ios-pr or ms-andr-main.
+# e.g. dt-andr-pr or ms-andr-main.
 #
 # It runs as the account input's CI role, E2E_TEST_STACK_ROLE_ARN_PROD or
 # _DEV, which trusts only jobs in this file and e2e-test-stack-destroy.yml, on

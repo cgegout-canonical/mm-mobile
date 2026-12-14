@@ -55,16 +55,19 @@ describe('DateTimeSelector', () => {
 
     it('does not call handleChange when pressing Select Date to open picker', () => {
         const initialDate = moment().add(2, 'days').hour(14).minute(30);
-        const {getByText} = renderWithEverything(
+        const {getByText, queryByTestId} = renderWithEverything(
             <DateTimeSelector
                 {...baseProps}
+                showInitially={undefined}
                 initialDate={initialDate}
             />,
             {database},
         );
 
-        const selectDateButton = getByText('Select Date');
-        fireEvent.press(selectDateButton);
+        const pickerID = 'custom_status_clear_after.date_time_picker';
+        expect(queryByTestId(pickerID)).toBeNull();
+        fireEvent.press(getByText(/^select date$/i));
+        expect(queryByTestId(pickerID)).toHaveProp('mode', 'date');
 
         expect(mockHandleChange).not.toHaveBeenCalled();
     });
@@ -78,8 +81,8 @@ describe('DateTimeSelector', () => {
             {database},
         );
 
-        expect(getByText('Select Date')).toBeTruthy();
-        expect(queryByText('Select Time')).toBeNull();
+        expect(getByText(/^select date$/i)).toBeTruthy();
+        expect(queryByText(/^select time$/i)).toBeNull();
     });
 
     it('toggles the manual time input when allowManualTimeEntry is enabled', () => {
@@ -261,8 +264,9 @@ describe('DateTimeSelector', () => {
             );
 
             fireEvent(getByTestId('custom_status_clear_after.date_time_picker'), 'change', {
+                type: 'set',
                 nativeEvent: {timestamp: picked},
-            });
+            }, new Date(picked));
 
             expect(mockHandleChange).toHaveBeenCalledTimes(1);
             const result = mockHandleChange.mock.calls[0][0] as moment.Moment;

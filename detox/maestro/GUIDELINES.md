@@ -61,7 +61,6 @@ appId: ${MAESTRO_APP_ID}
 
 - `subflows/**` — reusable fragments, not test cases.
 - `_*.yml` anywhere — helper fragments invoked by another flow.
-- `preflight/**` — environment gates run by CI before the reported suite (e.g. `preflight/_connect_check.yml` verifies the device can reach `SITE_1_URL`). These have no Zephyr id because they assert no product behavior; a failure means the environment is broken, not that a test failed.
 
 Exempt files still need `appId: ${MAESTRO_APP_ID}` and a comment block explaining what they do and why they exist.
 
@@ -127,10 +126,10 @@ Inline step comments should explain **why a wait or branch exists** in test term
 
 ```yaml
 # GOOD
-# iOS may show an in-app report screen or an external browser sheet — handle both.
+# A browser can open over the report screen.
 
 # BAD
-# SFSafariViewController hosts the form when isFreeEdition is true in report_problem.tsx
+# The implementation switches on isFreeEdition in report_problem.tsx
 ```
 
 ---
@@ -142,11 +141,9 @@ These align with [Maestro docs](https://docs.maestro.dev/) and lessons from Matt
 ### Selectors
 
 - **Always** `id:` (testID). **Never** `point:` except to dismiss system overlays with no accessibility node.
-- **Exception**: Apple system apps (Photos, Safari share sheet) have no testIDs — share-extension coordinate-tap utils live on `rf-split/maestro-ios-deferred-flows` (not in default CI on `rf-split/maestro`).
 - If an element lacks a testID, add one in `app/` — do not work around with coordinates.
-- **`text:` is allowed in exactly two cases** (both already relied on by merged flows; prefer `id:` everywhere else):
-  1. **iOS `FloatingTextInput` fields.** The component passes its testID to the container, not to the inner `TextInput`, so on iOS neither the field nor its value is queryable by `id:` — only the rendered label is. Hence `text: "Enter Server URL"` / `text: "Display Name"` in `subflows/server/` **on iOS only**. Android exposes these fields normally and **must** use `id:` (`server_form.server_url.input`, `server_form.server_display_name.input`). CI 33915931136: Android `tapOn: text: Display Name` failed 10/10 flows. The inline validation error *is* addressable: `<testID>.error` (see `app/components/floating_input/floating_input_container.tsx`).
-  2. **System (SpringBoard / Android framework) alert buttons** — `Allow`, `Okay`, `Not now`, `No thanks`. These are OS-owned views with no app testID and cannot be given one. Keep them `optional: true`; do not substitute `point:`, which is more brittle than the label.
+- For server form inputs, use `id:` (`server_form.server_url.input`, `server_form.server_display_name.input`). CI 33915931136: Android `tapOn: text: Display Name` failed 10/10 flows. The inline validation error *is* addressable: `<testID>.error` (see `app/components/floating_input/floating_input_container.tsx`).
+- Use `text:` for Android system alert buttons such as `Allow`, `Okay`, `Not now`, `No thanks`. These are OS-owned views with no app testID and cannot be given one. Keep them `optional: true`; do not substitute `point:`, which is more brittle than the label.
 - Verify hierarchy before authoring: `maestro --device <id> hierarchy`
 - `text:` is a **full-string regex**, so a prefix or fragment matches nothing — silently under `optional: true`. `text: "mattermost.com"` does not match the title "Mattermost | Collaboration Platform…". Match the whole string or use a regex that spans it, and beware labels assembled from server config (the login placeholder gains an "AD/LDAP Username" segment only when LDAP is enabled).
 
@@ -169,18 +166,6 @@ testIDs follow `component.subcomponent.element`:
 
 - Prefer `extendedWaitUntil` on a specific element over `waitForAnimationToEnd`.
 - Use `waitForAnimationToEnd` only when no stable element exists yet (e.g. immediately after login tap).
-
-### Platform branches
-
-```yaml
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - ...
-```
-
-Keep shared steps outside `runFlow` blocks.
 
 ### Environment variables
 
@@ -219,10 +204,6 @@ After mutating a toggle:
 2. `waitForAnimationToEnd: {timeout: 3000}` (async server save).
 3. Then any `stopApp: true` relaunch.
 
-### Modal exit on iOS
-
-Use `launchApp: {stopApp: true, clearState: false}` — not `back` — to leave modal-presented screens.
-
 ### `optional: true`
 
 Allowed **only** on toggle taps (idempotent state) and genuinely intermittent system UI (permission prompts, Save Password, onboarding). Do **not** use on ordinary taps to silence failures.
@@ -235,10 +216,6 @@ Allowed **only** on toggle taps (idempotent state) and genuinely intermittent sy
     text: "Not Now"
     optional: true
 ```
-
-### Bottom sheets (iOS)
-
-`@gorhom/bottom-sheet` content is invisible to XCUITest unless `accessibilityViewIsModal={true}` on the content container (already set in `app/screens/bottom_sheet/index.tsx`). Callers must pass explicit `testID` on inner `OptionItem` components.
 
 ### Screenshots
 
@@ -267,12 +244,10 @@ curl -sS -X PUT \
   "$SITE_1_URL/api/v4/config/patch"
 ```
 
-### Cross-platform notes
+### Android notes
 
-- **iOS share extension** (deferred branch `rf-split/maestro-ios-deferred-flows`): Maestro must be attached to the host app (Safari/Photos) before the share sheet opens; share target label is **Mattermost**, not **Mattermost Beta**.
 - **Android Chrome**: Fresh emulators show first-run / ads interstitials — use `subflows/browser/dismiss_chrome_interstitial.yml` or CI Chrome pre-warm (see `create_android_emulator.sh`).
 - **Android port forwarding**: `adb reverse tcp:8065 tcp:8065` when using localhost URLs.
-- **iOS timezone**: `xcrun simctl spawn $SIMULATOR_ID launchctl setenv TZ "America/New_York"` (Xcode 26 removed `simctl timezone`).
 - **Android timezone**: `adb shell setprop persist.sys.timezone "America/New_York"`.
 
 ---
@@ -291,7 +266,6 @@ Maestro flows run against Matterwick cloud servers (`SITE_1_URL`, `SITE_2_URL`, 
 | `RateLimitSettings.Enable=false` | `detox/provision_server.js` | Prevents 429s on burst traffic |
 | `AllowDownloadLogs=false` (MM-T67856_4 only) | Dedicated CI step | Isolated attach-logs variant |
 
-**iOS file bookmark fixture**: document picker reads from FileProvider.LocalStorage — CI copies `test_bookmark.png` there in `e2e-maestro-template.yml`.
 
 **Android file bookmark fixture**: `adb push` to `/sdcard/Download/test_bookmark.png` + `MEDIA_SCANNER_SCAN_FILE` broadcast in `create_android_emulator.sh`.
 
@@ -323,7 +297,6 @@ Maestro runs via `detox/maestro/scripts/run_ci_batches.sh` (one flow per batch).
 
 Device targets (same as Detox):
 
-- iOS: iPhone 17 Pro, iOS 26.2 — `detox/scripts/ios_sim_prep.sh`
 - Android: `detox_pixel_8_api_35` — `detox/create_android_emulator.sh` with `MAESTRO_ANDROID=true`
 
 See [README.md § CI Integration](./README.md#ci-integration) for the full diagram.
@@ -341,7 +314,6 @@ Before opening a PR, verify every changed flow:
 - [ ] `tags:` includes the Zephyr id
 - [ ] Login sub-flow present when auth is required
 - [ ] Toggle taps use `.toggled.{true|false}.button` pattern
-- [ ] iOS modal exits use `launchApp:{stopApp:true,clearState:false}`
 - [ ] No `optional: true` on non-toggle, non-system-dialog taps
 - [ ] Flow ends with `takeScreenshot`
 - [ ] Non-default server config uses exclude-tag + dedicated CI step

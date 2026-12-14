@@ -11,7 +11,7 @@ inputs:
     description: dispatch (E2E Tests - App Build), inline (a lane run that built) or restore (a lane run that restored)
     required: true
   target:
-    description: ios, android-detox or android-maestro
+    description: android-detox or android-maestro
     required: true
   result:
     description: The build job's result

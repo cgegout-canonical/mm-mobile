@@ -6,7 +6,7 @@ import {
     ChannelInfoScreen,
     PostOptionsScreen,
 } from '@support/ui/screen';
-import {isAndroid, isIos, longPressWithRetry, tapNativeBackButton, timeouts, wait, waitForElementToBeVisible, waitForElementToExist, waitForElementToNotExist, withSynchronizationDisabled} from '@support/utils';
+import {longPressWithRetry, tapNativeBackButton, timeouts, wait, waitForElementToBeVisible, waitForElementToExist, waitForElementToNotExist} from '@support/utils';
 import {expect} from 'detox';
 
 class PinnedMessagesScreen {
@@ -36,18 +36,11 @@ class PinnedMessagesScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.HALF_MIN : timeouts.TEN_SEC;
+        const timeout = timeouts.HALF_MIN;
 
         // Same reason as ChannelInfoScreen.toBeVisible: the screen exists while the push
         // animation is still in flight, so callers that assert on a child straight after
         // this would race the transition. Wait for real visibility, not just presence.
-        if (isIos()) {
-            await withSynchronizationDisabled(async () => {
-                await waitForElementToExist(this.pinnedMessagesScreen, timeout);
-                await waitForElementToBeVisible(this.pinnedMessagesScreen, timeout);
-            });
-            return this.pinnedMessagesScreen;
-        }
         await waitForElementToExist(this.pinnedMessagesScreen, timeout);
         await waitForElementToBeVisible(this.pinnedMessagesScreen, timeout);
 
@@ -56,23 +49,6 @@ class PinnedMessagesScreen {
 
     open = async () => {
         // # Open pinned messages screen
-        if (isIos()) {
-            await withSynchronizationDisabled(async () => {
-                await waitForElementToExist(ChannelInfoScreen.pinnedMessagesOption, timeouts.TEN_SEC);
-
-                // Channel Info is still translating when the pin journey keeps Detox
-                // sync off. A center tap then misses TouchableOpacity onPress.
-                await wait(timeouts.TWO_SEC);
-                await ChannelInfoScreen.pinnedMessagesOption.tap({x: 1, y: 1});
-                try {
-                    await waitForElementToExist(this.pinnedMessagesScreen, timeouts.TEN_SEC);
-                } catch {
-                    await ChannelInfoScreen.pinnedMessagesOption.tap({x: 1, y: 1});
-                    await waitForElementToExist(this.pinnedMessagesScreen, timeouts.TEN_SEC);
-                }
-            });
-            return this.pinnedMessagesScreen;
-        }
 
         await ChannelInfoScreen.pinnedMessagesOption.tap();
 
@@ -80,24 +56,10 @@ class PinnedMessagesScreen {
     };
 
     back = async () => {
-        if (isAndroid()) {
-            // Prefer native-stack header back over device.pressBack() (UiAutomator flakes on API 35).
-            await tapNativeBackButton();
-            await waitForElementToNotExist(this.pinnedMessagesScreen, timeouts.TEN_SEC);
-            return;
-        }
+        // Prefer native-stack header back over device.pressBack() (UiAutomator flakes on API 35).
+        await tapNativeBackButton();
+        await waitForElementToNotExist(this.pinnedMessagesScreen, timeouts.TEN_SEC);
 
-        await withSynchronizationDisabled(async () => {
-            await wait(timeouts.TWO_SEC);
-            await this.pinnedMessagesScreen.swipe('right', 'fast', 0.8, 0.05, 0.5);
-            try {
-                await waitForElementToNotExist(this.pinnedMessagesScreen, timeouts.TEN_SEC);
-            } catch {
-                // Edge-swipe missed under sync-off — tap the pushed header back chevron.
-                await tapNativeBackButton();
-                await waitForElementToNotExist(this.pinnedMessagesScreen, timeouts.TEN_SEC);
-            }
-        });
     };
 
     openPostOptionsFor = async (postId: string, text: string) => {
@@ -134,11 +96,7 @@ class PinnedMessagesScreen {
             by.id(`pinned_messages.post_list.post.${postId}`).
                 withDescendant(by.text(`${replyCount} repl${replyCount === 1 ? 'y' : 'ies'}`)),
         );
-        if (isAndroid()) {
-            await waitForElementToBeVisible(replyCountElement, timeouts.TEN_SEC);
-        } else {
-            await expect(replyCountElement).toBeVisible();
-        }
+        await waitForElementToBeVisible(replyCountElement, timeouts.TEN_SEC);
     };
 
     verifyFollowingLabel = async (postId: string, following: boolean = false) => {
@@ -146,15 +104,12 @@ class PinnedMessagesScreen {
             by.id(`pinned_messages.post_list.post.${postId}`).
                 withDescendant(by.text(following? 'Following' : 'Follow')),
         );
-        if (isAndroid()) {
-            // After posting a reply, createThreadFromNewPost sets isFollowing=true
-            // immediately in the DB. However the WatermelonDB observer + React re-render
-            // cycle can take a few hundred ms on CI emulators, so use the polling
-            // helper instead of a plain expect() to avoid BridgeIdlingResource contention.
-            await waitForElementToBeVisible(followingLabelElement, timeouts.HALF_MIN);
-        } else {
-            await expect(followingLabelElement).toBeVisible();
-        }
+
+        // After posting a reply, createThreadFromNewPost sets isFollowing=true
+        // immediately in the DB. However the WatermelonDB observer + React re-render
+        // cycle can take a few hundred ms on CI emulators, so use the polling
+        // helper instead of a plain expect() to avoid BridgeIdlingResource contention.
+        await waitForElementToBeVisible(followingLabelElement, timeouts.HALF_MIN);
     };
 }
 

@@ -5,14 +5,13 @@ import Emm, {AuthenticationOutcome} from '@mattermost/react-native-emm';
 import deepEqual from 'deep-equal';
 import {isRootedExperimentalAsync} from 'expo-device';
 import {defineMessages} from 'react-intl';
-import {Alert, AppState, type AppStateStatus, type EventSubscription, type NativeEventSubscription, Platform} from 'react-native';
+import {Alert, AppState, type AppStateStatus, type EventSubscription, type NativeEventSubscription} from 'react-native';
 
 import {DEFAULT_LOCALE, getTranslations} from '@i18n';
 import {showAuthenticationInterruptedAlert, showNotSecuredAlert} from '@utils/alerts';
 import {getFullErrorMessage} from '@utils/errors';
 import {isMainActivity} from '@utils/helpers';
 import {logDebug} from '@utils/log';
-import {getIOSAppGroupDetails} from '@utils/mattermost_managed';
 import {handleAppStateResume} from '@utils/security/app_state';
 import {getAuthenticationOutcome, probeDeviceSecured} from '@utils/security/authentication';
 import {AuthenticationSource} from '@utils/security/constants';
@@ -56,8 +55,6 @@ class ManagedAppSingleton {
             }
         });
 
-        this.setIOSAppGroupIdentifier();
-
         this.appStateChangeListener = AppState.addEventListener('change', this.onAppStateChange);
     }
 
@@ -71,16 +68,6 @@ class ManagedAppSingleton {
         this.emmListener?.remove();
         this.appStateChangeListener?.remove();
     }
-
-    setIOSAppGroupIdentifier = () => {
-        if (Platform.OS === 'ios') {
-            const {appGroupIdentifier} = getIOSAppGroupDetails();
-
-            if (appGroupIdentifier) {
-                Emm.setAppGroupId(appGroupIdentifier);
-            }
-        }
-    };
 
     processConfig = async (config?: ManagedConfig) => {
         // If the managed configuration changed while authentication was

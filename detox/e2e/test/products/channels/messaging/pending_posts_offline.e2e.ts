@@ -19,7 +19,7 @@ import {
 import {goOffline, goOnline, isNetworkControlAvailable, timeouts, wait} from '@support/utils';
 import {by, element, expect, waitFor} from 'detox';
 
-(isNetworkControlAvailable(serverOneUrl) ? describe : describe.skip)('Messaging - Pending Posts Offline', () => {
+(isNetworkControlAvailable() ? describe : describe.skip)('Messaging - Pending Posts Offline', () => {
     const serverOneDisplayName = 'Server 1';
     const channelsCategory = 'channels';
     let testChannel: any;
@@ -59,7 +59,7 @@ import {by, element, expect, waitFor} from 'detox';
 
         // # Disable the network to simulate offline (verified unreachable by the
         // harness before proceeding — a silent block failure throws here)
-        await goOffline(serverOneUrl);
+        await goOffline();
 
         // # Compose and send a message while offline
         await ChannelScreen.composePostDraft(message);
@@ -97,7 +97,7 @@ import {by, element, expect, waitFor} from 'detox';
         await expect(failedButton).not.toExist();
 
         // # Disable the network and send a message while offline
-        await goOffline(serverOneUrl);
+        await goOffline();
         await ChannelScreen.composePostDraft(message);
         await ChannelScreen.tapSendButton();
 

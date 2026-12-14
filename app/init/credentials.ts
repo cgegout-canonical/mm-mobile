@@ -1,16 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Platform} from 'react-native';
 import * as KeyChain from 'react-native-keychain';
 
 import DatabaseManager from '@database/manager';
 import {getFullErrorMessage} from '@utils/errors';
 import {logDebug, logWarning} from '@utils/log';
-import {getIOSAppGroupDetails} from '@utils/mattermost_managed';
 
-// Account value written into the pre-auth secret keychain entry. Must stay in lockstep with
-// ios/Gekidou/Sources/Gekidou/Keychain.swift getPreauthSecret(for:).
+// Account value written into the pre-auth secret keychain entry.
 const PREAUTH_SECRET_ACCOUNT = 'preauth_secret';
 
 // Superseded by PREAUTH_SECRET_ACCOUNT; only read by migrateLegacyPreauthSecret. See MM-70605.
@@ -18,44 +15,14 @@ export const LEGACY_PREAUTH_SECRET_ACCOUNT = 'preshared_secret';
 
 // Android keeps internet credentials and generic passwords in ONE alias namespace
 // (KeychainModule.setInternetCredentialsForServer delegates to setGenericPassword(server, ...)),
-// so a bare server URL here would overwrite the session token. iOS keeps them in separate item
-// classes and ios/Gekidou/Sources/Gekidou/Keychain.swift looks the secret up with
-// kSecAttrService == <serverUrl>, so iOS must use the bare URL.
+// so a bare server URL here would overwrite the session token.
 const ANDROID_PREAUTH_SERVICE_PREFIX = 'preauth-secret::';
 
 // After initialize(), this is the logged-in DB-active set — not a live Keystore listing.
 let cachedServerCredentials: ServerCredential[] | undefined;
 
-const getPreauthSecretService = (serverUrl: string) => (
-    Platform.OS === 'ios' ? serverUrl : `${ANDROID_PREAUTH_SERVICE_PREFIX}${serverUrl}`
-);
-
-// Constant for the process lifetime, and resolving it crosses the native bridge, so it is
-// resolved once instead of on every pre-auth read, write and delete.
-let cachedKeychainAccessGroup: string | undefined;
-
-const getKeychainAccessGroup = () => {
-    if (Platform.OS !== 'ios') {
-        return undefined;
-    }
-
-    if (!cachedKeychainAccessGroup) {
-        cachedKeychainAccessGroup = getIOSAppGroupDetails().appGroupIdentifier;
-    }
-
-    return cachedKeychainAccessGroup;
-};
-
-// Shared by every pre-auth read, write and delete so the options can never drift apart.
 const getPreauthSecretOptions = (serverUrl: string): KeyChain.BaseOptions => ({
-    service: getPreauthSecretService(serverUrl),
-    accessGroup: getKeychainAccessGroup(),
-});
-
-// The legacy write never set `service`, so both platforms fell back to their default
-// (iOS: main bundle identifier, Android: empty alias). Omitting `service` reproduces that lookup.
-const getLegacyPreauthSecretOptions = (): KeyChain.BaseOptions => ({
-    accessGroup: getKeychainAccessGroup(),
+    service: `${ANDROID_PREAUTH_SERVICE_PREFIX}${serverUrl}`,
 });
 
 export const clearCachedServerCredentials = () => {
@@ -79,10 +46,6 @@ const updateCachedPreauthSecret = (serverUrl: string, preauthSecret: string | un
 };
 
 const getAllKeychainServerUrls = async (): Promise<string[]> => {
-    if (Platform.OS === 'ios') {
-        return KeyChain.getAllInternetPasswordServers();
-    }
-
     // Android lists every generic-password alias, which includes our per-server pre-auth aliases
     // and, before the migration runs, the legacy shared empty alias.
     const services = await KeyChain.getAllGenericPasswordServices();
@@ -128,7 +91,6 @@ export const setServerCredentials = async (serverUrl: string, token: string) => 
 
     try {
         const stored = await KeyChain.setInternetCredentials(serverUrl, token, token, {
-            accessGroup: getKeychainAccessGroup(),
             securityLevel: KeyChain.SECURITY_LEVEL.SECURE_SOFTWARE,
         });
         if (stored === false) {
@@ -203,12 +165,12 @@ export const getPreauthSecret = async (serverUrl: string): Promise<string | unde
 
 /**
  * Reads the pre-MM-70605 shared pre-auth secret entry.
- * Returns undefined unless the entry is ours, since on iOS the lookup matches on service only.
+ * Only the legacy account in the empty service alias belongs to this migration.
  * Throws on keychain errors so callers (migration) can retry instead of treating failure as "missing".
  */
 export const getLegacyPreauthSecret = async (): Promise<string | undefined> => {
     try {
-        const found = await KeyChain.getGenericPassword(getLegacyPreauthSecretOptions());
+        const found = await KeyChain.getGenericPassword();
         if (!found || found.username !== LEGACY_PREAUTH_SECRET_ACCOUNT) {
             return undefined;
         }
@@ -220,12 +182,10 @@ export const getLegacyPreauthSecret = async (): Promise<string | undefined> => {
 };
 
 /**
- * Deletes the shared legacy entry. react-native-keychain cannot scope a generic-password delete by
- * account, so this matches on service alone: the app bundle identifier on iOS, the empty alias on
- * Android. The access group keeps it inside our own targets' items.
+ * Deletes the legacy entry stored under the empty service alias.
  */
 export const removeLegacyPreauthSecret = async () => {
-    await KeyChain.resetGenericPassword(getLegacyPreauthSecretOptions());
+    await KeyChain.resetGenericPassword();
 };
 
 export const removeActiveServerCredentials = async () => {

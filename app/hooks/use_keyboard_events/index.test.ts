@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import {renderHook} from '@testing-library/react-native';
-import {Platform} from 'react-native';
 import {useKeyboardHandler} from 'react-native-keyboard-controller';
 
 import {StateMachineEventType, InputContainerStateType, type InputContainerState} from '@keyboard';
@@ -11,7 +10,7 @@ import {useKeyboardEvents} from './index';
 
 jest.mock('react-native-keyboard-controller', () => ({
     useKeyboardHandler: jest.fn(),
-    useReanimatedFocusedInput: jest.fn(() => ({input: {value: null}})),
+    useReanimatedFocusedInput: jest.fn(() => ({input: {value: {target: 1}}})),
 }));
 
 jest.mock('react-native-reanimated', () => {
@@ -40,26 +39,6 @@ function renderAndCapture(
     });
 
     renderHook(() => useKeyboardEvents(context as never, inputTag));
-
-    return capturedHandlers;
-}
-
-function renderAndCaptureOnAndroid(
-    context: ReturnType<typeof makeContext>,
-    inputTag: number | null = 1,
-) {
-    let capturedHandlers: Record<string, (e: KeyboardEvent) => void> = {};
-
-    jest.mocked(useKeyboardHandler).mockImplementation((handlers) => {
-        capturedHandlers = handlers as typeof capturedHandlers;
-    });
-
-    Platform.OS = 'android';
-    jest.isolateModules(() => {
-        const {useKeyboardEvents: hook} = require('./index');
-        renderHook(() => hook(context as never, inputTag));
-    });
-    Platform.OS = 'ios';
 
     return capturedHandlers;
 }
@@ -109,7 +88,7 @@ describe('useKeyboardEvents', () => {
 
         it('should NOT dispatch USER_FOCUS_INPUT when focusedInputTag does not match inputTag', () => {
             const ctx = makeContext();
-            const handlers = renderAndCapture(ctx, 1);
+            const handlers = renderAndCapture(ctx, 99);
 
             handlers.onStart({height: 300, progress: 0, target: 99});
 
@@ -165,12 +144,9 @@ describe('useKeyboardEvents', () => {
             );
         });
 
-        it('should use input.value.target (from useReanimatedFocusedInput) as focusedInputTag on Android', () => {
-            const {useReanimatedFocusedInput} = require('react-native-keyboard-controller');
-            jest.mocked(useReanimatedFocusedInput).mockReturnValue({input: {value: {target: 1}}});
-
+        it('should use the focused input tag when the event names another target', () => {
             const ctx = makeContext();
-            const handlers = renderAndCaptureOnAndroid(ctx, 1);
+            const handlers = renderAndCapture(ctx, 1);
 
             // e.target is 99 (different), but input.value.target is 1 (matches inputTag)
             handlers.onStart({height: 300, progress: 0, target: 99});
@@ -178,13 +154,11 @@ describe('useKeyboardEvents', () => {
             expect(ctx.processEvent).toHaveBeenCalledWith(
                 expect.objectContaining({type: StateMachineEventType.USER_FOCUS_INPUT}),
             );
-
-            jest.mocked(useReanimatedFocusedInput).mockReturnValue({input: {value: null}});
         });
 
         it('should still dispatch KEYBOARD_EVENT_START when state=KEYBOARD_OPEN and height=0 but target does not match', () => {
             const ctx = makeContext({currentStateValue: InputContainerStateType.KEYBOARD_OPEN});
-            const handlers = renderAndCapture(ctx, 1);
+            const handlers = renderAndCapture(ctx, 99);
 
             handlers.onStart({height: 0, progress: 0, target: 99});
 
@@ -220,7 +194,7 @@ describe('useKeyboardEvents', () => {
     });
 
     describe('onMove', () => {
-        it('should dispatch KEYBOARD_EVENT_MOVE when progress < 1 on iOS', () => {
+        it('should dispatch KEYBOARD_EVENT_MOVE while progress is below 1', () => {
             const ctx = makeContext();
             const handlers = renderAndCapture(ctx);
 
@@ -233,22 +207,9 @@ describe('useKeyboardEvents', () => {
             });
         });
 
-        it('should dispatch KEYBOARD_EVENT_END instead of MOVE when progress=1 on iOS', () => {
+        it('should dispatch KEYBOARD_EVENT_MOVE even when progress=1', () => {
             const ctx = makeContext();
             const handlers = renderAndCapture(ctx);
-
-            handlers.onMove({height: 300, progress: 1});
-
-            expect(ctx.processEvent).toHaveBeenCalledWith({
-                type: StateMachineEventType.KEYBOARD_EVENT_END,
-                rawHeight: 300,
-                progress: 1,
-            });
-        });
-
-        it('should dispatch KEYBOARD_EVENT_MOVE even when progress=1 on Android', () => {
-            const ctx = makeContext();
-            const handlers = renderAndCaptureOnAndroid(ctx);
 
             handlers.onMove({height: 300, progress: 1});
 

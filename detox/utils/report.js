@@ -238,7 +238,7 @@ function generateShortSummary(allTests) {
 }
 
 function removeOldGeneratedReports() {
-    const platform = process.env.IOS === 'true' ? 'ios' : 'android';
+    const platform = 'android';
     [
         'environment.json',
         'summary.json',
@@ -270,10 +270,9 @@ const result = [
 function generateTestReport(summary, isUploadedToS3, reportLink, environment, testCycleKey) {
     const {
         FULL_REPORT,
-        IOS,
         TEST_CYCLE_LINK_PREFIX,
     } = process.env;
-    const platform = IOS === 'true' ? 'iOS' : 'Android';
+    const platform = 'Android';
     const {statsFieldValue, stats} = summary;
     const {
         detox_version,
@@ -372,7 +371,6 @@ function generateTitle() {
         BRANCH,
         COMMIT_HASH,
         DETOX_AWS_S3_BUCKET,
-        IOS,
         PULL_REQUEST,
         RELEASE_BUILD_NUMBER,
         RELEASE_DATE,
@@ -381,13 +379,13 @@ function generateTitle() {
         REPORT_PATH,
     } = process.env;
 
-    const platform = IOS === 'true' ? 'iOS' : 'Android';
+    const platform = 'Android';
     const lane = `${platform} Build`;
-    const appExtension = IOS === 'true' ? 'ipa' : 'apk';
+    const appExtension = 'apk';
     const appFileName = `Mattermost_Beta.${appExtension}`;
     const appBuildType = 'mattermost-mobile-beta';
     const s3Folder = `${platform.toLocaleLowerCase()}/${REPORT_PATH}`;
-    const appFilePath = IOS === 'true' ? 'Mattermost-simulator-x86_64.app.zip' : 'android/app/build/outputs/apk/release/app-release.apk';
+    const appFilePath = 'android/app/build/outputs/apk/release/app-release.apk';
     let buildLink = '';
     let releaseDate = '';
     let title;

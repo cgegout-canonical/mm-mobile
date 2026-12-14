@@ -27,16 +27,13 @@ When testing features that require mobile device interaction:
 
 ## Key Commands
 
-> **iOS Simulator Setup:** For detailed iOS simulator setup instructions, troubleshooting CocoaPods issues, and build debugging, see [CLAUDE-IOS-SIMULATOR.md](./CLAUDE-IOS-SIMULATOR.md).
 
 ```bash
 # Setup
-npm run pod-install           # iOS CocoaPods
-npm run ios-gems              # Ruby gems for iOS
+npm ci
 
 # Development
 npm start                     # Start Metro bundler
-npm run ios                   # Run iOS in simulator
 npm run android               # Run Android in emulator
 
 # TypeScript type checking
@@ -46,11 +43,9 @@ npm run tsc
 npm run fix
 
 # E2E tests are in separate detox/ package
-npm run e2e:ios               # cd detox && npm run e2e:ios-test
 npm run e2e:android           # cd detox && npm run e2e:android-build && npm run e2e:android-test
 
 # Builds delegate to Fastlane via shell scripts
-npm run build:ios             # ./scripts/build.sh ipa
 npm run build:android         # ./scripts/build.sh apk
 
 # Utilities
@@ -74,7 +69,6 @@ npm run clean                 # Clean build artifacts
 **Schema documentation**: When adding or modifying database tables, update `docs/database/server/server.md` (or `app_database/app-database.md`) and bump the schema version number in the header.
 
 **Database directory**:
-- iOS: App Group directory (shared with extensions)
 - Android: `${documentDirectory}/databases/`
 
 ### Network Layer
@@ -132,7 +126,6 @@ Located at `libraries/@mattermost/`:
 - `@mattermost/secure-pdf-viewer` - Secure PDF viewing
 
 **Native Bridge patterns** (when modifying native modules):
-- iOS: `RCT_EXPORT_MODULE()`, `RCT_EXPORT_METHOD()` in Objective-C++
 - Android: Extend `ReactContextBaseJavaModule`, use `@ReactMethod`
 
 ### TypeScript Path Aliases
@@ -150,7 +143,6 @@ Located at `libraries/@mattermost/`:
 
 ### Share Extension
 **Separate bundle** at `share_extension/` for Android system share. Shares code with main app but runs independently.
-* iOS has its own native implementation for the Share Extension with Swift and SwiftUI
 
 **Important:** Share extension on Android uses **React Navigation** (not expo-router like main app).
 
@@ -169,26 +161,10 @@ E2E results are uploaded to Test System IO (TSIO) and surfaced as GitHub commit 
 
 | Flow | Context(s) | TSIO group name(s) |
 |------|------------|---------------------|
-| PR E2E | `e2e-test/detox-ios`, `e2e-test/detox-android`, `e2e-test/detox-ipad`, `e2e-test/maestro-ios`, `e2e-test/maestro-android` | `mobile-pr-<job>` (e.g. `mobile-pr-detox-ios`) |
-| Main E2E (`run_type=MAIN` or Matterwick `MASTER`) | same per-job contexts | `mobile-main-<job>` |
-| Compatibility matrix | per shard `e2e-test/<tsio-shard-name>` + umbrella `e2e-test/compatibility-matrix-testing` | `mobile-release-<tsio-shard-name>` |
-| E2E Tests on e2e-test-stack (`e2e-test-ci.yml`) | the same five required contexts as PR E2E | one dispatched run per lane, named after it: `detox-ios`, `detox-ipad`, `detox-android`, `maestro-ios`, `maestro-android` |
+| Android Detox | `e2e-test/detox-android` | `mobile-pr-detox-android` |
+| Android Maestro | `e2e-test/maestro-android` | `mobile-pr-maestro-android` |
 
-**Lanes by event (E2E Tests on e2e-test-stack):** main and `release-<major>.<minor>` runs all five lanes, with `detox-android` on 40 workers on every run. A pull request runs only `detox-android` (every spec, 40 workers) and `detox-ios` (5 workers, 20 specs: the specs the PR adds, then specs picked by `detox/utils/select-pr-specs.js` from the PR number, so every push to the same PR runs the same specs), to finish in about 30 minutes. The dispatcher posts a success "not run on pull requests" on the other three required contexts. A hand run runs the lanes it names; with a `pr_number` it gets the same PR sizing, and a hand run from main without one runs the full lane.
-
-E2E Tests (`e2e-test-ci.yml`) posts one status per lane from its setup and results jobs, on the required check for that lane (`e2e-test/detox-ios`, `e2e-test/detox-ipad`, `e2e-test/detox-android`, `e2e-test/maestro-ios`, `e2e-test/maestro-android`). The device mapping lives in `.github/actions/e2e-test-dispatch/src/common.ts` (`LANE_DEVICE`); setup passes each device to its lane's template. A device change does not rename the check. Each lane's run has `parallelism` workers with a server each; Detox leases spec files and Maestro leases flow files (`detox/maestro/scripts/tsio_maestro.sh`). Every lane reports to Test System IO, and results links the report from the lane's status. The report is named after the lane (`detox-ios`).
-
-The v2 E2E app builds post one status per build, not per lane, from the workflows themselves (not TSIO), named `e2e-test/<ios|android>-<release|debug|simulator>-build`. They are not required checks and are not in the dispatch skip, E2E/Override or E2E/Verified lists:
-
-| Build | Context | Lanes it serves |
-|-------|---------|-----------------|
-| iOS simulator app (fastlane `simulator`, Release configuration for the simulator) | `e2e-test/ios-simulator-build` | detox-ios, detox-ipad, maestro-ios |
-| Android Detox APKs (`android.debug`) | `e2e-test/android-debug-build` | detox-android |
-| Android Maestro APK (release) | `e2e-test/android-release-build` | maestro-android |
-
-With `vars.E2E_TEST_BUILD_DISPATCH` true, E2E Tests Dispatch looks for a cached build: its gate job computes each build's fingerprint, then one `lookup-<build name>` job per build calls `e2e-test-stack-cache.yml`, and its `start` job reads their results (a lookup that fails is a miss and says so in the build's status, never a failed dispatch). A cached build reads pending "restoring from cache" and its lanes start with `build_fingerprint`; the lane run looks the build up again and downloads it (`restore-lookup`, `restore-download`, both through the same workflow), then `restore-build`, with a read-only token and no id-token, checks the fingerprint, unpacks the archive with the cache action's `unpack` mode (which checks every member against the manifest) outside the checkout and uploads it. Its `restore-status` job, which never sees the archive, then posts success, or if the lookup, download or restore failed dispatches E2E Tests - App Build for that build instead, which starts the lanes again, so a cache-only route is never retried. E2E Tests Dispatch dispatches E2E Tests - App Build (`e2e-test-app-build.yml`) for the rest; after a build on main or a release branch, its `stage-cache` and `save-cache` jobs save it to the cache, and its finalize job posts the build status (including whether the build was restored from, saved to or already in the cache, or why not) and starts the lanes with `build_run_id`, or marks them `not run: <build context> failed`. A by-hand E2E Tests run without either input builds inline, does not save to the cache, and posts the same statuses. Each build uploads `e2e-build-manifest-<target>-<run id>` (commit, fingerprint, cache hit, timings).
-
-The build cache is the shared, OIDC-only S3 cache of the Mattermost test automation toolkit (`caller-key` `mobile`, objects `mobile/<scope>/<build name>/<fingerprint>.tar.gz`, immutable, 90 days). There are no AWS keys: the only file that touches AWS is `.github/workflows/e2e-test-stack-cache.yml`, whose cache role (`e2e-test-stack-cache-mobile`) trusts only that file, run from `main` or a `release-<major>.<minor>` branch, so the cache is only ever called from jobs of workflows that run on those refs, with a job-level `uses:`, and never from a composite action or a fork pull request's run. Each build artifact holds only the files listed in `.github/actions/e2e-test-dispatch/builds-manifest.json`, which is also the cache's manifest (`guard.test.ts` there checks the workflows against both). The dispatcher computes the fingerprint from tree metadata only (a blobless fetch and `git ls-tree`; the commit's `paths.json` and `CACHE_VERSION` are read as data), so it never runs pull request code, and fork pull requests never use the cache.
+Detox uses the debug APK with Metro. Maestro uses the release APK with an embedded bundle.
 
 ### Testing Patterns
 
@@ -377,7 +353,6 @@ When adding custom post types (e.g., for new products):
 3. Use the globally-available `Post` type (defined in `types/api/posts.d.ts`) - no import needed
 
 ### Platform-Specific
-- iOS: Opt out of iOS 18+ features (liquid glass) until UI is properly addressed
 - Android: minSdk is 30 (Android 11), so every supported version lays out edge-to-edge. Still test across API levels (30, 34, 35, 36) to verify inset behavior.
 - Use `Set` instead of `Array` for exception lists (faster, ensures uniqueness)
 

@@ -10,7 +10,7 @@ import {
     HomeScreen,
     PostOptionsScreen,
 } from '@support/ui/screen';
-import {isAndroid, isIos, longPressWithRetry, reloadApp, scrollElementIntoView, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
+import {longPressWithRetry, reloadApp, scrollElementIntoView, timeouts, wait, waitForElementToBeVisible, waitForElementToExist} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 class RecentMentionsScreen {
@@ -46,7 +46,7 @@ class RecentMentionsScreen {
     };
 
     toBeVisible = async () => {
-        const timeout = isAndroid() ? timeouts.TWENTY_SEC : timeouts.TEN_SEC;
+        const timeout = timeouts.TWENTY_SEC;
         await waitForElementToExist(this.recentMentionsScreen, timeout);
 
         return this.recentMentionsScreen;
@@ -77,17 +77,6 @@ class RecentMentionsScreen {
 
     open = async () => {
         // # Open recent mentions screen
-        if (isIos()) {
-            await wait(timeouts.TWO_SEC);
-            await HomeScreen.mentionsTab.tap();
-            try {
-                return await this.toBeVisible();
-            } catch {
-                // Tab tap can miss under sync-off — retry once.
-                await HomeScreen.mentionsTab.tap();
-                return this.toBeVisible();
-            }
-        }
 
         await waitForElementToBeVisible(HomeScreen.mentionsTab, timeouts.TWENTY_SEC);
 
@@ -120,15 +109,13 @@ class RecentMentionsScreen {
         try {
             await waitForElementToExist(postListPostItem, timeouts.FIVE_SEC);
         } catch {
-            if (isAndroid()) {
-                try {
-                    await waitFor(postListPostItem).
-                        toExist().
-                        whileElement(by.id(this.postList.testID.flatList)).
-                        scroll(250, 'down');
-                } catch {
-                    // Fall through to scrollElementIntoView
-                }
+            try {
+                await waitFor(postListPostItem).
+                    toExist().
+                    whileElement(by.id(this.postList.testID.flatList)).
+                    scroll(250, 'down');
+            } catch {
+                // Fall through to scrollElementIntoView
             }
         }
 
@@ -136,9 +123,7 @@ class RecentMentionsScreen {
         await waitForElementToExist(postListPostItem, timeouts.TEN_SEC);
 
         // On Android, ensure the element is visible and not just existent
-        if (isAndroid()) {
-            await waitForElementToBeVisible(postListPostItem, timeouts.TEN_SEC);
-        }
+        await waitForElementToBeVisible(postListPostItem, timeouts.TEN_SEC);
 
         const longPressTarget = element(by.id(`${this.testID.recentMentionPostList}.${postId}`));
         await waitForElementToExist(longPressTarget, timeouts.TEN_SEC);

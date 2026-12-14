@@ -8,12 +8,15 @@ import ViewConstants from '@constants/view';
 import * as DeviceFunctions from './device';
 import {useCollapsibleHeader} from './header';
 
-const LARGE_HEADER_TITLE_HEIGHT = 128;
-const HEADER_OFFSET = LARGE_HEADER_TITLE_HEIGHT - ViewConstants.DEFAULT_HEADER_HEIGHT;
+const HEADER_OFFSET = ViewConstants.LARGE_HEADER_TITLE_HEIGHT + ViewConstants.SUBTITLE_HEIGHT;
+const PHONE_LARGE_HEIGHT = ViewConstants.DEFAULT_HEADER_HEIGHT + HEADER_OFFSET;
+const TABLET_LARGE_HEIGHT = ViewConstants.TABLET_HEADER_HEIGHT + HEADER_OFFSET;
 
 describe('useCollapsibleHeader', () => {
+    afterEach(() => jest.restoreAllMocks());
+
     const commonHookResponse = {
-        largeHeight: LARGE_HEADER_TITLE_HEIGHT,
+        largeHeight: PHONE_LARGE_HEIGHT,
         scrollRef: expect.any(Function),
         scrollValue: expect.objectContaining({value: 0}),
         onScroll: expect.any(Object),
@@ -30,9 +33,9 @@ describe('useCollapsibleHeader', () => {
 
         expect(result.current).toEqual({
             defaultHeight: ViewConstants.DEFAULT_HEADER_HEIGHT,
-            scrollPaddingTop: LARGE_HEADER_TITLE_HEIGHT,
+            scrollPaddingTop: PHONE_LARGE_HEIGHT,
             headerHeight: expect.objectContaining({
-                value: LARGE_HEADER_TITLE_HEIGHT,
+                value: PHONE_LARGE_HEIGHT,
             }),
             ...commonHookResponse,
         });
@@ -58,11 +61,12 @@ describe('useCollapsibleHeader', () => {
 
         expect(result.current).toEqual({
             defaultHeight: ViewConstants.TABLET_HEADER_HEIGHT,
-            scrollPaddingTop: LARGE_HEADER_TITLE_HEIGHT,
+            scrollPaddingTop: TABLET_LARGE_HEIGHT,
             headerHeight: expect.objectContaining({
-                value: LARGE_HEADER_TITLE_HEIGHT,
+                value: TABLET_LARGE_HEIGHT,
             }),
             ...commonHookResponse,
+            largeHeight: TABLET_LARGE_HEIGHT,
         });
     });
 

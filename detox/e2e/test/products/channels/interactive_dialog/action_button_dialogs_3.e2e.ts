@@ -55,7 +55,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {disableSynchronization, enableSynchronization, getRandomId, isAndroid, timeouts, wait} from '@support/utils';
+import {disableSynchronization, enableSynchronization, getRandomId, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 // Stacked dialogs are separate expo-router screens pushed by
@@ -183,17 +183,6 @@ async function isTextPresent(text: string): Promise<boolean> {
     return false;
 }
 
-/** The given dialog is still on the stack, underneath whatever is on top. */
-async function expectDialogStillStacked(title: string) {
-    // Android doesn't expose a covered dialog's views; the parent is checked when it returns.
-    if (isAndroid()) {
-        return;
-    }
-    if (!(await isTextPresent(title))) {
-        throw new Error(`Expected "${title}" to still be mounted underneath, but it is gone`);
-    }
-}
-
 async function expectNoDialog(title: string) {
     if (await isTextPresent(title)) {
         throw new Error(`Expected "${title}" not to be mounted, but it is`);
@@ -264,13 +253,9 @@ async function closeTopDialog() {
         return;
     } catch {}
 
-    if (isAndroid()) {
-        await device.pressBack();
-        await wait(timeouts.ONE_SEC);
-        return;
-    }
+    await device.pressBack();
+    await wait(timeouts.ONE_SEC);
 
-    throw new Error('closeTopDialog: could not close the top dialog');
 }
 
 // InteractiveDialogScreen.submit() matches the submit button un-indexed, which
@@ -448,8 +433,6 @@ describe('Interactive Dialog - Concurrent action_button Dialogs (Plugin)', () =>
         await waitForVisibleText(TRIAGE_TITLE);
         await tapActionButton(BTN_ADD_NOTE);
         await waitForVisibleText(NOTE_TITLE);
-        await expectDialogStillStacked(TRIAGE_TITLE);
-        await expectDialogStillStacked(BOARD_TITLE);
 
         // # Close the timeline note
         await closeTopDialog();
@@ -491,7 +474,6 @@ describe('Interactive Dialog - Concurrent action_button Dialogs (Plugin)', () =>
         // * The child closes but the triage parent survives its submission
         await waitForVisibleText(TRIAGE_TITLE);
         await expectNoDialog(NOTE_TITLE);
-        await expectDialogStillStacked(BOARD_TITLE);
     });
 
     // Needs submit_buttons/refresh_on_return (mattermost#39155); CI servers run 12.1.

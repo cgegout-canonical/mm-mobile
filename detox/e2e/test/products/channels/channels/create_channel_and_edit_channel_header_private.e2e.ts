@@ -20,7 +20,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos, timeouts, wait, waitForElementToHaveText} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToHaveText} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Channels - Create Channel and Edit Channel Header', () => {
@@ -67,11 +67,7 @@ describe('Channels - Create Channel and Edit Channel Header', () => {
         await ChannelScreen.introSetHeaderAction.tap();
 
         // * Verify channel header is correct
-        if (isIos()) {
-            await expect(CreateOrEditChannelScreen.headerInput).toHaveValue(header);
-        } else {
-            await expect(CreateOrEditChannelScreen.headerInput).toHaveText(header);
-        }
+        await expect(CreateOrEditChannelScreen.headerInput).toHaveText(header);
 
         // # Edit the channel header, save, and re-open edit channel header screen
         await CreateOrEditChannelScreen.headerInput.replaceText(`${header} edit`);
@@ -80,11 +76,7 @@ describe('Channels - Create Channel and Edit Channel Header', () => {
         await CreateOrEditChannelScreen.openEditChannelHeader();
 
         // * Verify channel header has new value
-        if (isIos()) {
-            await expect(CreateOrEditChannelScreen.headerInput).toHaveValue(`${header} edit`);
-        } else {
-            await expect(CreateOrEditChannelScreen.headerInput).toHaveText(`${header} edit`);
-        }
+        await expect(CreateOrEditChannelScreen.headerInput).toHaveText(`${header} edit`);
 
         // # Go back to channel list screen
         await CreateOrEditChannelScreen.close();

@@ -9,10 +9,8 @@ if command -v watchman &> /dev/null; then
 fi
 
 rm -rf .tsbuildinfo.precommit
-rm -rf ios/Pods
 rm -rf node_modules
 rm -rf dist
-rm -rf ios/build
 rm -rf android/app/build
 rm assets/fonts/compass-icons.ttf
 rm android/app/src/main/assets/fonts/compass-icons.ttf

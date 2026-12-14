@@ -199,6 +199,7 @@ describe('SelectPlaybook', () => {
         const {getByTestId, getAllByTestId} = renderWithIntlAndTheme(<SelectPlaybook {...props}/>);
 
         await waitFor(() => {
+            expect(getByTestId('playbook-row')).toHaveProp('playbook', firstPage[0]);
             expect(fetchPlaybooks).toHaveBeenCalledTimes(1);
             expect(fetchPlaybooks).toHaveBeenCalledWith(mockServerUrl, {
                 team_id: 'team-id-1',

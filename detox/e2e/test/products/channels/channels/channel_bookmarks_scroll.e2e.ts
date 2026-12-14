@@ -22,7 +22,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, isIos, reloadApp, timeouts, wait} from '@support/utils';
+import {reloadApp, timeouts, wait} from '@support/utils';
 import {withTransportRetry} from '@support/utils/transport_retry';
 import {expect, waitFor} from 'detox';
 
@@ -102,9 +102,6 @@ describe('Channels - Channel Bookmarks', () => {
         await ChannelListScreen.tapSidebarPublicChannelDisplayName(channel.name);
         await ChannelScreen.dismissScheduledPostTooltip();
         const channelScreen = await ChannelScreen.toBeVisible();
-        if (isIos()) {
-            await wait(timeouts.TWO_SEC);
-        }
         return channelScreen;
     };
 
@@ -178,37 +175,35 @@ describe('Channels - Channel Bookmarks', () => {
 
     afterEach(async () => {
         // Android safety net: Back up to 4x only if channel_list.screen not visible.
-        if (isAndroid()) {
-            try {
-                await waitFor(ChannelBookmarkScreen.addErrorTitle).toBeVisible().withTimeout(timeouts.TWO_SEC);
-                await ChannelBookmarkScreen.errorOkButton.tap();
-            } catch {
-                // No bookmark error alert is present.
-            }
+        try {
+            await waitFor(ChannelBookmarkScreen.addErrorTitle).toBeVisible().withTimeout(timeouts.TWO_SEC);
+            await ChannelBookmarkScreen.errorOkButton.tap();
+        } catch {
+            // No bookmark error alert is present.
+        }
 
-            // Back-press until the channel list is reached, then reload if it never is. TWO_SEC
-            // detection: a 1s probe missed the fresh channel_list.screen and minimized the app.
-            for (let i = 0; i < 4; i++) {
-                try {
-                    // eslint-disable-next-line no-await-in-loop
-                    await waitFor(element(by.id('channel_list.screen'))).
-                        toExist().
-                        withTimeout(timeouts.TWO_SEC);
-                    break; // Channel list is already showing — stop pressing back
-                } catch {
-                    // Not at channel list yet — dismiss the top-most layer
-                    // eslint-disable-next-line no-await-in-loop
-                    await device.pressBack();
-                    // eslint-disable-next-line no-await-in-loop
-                    await wait(timeouts.ONE_SEC);
-                }
-            }
+        // Back-press until the channel list is reached, then reload if it never is. TWO_SEC
+        // detection: a 1s probe missed the fresh channel_list.screen and minimized the app.
+        for (let i = 0; i < 4; i++) {
             try {
-                await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TWO_SEC);
+                // eslint-disable-next-line no-await-in-loop
+                await waitFor(element(by.id('channel_list.screen'))).
+                    toExist().
+                    withTimeout(timeouts.TWO_SEC);
+                break; // Channel list is already showing — stop pressing back
             } catch {
-                await reloadApp();
-                await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TEN_SEC);
+                // Not at channel list yet — dismiss the top-most layer
+                // eslint-disable-next-line no-await-in-loop
+                await device.pressBack();
+                // eslint-disable-next-line no-await-in-loop
+                await wait(timeouts.ONE_SEC);
             }
+        }
+        try {
+            await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TWO_SEC);
+        } catch {
+            await reloadApp();
+            await waitFor(element(by.id('channel_list.screen'))).toExist().withTimeout(timeouts.TEN_SEC);
         }
         try {
             await HomeScreen.channelListTab.tap();
@@ -249,93 +244,44 @@ describe('Channels - Channel Bookmarks', () => {
         await expect(element(lastBookmarkMatcher)).not.toBeVisible();
 
         // # Scroll the bookmark bar to reveal the last bookmark.
-        if (isAndroid()) {
-            const lastBookmark = element(lastBookmarkMatcher);
-            const bookmarksList = element(channelHeaderBookmarksList);
-            /* eslint-disable no-await-in-loop -- bounded scroll: stops as soon as target is found */
-            for (let i = 0; i < 15; i++) {
+        const lastBookmark = element(lastBookmarkMatcher);
+        const bookmarksList = element(channelHeaderBookmarksList);
+        /* eslint-disable no-await-in-loop -- bounded scroll: stops as soon as target is found */
+        for (let i = 0; i < 15; i++) {
+            try {
+                await waitFor(lastBookmark).toExist().withTimeout(timeouts.TWO_SEC);
+                break;
+            } catch {
+                if (i === 14) {
+                    throw new Error('Scroll Bookmark 12 not found after 15 scroll attempts');
+                }
                 try {
-                    await waitFor(lastBookmark).toExist().withTimeout(timeouts.TWO_SEC);
-                    break;
+                    await bookmarksList.scroll(500, 'right');
                 } catch {
-                    if (i === 14) {
-                        throw new Error('Scroll Bookmark 12 not found after 15 scroll attempts');
-                    }
-                    try {
-                        await bookmarksList.scroll(500, 'right');
-                    } catch {
-                        await element(firstBookmarkMatcher).swipe('left', 'fast', 0.8, 0.7, 0.3);
-                    }
+                    await element(firstBookmarkMatcher).swipe('left', 'fast', 0.8, 0.7, 0.3);
                 }
             }
-            /* eslint-enable no-await-in-loop */
-            /* eslint-disable no-await-in-loop -- bounded scroll: stops as soon as target is found */
-            for (let i = 0; i < 15; i++) {
-                try {
-                    await waitFor(element(firstBookmarkMatcher)).toExist().withTimeout(timeouts.TWO_SEC);
-                    break;
-                } catch {
-                    if (i === 14) {
-                        throw new Error('Scroll Bookmark 1 not found after scrolling back');
-                    }
-                    try {
-                        await bookmarksList.scroll(500, 'left');
-                    } catch {
-                        await lastBookmark.swipe('right', 'fast', 0.8, 0.3, 0.7);
-                    }
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-        } else {
-            await waitFor(element(channelHeaderBookmarksList)).toExist().withTimeout(timeouts.TEN_SEC);
-            /* eslint-disable no-await-in-loop -- bounded swipe: stops as soon as target is found */
-            for (let i = 0; i < 12; i++) {
-                try {
-                    await waitFor(element(lastBookmarkMatcher)).toExist().withTimeout(timeouts.TWO_SEC);
-                    break;
-                } catch {
-                    if (i === 11) {
-                        throw new Error('Scroll Bookmark 12 not found after 12 swipe attempts');
-                    }
-                    try {
-                        await element(channelHeaderBookmarksList).swipe('left', 'fast', 0.9, 0.5, 0.5);
-                    } catch {
-                        try {
-                            await element(firstBookmarkMatcher).swipe('left', 'fast', 0.9, 0.5, 0.5);
-                        } catch {
-                            // Retry from the new scroll position.
-                        }
-                    }
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-            await waitFor(element(lastBookmarkMatcher)).toExist().withTimeout(timeouts.TEN_SEC);
         }
+        /* eslint-enable no-await-in-loop */
+        /* eslint-disable no-await-in-loop -- bounded scroll: stops as soon as target is found */
+        for (let i = 0; i < 15; i++) {
+            try {
+                await waitFor(element(firstBookmarkMatcher)).toExist().withTimeout(timeouts.TWO_SEC);
+                break;
+            } catch {
+                if (i === 14) {
+                    throw new Error('Scroll Bookmark 1 not found after scrolling back');
+                }
+                try {
+                    await bookmarksList.scroll(500, 'left');
+                } catch {
+                    await lastBookmark.swipe('right', 'fast', 0.8, 0.3, 0.7);
+                }
+            }
+        }
+        /* eslint-enable no-await-in-loop */
 
         // # Scroll back to the beginning
-        if (!isAndroid()) {
-            /* eslint-disable no-await-in-loop -- bounded swipe: stops as soon as target is found */
-            for (let i = 0; i < 12; i++) {
-                try {
-                    await waitFor(element(firstBookmarkMatcher)).toExist().withTimeout(timeouts.TWO_SEC);
-                    break;
-                } catch {
-                    if (i === 11) {
-                        throw new Error('Scroll Bookmark 1 not found after scrolling back');
-                    }
-                    try {
-                        await element(channelHeaderBookmarksList).swipe('right', 'fast', 0.9, 0.5, 0.5);
-                    } catch {
-                        try {
-                            await element(lastBookmarkMatcher).swipe('right', 'fast', 0.9, 0.5, 0.5);
-                        } catch {
-                            // Retry from the new scroll position.
-                        }
-                    }
-                }
-            }
-            /* eslint-enable no-await-in-loop */
-        }
 
         // iOS: the fast swipe can register as a long-press and open the bookmark actions sheet,
         // which occludes the header. Detect it by the Delete row and swipe it away first.

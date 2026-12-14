@@ -29,7 +29,7 @@ describe('getLabelPositions', () => {
         const smallLabelStyle = {};
 
         const result = getLabelPositions(style, labelStyle, smallLabelStyle);
-        expect(result).toEqual([23.2, -6.5]);
+        expect(result).toEqual([23.5, -6.5]);
     });
 
     test('should return correct positions when all values are empty are provided', () => {
@@ -38,7 +38,7 @@ describe('getLabelPositions', () => {
         const smallLabelStyle = {};
 
         const result = getLabelPositions(style, labelStyle, smallLabelStyle);
-        expect(result[0]).toBeCloseTo(-1.8);
+        expect(result[0]).toBeCloseTo(-1.5);
         expect(result[1]).toBeCloseTo(-6.5);
     });
 
@@ -53,7 +53,7 @@ describe('getLabelPositions', () => {
         const smallLabelStyle = {fontSize: 0};
 
         const result = getLabelPositions(style, labelStyle, smallLabelStyle);
-        expect(result[0]).toBeCloseTo(-1.8);
+        expect(result[0]).toBeCloseTo(-1.5);
         expect(result[1]).toBeCloseTo(-6.5);
     });
 });

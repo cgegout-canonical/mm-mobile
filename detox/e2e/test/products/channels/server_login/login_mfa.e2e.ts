@@ -19,7 +19,7 @@ import {
     MfaScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {generateTotp, waitForNextTotpWindow} from '@support/utils/totp';
 import {expect} from 'detox';
 
@@ -155,14 +155,6 @@ describe('Server Login - Login with MFA', () => {
         // # Dismiss the iOS "Save Password?" sheet: it pops asynchronously once the password is
         // validated and its backdrop covers the MFA input. Normally suppressed by
         // utils/disable_ios_autofill.js; tapping "Not Now" is the fallback and throws fast if absent.
-        if (isIos()) {
-            try {
-                await element(by.label('Not Now')).atIndex(0).tap();
-                await wait(timeouts.ONE_SEC);
-            } catch {
-                // Sheet not shown — nothing to dismiss
-            }
-        }
 
         await MfaScreen.submitToken(token);
         await wait(timeouts.TWO_SEC);

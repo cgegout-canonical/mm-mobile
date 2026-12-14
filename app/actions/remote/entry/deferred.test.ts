@@ -3,7 +3,6 @@
 
 /* eslint-disable max-lines */
 
-import RNUtils from '@mattermost/rnutils';
 import {act} from '@testing-library/react-native';
 
 import {fetchMyChannelsForTeam, fetchMissingDirectChannelsInfo, type MyChannelsRequest} from '@actions/remote/channel';
@@ -161,11 +160,9 @@ describe('actions/remote/entry/deferred', () => {
             expect(fetchGroupsForMember).toHaveBeenCalledWith(serverUrl, currentUserId, false, undefined);
             expect(fetchScheduledPosts).toHaveBeenCalledWith(serverUrl, initialTeamId, true, undefined);
             expect(fetchRoles).toHaveBeenCalledWith(serverUrl, defaultTeamData.memberships, defaultChData.memberships, defaultMeData.user, false, true, undefined);
-            expect(RNUtils.beginDatabaseActivity).toHaveBeenCalledWith(serverUrl, 'restDeferredAppEntryActions');
-            expect(RNUtils.endDatabaseActivity).toHaveBeenCalledWith('token-1');
         });
 
-        it('should still end the database activity when processing teams fails', async () => {
+        it('should finish initialization without deleting missing channels when a team fetch fails', async () => {
             jest.mocked(fetchMyChannelsForTeam).mockRejectedValueOnce(new Error('test'));
 
             await restDeferredAppEntryActions(
@@ -176,7 +173,10 @@ describe('actions/remote/entry/deferred', () => {
                 [],
                 defaultConfig,
                 license,
-                defaultTeamData,
+                {
+                    teams: [...defaultTeamData.teams!, {id: 'team2', display_name: 'Team 2'} as Team],
+                    memberships: [...defaultTeamData.memberships!, {team_id: 'team2', user_id: currentUserId} as TeamMembership],
+                },
                 defaultChData,
                 defaultMeData,
                 initialTeamId,
@@ -184,30 +184,9 @@ describe('actions/remote/entry/deferred', () => {
             );
             await new Promise(process.nextTick);
 
-            expect(RNUtils.beginDatabaseActivity).toHaveBeenCalledWith(serverUrl, 'restDeferredAppEntryActions');
-            expect(RNUtils.endDatabaseActivity).toHaveBeenCalledWith('token-1');
-        });
-
-        it('should not end the database activity when no token was granted', async () => {
-            jest.mocked(RNUtils.beginDatabaseActivity).mockResolvedValueOnce(null);
-
-            await restDeferredAppEntryActions(
-                serverUrl,
-                since,
-                currentUserId,
-                currentUserLocale,
-                [],
-                defaultConfig,
-                license,
-                defaultTeamData,
-                defaultChData,
-                defaultMeData,
-                initialTeamId,
-                initialChannelId,
-            );
-            await new Promise(process.nextTick);
-
-            expect(RNUtils.endDatabaseActivity).not.toHaveBeenCalled();
+            expect(fetchMyChannelsForTeam).toHaveBeenCalled();
+            expect(processEntryModelsForDeletion).toHaveBeenCalledWith(expect.objectContaining({channelsFetchComplete: false}));
+            expect(fetchScheduledPosts).toHaveBeenCalledWith(serverUrl, initialTeamId, true, undefined);
         });
 
         it('should handle missing data gracefully', async () => {

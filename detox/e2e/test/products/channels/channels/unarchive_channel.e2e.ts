@@ -20,8 +20,8 @@ import {
     ChannelInfoScreen,
     ChannelSettingsScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
-import {expect, waitFor} from 'detox';
+import {getRandomId, timeouts, wait} from '@support/utils';
+import {waitFor} from 'detox';
 
 describe('Channels - Unarchive Channel', () => {
     const serverOneDisplayName = 'Server 1';
@@ -65,11 +65,7 @@ describe('Channels - Unarchive Channel', () => {
 
         // On Android edge-to-edge the archived draft can render <50% visible (system bar
         // insets); toExist() confirms the archive WS event propagated without the threshold.
-        if (isAndroid()) {
-            await waitFor(ChannelScreen.postDraftArchived).toExist().withTimeout(timeouts.TEN_SEC);
-        } else {
-            await waitForElementToBeVisible(ChannelScreen.postDraftArchived, timeouts.TEN_SEC);
-        }
+        await waitFor(ChannelScreen.postDraftArchived).toExist().withTimeout(timeouts.TEN_SEC);
 
         await ChannelInfoScreen.open();
         await ChannelInfoScreen.openChannelSettings();
@@ -81,11 +77,7 @@ describe('Channels - Unarchive Channel', () => {
 
         // On Android edge-to-edge the bottom compose area can render with <50% visible
         // area due to system bar insets; toExist() confirms the channel reopened post-unarchive.
-        if (isAndroid()) {
-            await waitFor(ChannelScreen.postDraft).toExist().withTimeout(timeouts.TWENTY_SEC);
-        } else {
-            await expect(ChannelScreen.postDraft).toBeVisible();
-        }
+        await waitFor(ChannelScreen.postDraft).toExist().withTimeout(timeouts.TWENTY_SEC);
         await ChannelScreen.back();
     });
 });

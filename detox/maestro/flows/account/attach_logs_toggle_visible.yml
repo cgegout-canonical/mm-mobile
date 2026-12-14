@@ -40,22 +40,6 @@ appId: ${MAESTRO_APP_ID}
     timeout: 10000
 - takeScreenshot: report-problem-attach-logs-toggle
 
-# # Leave the report screen so the next flow starts on a clean screen.
-# On iOS 26.3 Maestro's `back` does not dismiss modal-presented screens; relaunching
-# (stopApp + clearState:false) restarts the app without wiping data.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - launchApp:
-          stopApp: true
-          clearState: false
-      - waitForAnimationToEnd:
-          timeout: 30000
-      - extendedWaitUntil:
-          visible:
-            id: "tab_bar.home.tab"
-          timeout: 30000
 - runFlow:
     when:
       platform: Android

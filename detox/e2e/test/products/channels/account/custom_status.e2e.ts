@@ -23,7 +23,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isIos, timeouts, wait} from '@support/utils';
+import {timeouts, wait} from '@support/utils';
 import {expect, waitFor} from 'detox';
 
 describe('Account - Custom Status', () => {
@@ -50,11 +50,7 @@ describe('Account - Custom Status', () => {
             /* eslint-disable no-await-in-loop */
             for (let attempt = 0; attempt < 3; attempt++) {
                 try {
-                    if (isIos()) {
-                        await element(by.id('close.custom_status.button')).tap();
-                    } else {
-                        await device.pressBack();
-                    }
+                    await device.pressBack();
                     await wait(timeouts.ONE_SEC);
                     await waitFor(customStatusScreen).not.toBeVisible().withTimeout(timeouts.TWO_SEC);
                     break;
@@ -87,12 +83,7 @@ describe('Account - Custom Status', () => {
         /* eslint-disable no-await-in-loop */
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                if (isIos()) {
-                    // Custom-status modal X (only present if the modal is open).
-                    await element(by.id('close.custom_status.button')).tap();
-                } else {
-                    await device.pressBack();
-                }
+                await device.pressBack();
                 await wait(timeouts.ONE_SEC);
             } catch { /* nothing to dismiss */ }
             if (await probe()) {

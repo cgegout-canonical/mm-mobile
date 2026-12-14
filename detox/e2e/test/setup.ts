@@ -3,9 +3,6 @@
 /* eslint-disable no-await-in-loop, no-console */
 
 import {execSync} from 'child_process';
-import {existsSync, readFileSync, writeFileSync} from 'fs';
-import {tmpdir} from 'os';
-import path from 'path';
 
 import {apiAdminLoginClearingLockout} from '@support/admin_lockout';
 import {System, User} from '@support/server_api';
@@ -18,138 +15,6 @@ import {disableSynchronization, enableSynchronization} from '@support/utils';
 import {logError, logWarn} from '../../provision/log';
 
 const BUNDLE_ID = 'com.mattermost.rnbeta';
-
-function getSimulatorId(): string {
-    try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const udid = (device as any)._deviceId || (device as any).id || process.env.SIMULATOR_ID || '';
-        return typeof udid === 'string' ? udid : '';
-    } catch {
-        return process.env.SIMULATOR_ID || '';
-    }
-}
-
-function resolveContainerPath(simId: string, kind: string): string | undefined {
-    try {
-        const containerPath = execSync(
-            `xcrun simctl get_app_container "${simId}" ${BUNDLE_ID} ${kind} 2>/dev/null`,
-            {encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe']},
-        ).trim();
-        return containerPath || undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-// Jest resets module state per test file, so cache paths on disk per simulator instead of in a variable or process.env.
-function containerCacheFile(simId: string): string {
-    return path.join(tmpdir(), `mattermost-detox-ios-containers-${simId}.json`);
-}
-
-function readCachedContainerPath(simId: string, kind: string): string | undefined {
-    try {
-        const cached = JSON.parse(readFileSync(containerCacheFile(simId), 'utf8')) as Record<string, string>;
-        const cachedPath = cached[kind];
-        return cachedPath && existsSync(cachedPath) ? cachedPath : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-function getContainerPath(simId: string, kind: string): string | undefined {
-    const cachedPath = readCachedContainerPath(simId, kind);
-    if (cachedPath) {
-        return cachedPath;
-    }
-    const containerPath = resolveContainerPath(simId, kind);
-    if (containerPath) {
-        try {
-            let cached: Record<string, string> = {};
-            try {
-                cached = JSON.parse(readFileSync(containerCacheFile(simId), 'utf8')) as Record<string, string>;
-            } catch {
-                // No cache yet for this simulator.
-            }
-            cached[kind] = containerPath;
-            writeFileSync(containerCacheFile(simId), JSON.stringify(cached));
-        } catch {
-            // Caching is best effort; the resolved path is still usable.
-        }
-    }
-    return containerPath;
-}
-
-function wipeContainerContents(containerPath: string): void {
-    // Preserve containermanagerd's metadata plist; deleting it breaks future
-    // `simctl get_app_container ... group.com.mattermost.rnbeta` lookups in the shard.
-    execSync(
-        `find "${containerPath}" -mindepth 1 -maxdepth 1 ! -name '.com.apple.mobile_container_manager.metadata.plist' -exec rm -rf {} +`,
-        {stdio: 'pipe'},
-    );
-}
-
-function clearIOSAppData(): void {
-    const simId = getSimulatorId();
-    if (!simId) {
-        console.warn('[clearIOSAppData] No simulator ID — skipping data wipe');
-        return;
-    }
-
-    try {
-        execSync(`xcrun simctl terminate "${simId}" ${BUNDLE_ID} 2>/dev/null || true`, {stdio: 'pipe', timeout: 10_000});
-    } catch {
-        // App might not be running or terminate timed out — fallback below
-    }
-
-    try {
-        const appPid = execSync(
-            `xcrun simctl spawn "${simId}" launchctl list 2>/dev/null | grep "${BUNDLE_ID}" | awk '{print $1}' | grep -E '^[0-9]+$' | head -n 1 || true`,
-            {encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe']},
-        ).trim();
-
-        if (appPid) {
-            execSync(`xcrun simctl spawn "${simId}" kill -9 "${appPid}"`, {stdio: 'pipe'});
-
-            execSync('sleep 1', {stdio: 'pipe'});
-        }
-    } catch {
-        // App might not be running — that's fine
-    }
-
-    // 2. Find the app's data and App Group containers and delete their contents.
-    const dataContainer = getContainerPath(simId, 'data');
-    if (dataContainer) {
-        try {
-            wipeContainerContents(dataContainer);
-            console.info(`[clearIOSAppData] Cleared data container: ${dataContainer}`);
-        } catch {
-            console.warn('[clearIOSAppData] data-container wipe failed');
-        }
-    } else {
-        console.warn('[clearIOSAppData] Could not resolve data container (app may not be installed yet)');
-    }
-
-    const appGroupContainer = getContainerPath(simId, 'group.com.mattermost.rnbeta');
-    if (appGroupContainer) {
-        if (existsSync(appGroupContainer)) {
-            try {
-                wipeContainerContents(appGroupContainer);
-                console.info(`[clearIOSAppData] Cleared App Group container: ${appGroupContainer}`);
-            } catch {
-                console.warn('[clearIOSAppData] App-Group-container wipe failed');
-            }
-        }
-    } else {
-        console.warn('[clearIOSAppData] Could not resolve App Group container');
-    }
-
-    // 3. Clear the keychain (removes stored auth tokens, certificates)
-    try {
-        execSync(`xcrun simctl keychain "${simId}" reset`, {stdio: 'pipe'});
-    } catch {
-        // Older simctl versions may not support keychain reset — non-fatal
-    }
-}
 
 // ─── Admin API login ─────────────────────────────────────────────────────────
 
@@ -201,9 +66,6 @@ async function loginAdmin(): Promise<void> {
 }
 
 function recoverAndroidDevice(): void {
-    if (device.getPlatform() !== 'android') {
-        return;
-    }
 
     const commands = [
         'adb shell input keyevent KEYCODE_WAKEUP',
@@ -232,12 +94,8 @@ function recoverAndroidDevice(): void {
     }
 }
 
-// Android 13+ (API 33+): the `permissions` key in device.launchApp() only works
-// on iOS simulators. On Android, notification permission must be granted via adb.
+// Android 13+ requires notification permission via adb.
 async function grantAndroidNotificationPermission(): Promise<void> {
-    if (device.getPlatform() !== 'android') {
-        return;
-    }
     try {
         execSync(`adb shell pm grant ${BUNDLE_ID} android.permission.POST_NOTIFICATIONS`, {stdio: 'pipe'});
     } catch {
@@ -245,47 +103,34 @@ async function grantAndroidNotificationPermission(): Promise<void> {
     }
 }
 
-// iOS has no shard-level retry (Android re-runs failed spec files in a second
-// attempt), so on CI a failing iOS test is retried once in place. Jest keeps the
-// first attempt's error in the report's retryReasons, and Test System IO stores it
-// as a failed attempt: a test that passes on retry is reported flaky, not clean.
-if (process.env.CI && process.env.IOS === 'true') {
-    jest.retryTimes(Number(process.env.DETOX_TEST_RETRIES ?? 1), {logErrorsBeforeRetry: true});
-}
-
 // ─── Global beforeAll ────────────────────────────────────────────────────────
 // Runs before each test file.
 // Responsibilities: launch app with clean state, admin login, plugin cleanup.
 
 beforeAll(async () => {
-    if (device.getPlatform() === 'android') {
-        try {
-            execSync(`adb shell am force-stop ${BUNDLE_ID}`, {stdio: 'pipe'});
-        } catch { /* app may not be running */ }
-        try {
-            execSync(`adb shell pm clear ${BUNDLE_ID}`, {stdio: 'pipe'});
-        } catch {
-            // Package might not be installed yet on first run
-        }
+    try {
+        execSync(`adb shell am force-stop ${BUNDLE_ID}`, {stdio: 'pipe'});
+    } catch { /* app may not be running */ }
+    try {
+        execSync(`adb shell pm clear ${BUNDLE_ID}`, {stdio: 'pipe'});
+    } catch {
+        // Package might not be installed yet on first run
+    }
 
-        try {
-            execSync('adb shell settings put secure show_ime_with_hard_keyboard 0', {stdio: 'pipe'});
-            execSync('adb shell settings put secure spell_checker_enabled 0', {stdio: 'pipe'});
-            execSync('adb shell settings put secure auto_text_enabled 0', {stdio: 'pipe'});
-        } catch {
-            // Older AVDs may not support these — non-fatal.
-        }
+    try {
+        execSync('adb shell settings put secure show_ime_with_hard_keyboard 0', {stdio: 'pipe'});
+        execSync('adb shell settings put secure spell_checker_enabled 0', {stdio: 'pipe'});
+        execSync('adb shell settings put secure auto_text_enabled 0', {stdio: 'pipe'});
+    } catch {
+        // Older AVDs may not support these — non-fatal.
     }
 
     const isFirstFile = !process.env.DETOX_SETUP_DONE;
     const launchArgs = {detoxDisableSynchronization: 'YES'};
 
-    const APP_READY_TIMEOUT = device.getPlatform() === 'android' ? 90_000 : 30_000;
+    const APP_READY_TIMEOUT = 90_000;
 
     async function forceAndroidDataClear(): Promise<void> {
-        if (device.getPlatform() !== 'android') {
-            return;
-        }
         try {
             // Stop the app process first so pm clear can safely wipe its data dir.
             execSync(`adb shell am force-stop ${BUNDLE_ID}`, {stdio: 'pipe'});
@@ -299,9 +144,6 @@ beforeAll(async () => {
     }
 
     async function ensureAndroidMetroReverse(): Promise<void> {
-        if (device.getPlatform() !== 'android') {
-            return;
-        }
         try {
             execSync('adb reverse tcp:8081 tcp:8081', {stdio: 'pipe'});
             const reverseList = execSync('adb reverse --list', {encoding: 'utf8'});
@@ -319,7 +161,6 @@ beforeAll(async () => {
 
         await device.launchApp({
             newInstance: true,
-            ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
             launchArgs,
         });
 
@@ -330,45 +171,23 @@ beforeAll(async () => {
         try {
             await waitFor(serverScreenEl).toExist().withTimeout(APP_READY_TIMEOUT);
         } catch {
-            if (device.getPlatform() === 'android') {
-                const channelListEl = element(by.id('channel_list.screen'));
-                try {
-                    await waitFor(channelListEl).toExist().withTimeout(5_000);
-                    console.warn(
-                        '[launchAndVerify] App launched in logged-in state (channel_list visible). ' +
-                        'pm clear did not take effect. Retrying with force-stop + pm clear.',
-                    );
-                    await forceAndroidDataClear();
+            const channelListEl = element(by.id('channel_list.screen'));
+            try {
+                await waitFor(channelListEl).toExist().withTimeout(5_000);
+                console.warn(
+                    '[launchAndVerify] App launched in logged-in state (channel_list visible). ' +
+                    'pm clear did not take effect. Retrying with force-stop + pm clear.',
+                );
+                await forceAndroidDataClear();
 
-                    await grantAndroidNotificationPermission();
-                    await ensureAndroidMetroReverse();
-                    await device.launchApp({newInstance: true, launchArgs});
-                    await waitFor(serverScreenEl).toExist().withTimeout(APP_READY_TIMEOUT);
-                } catch {
-                    throw new Error(
-                        `[launchAndVerify] Neither server.screen nor channel_list.screen appeared within ${APP_READY_TIMEOUT / 1000}s`,
-                    );
-                }
-            } else {
-                const channelListEl = element(by.id('channel_list.screen'));
-                try {
-                    await waitFor(channelListEl).toExist().withTimeout(5_000);
-                    console.warn(
-                        '[launchAndVerify] iOS app launched with stale state (channel_list visible). ' +
-                        'clearIOSAppData wipe incomplete. Re-clearing and relaunching.',
-                    );
-                    clearIOSAppData();
-                    await device.launchApp({
-                        newInstance: true,
-                        ...(device.getPlatform() === 'ios' ? {permissions: {notifications: 'YES'}} : {}),
-                        launchArgs,
-                    });
-                    await waitFor(serverScreenEl).toExist().withTimeout(APP_READY_TIMEOUT);
-                } catch {
-                    throw new Error(
-                        `[launchAndVerify] server.screen did not appear within ${APP_READY_TIMEOUT / 1000}s`,
-                    );
-                }
+                await grantAndroidNotificationPermission();
+                await ensureAndroidMetroReverse();
+                await device.launchApp({newInstance: true, launchArgs});
+                await waitFor(serverScreenEl).toExist().withTimeout(APP_READY_TIMEOUT);
+            } catch {
+                throw new Error(
+                    `[launchAndVerify] Neither server.screen nor channel_list.screen appeared within ${APP_READY_TIMEOUT / 1000}s`,
+                );
             }
         } finally {
             // Always re-enable synchronization so subsequent test operations
@@ -379,10 +198,6 @@ beforeAll(async () => {
 
     if (isFirstFile) {
         process.env.DETOX_SETUP_DONE = 'true';
-    }
-
-    if (device.getPlatform() === 'ios') {
-        clearIOSAppData();
     }
 
     const MAX_LAUNCH_ATTEMPTS = 3;
@@ -399,13 +214,9 @@ beforeAll(async () => {
                 throw launchError;
             }
 
-            if (device.getPlatform() === 'ios') {
-                clearIOSAppData();
-            } else if (device.getPlatform() === 'android') {
-                recoverAndroidDevice();
-                await forceAndroidDataClear();
-                await ensureAndroidMetroReverse();
-            }
+            recoverAndroidDevice();
+            await forceAndroidDataClear();
+            await ensureAndroidMetroReverse();
             await new Promise((resolve) => setTimeout(resolve, 3000));
         }
     }

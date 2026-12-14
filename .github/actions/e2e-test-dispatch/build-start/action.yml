@@ -13,7 +13,7 @@ inputs:
     required: false
     default: ""
   target:
-    description: ios, android-detox or android-maestro
+    description: android-detox or android-maestro
     required: true
   lanes:
     description: The lanes the build serves

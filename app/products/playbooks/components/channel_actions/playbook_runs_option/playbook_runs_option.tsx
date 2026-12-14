@@ -3,7 +3,6 @@
 
 import React, {useCallback} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import {Platform} from 'react-native';
 
 import OptionItem from '@components/option_item';
 import SlideUpPanelItem from '@components/slide_up_panel_item';
@@ -50,7 +49,7 @@ const PlaybookRunsOption = ({
 
     return (
         <OptionItem
-            type={Platform.select({ios: 'arrow', default: 'default'})}
+            type='default'
             icon='product-playbooks'
             action={onPress}
             label={intl.formatMessage(messages.playbookRuns)}

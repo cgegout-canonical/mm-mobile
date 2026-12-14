@@ -26,10 +26,8 @@ import {
     SearchMessagesScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {getRandomId, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {waitFor} from 'detox';
-
-const itNotAndroid = isAndroid() ? it.skip : it;
 
 describe('Search - Recents and Input', () => {
     const serverOneDisplayName = 'Server 1';
@@ -67,7 +65,7 @@ describe('Search - Recents and Input', () => {
         await HomeScreen.logout();
     });
 
-    itNotAndroid('MM-T3238_1 - delete one previous search, tap on another', async () => {
+    it.skip('MM-T3238_1 - delete one previous search, tap on another', async () => {
         // # Post messages for two distinct search terms so they appear in recent searches
         const termOne = `recent1${getRandomId()}`;
         const termTwo = `recent2${getRandomId()}`;

@@ -623,17 +623,17 @@ describe('alerts', () => {
             const promise = endCallConfirmationAlert(intl as any);
 
             expect(mockAlert).toHaveBeenCalledWith(
-                'Are you sure you want to leave this call?',
                 '',
+                'Are you sure you want to leave this call?',
                 expect.any(Array),
             );
 
             const buttons = mockAlert.mock.calls[0][2]!;
             expect(buttons).toHaveLength(3);
-            expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'End call for everyone', 'Leave call']);
+            expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Leave call', 'End call for everyone']);
 
             // Simulate end call
-            const endButton = buttons[1];
+            const endButton = buttons[2];
             endButton.onPress?.();
             expect(await promise).toBe(EndCallReturn.EndCall);
         });

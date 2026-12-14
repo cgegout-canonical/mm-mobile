@@ -23,7 +23,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isIos} from '@support/utils';
+import {getRandomId} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Messaging - Message Draft', () => {
@@ -80,11 +80,7 @@ async function createDraft(message: string, testChannel: any): Promise<void> {
     await ChannelScreen.postInput.replaceText(message);
 
     // * Verify message exists in post draft and is not yet added to post list
-    if (isIos()) {
-        await expect(ChannelScreen.postInput).toHaveValue(message);
-    } else {
-        await expect(ChannelScreen.postInput).toHaveText(message);
-    }
+    await expect(ChannelScreen.postInput).toHaveText(message);
     const {post} = await Post.apiGetLastPostInChannel(siteOneUrl, testChannel.id);
     const {postListPostItem} = ChannelScreen.getPostListPostItem(post.id, message);
     await expect(postListPostItem).not.toExist();

@@ -5,17 +5,13 @@
 import {config} from 'dotenv';
 config({path: './detox/.env'});
 
-const isIos = process.env.IOS === 'true';
-const platformSiteOneUrl = isIos ? process.env.IOS_SITE_1_URL : process.env.ANDROID_SITE_1_URL;
-const platformSiteTwoUrl = isIos ? process.env.IOS_SITE_2_URL : process.env.ANDROID_SITE_2_URL;
-
 // CI can export these logical site names as empty strings, so `||` is deliberate: an empty
 // value must fall back to the platform-specific URL rather than count as configured.
-const configuredSiteOneUrl = process.env.SITE_1_URL || platformSiteOneUrl;
-const configuredSiteTwoUrl = process.env.SITE_2_URL || platformSiteTwoUrl;
+const configuredSiteOneUrl = process.env.SITE_1_URL || process.env.ANDROID_SITE_1_URL;
+const configuredSiteTwoUrl = process.env.SITE_2_URL || process.env.ANDROID_SITE_2_URL;
 const configuredSiteThreeUrl = process.env.SITE_3_URL;
 
-export const serverOneUrl = configuredSiteOneUrl || (isIos ? 'http://localhost:8065' : 'http://10.0.2.2:8065');
+export const serverOneUrl = configuredSiteOneUrl || 'http://10.0.2.2:8065';
 export const siteOneUrl = configuredSiteOneUrl || 'http://localhost:8065';
 export const serverTwoUrl = configuredSiteTwoUrl || serverOneUrl;
 export const siteTwoUrl = configuredSiteTwoUrl || siteOneUrl;

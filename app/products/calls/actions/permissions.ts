@@ -1,14 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Platform} from 'react-native';
 import Permissions from 'react-native-permissions';
 
 export const hasBluetoothPermission = async () => {
-    const bluetooth = Platform.select({
-        ios: Permissions.PERMISSIONS.IOS.BLUETOOTH,
-        default: Permissions.PERMISSIONS.ANDROID.BLUETOOTH_CONNECT,
-    });
+    const bluetooth = Permissions.PERMISSIONS.ANDROID.BLUETOOTH_CONNECT;
 
     const hasBluetooth = await Permissions.check(bluetooth);
 
@@ -26,10 +22,7 @@ export const hasBluetoothPermission = async () => {
 };
 
 export const hasMicrophonePermission = async () => {
-    const microphone = Platform.select({
-        ios: Permissions.PERMISSIONS.IOS.MICROPHONE,
-        default: Permissions.PERMISSIONS.ANDROID.RECORD_AUDIO,
-    });
+    const microphone = Permissions.PERMISSIONS.ANDROID.RECORD_AUDIO;
 
     const hasMicrophone = await Permissions.check(microphone);
 

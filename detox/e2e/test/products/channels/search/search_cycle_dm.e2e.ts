@@ -24,7 +24,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {getRandomId, isAndroid, timeouts, wait} from '@support/utils';
+import {getRandomId, timeouts, wait} from '@support/utils';
 import {expect} from 'detox';
 
 describe('Search - Search Cycle', () => {
@@ -73,9 +73,7 @@ describe('Search - Search Cycle', () => {
         await CreateDirectMessageScreen.toBeVisible();
 
         // # Dismiss the long-press tutorial overlay on Android (same modal pattern as members screen)
-        if (isAndroid()) {
-            await AddMembersScreen.dismissTutorial();
-        }
+        await AddMembersScreen.dismissTutorial();
 
         // # Type the username of the target user and verify they are returned
         await CreateDirectMessageScreen.searchInput.typeText(`@${targetUser.username}`);

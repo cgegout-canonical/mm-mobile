@@ -22,10 +22,8 @@ import {
     IntegrationSelectorScreen,
     InteractiveDialogScreen,
 } from '@support/ui/screen';
-import {wait, isIos} from '@support/utils';
+import {wait} from '@support/utils';
 import {expect} from 'detox';
-
-const itNotIos = isIos() ? it.skip : it;
 
 // Runs on the pool servers: every full-suite server has the demo plugin, in DialogOnlyMode, and this spec
 // changes no server-wide state.
@@ -76,7 +74,7 @@ describe('Interactive Dialog - Basic Dialog (Plugin)', () => {
         await ensureDialogClosed();
     });
 
-    itNotIos('MM-T4983 should handle field refresh basic interaction (Plugin)', async () => {
+    it('MM-T4983 should handle field refresh basic interaction (Plugin)', async () => {
         await ensureDialogClosed();
         await postSlashCommandDirect('/dialog field-refresh');
         await ensureDialogOpen();

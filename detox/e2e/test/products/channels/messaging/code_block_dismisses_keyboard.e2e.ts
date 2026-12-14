@@ -14,7 +14,6 @@ import {
     serverOneUrl,
     siteOneUrl,
 } from '@support/test_config';
-import {NavigationHeader} from '@support/ui/component';
 import {
     ChannelListScreen,
     ChannelScreen,
@@ -23,7 +22,7 @@ import {
     LoginScreen,
     ServerScreen,
 } from '@support/ui/screen';
-import {isAndroid, scrollElementIntoView, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
+import {scrollElementIntoView, timeouts, wait, waitForElementToBeVisible} from '@support/utils';
 import {waitFor} from 'detox';
 
 describe('Messaging - Code Block Dismisses Keyboard', () => {
@@ -89,12 +88,7 @@ describe('Messaging - Code Block Dismisses Keyboard', () => {
         // # Go back from Code preview screen to channel screen.
         // Code route uses custom NavigationHeader (headerBackTitle ''), so by.label('Back')
         // never matches — tapNativeBackButton timed out on this screen.
-        if (isAndroid()) {
-            await device.pressBack();
-        } else {
-            await waitFor(NavigationHeader.backButton).toExist().withTimeout(timeouts.TEN_SEC);
-            await NavigationHeader.backButton.tap();
-        }
+        await device.pressBack();
         await ChannelScreen.toBeVisible();
 
         // * Verify the keyboard is dismissed — send button is disabled (no text in draft)

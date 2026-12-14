@@ -26,38 +26,27 @@ import type { Env, Io } from "./io.ts";
 import { laneReportURL } from "./report-url.ts";
 import { BUILD_NAME_OF } from "./manifest.ts";
 
-export const TARGETS = ["ios", "android-detox", "android-maestro"] as const;
+export const TARGETS = ["android-detox", "android-maestro"] as const;
 export type Target = (typeof TARGETS)[number];
 
-/**
- * One commit status per build, e2e-test/<ios|android>-<release|debug|simulator>-build. The iOS app,
- * fastlane's simulator lane (the Release configuration for the iphonesimulator SDK), is shared by detox-ios,
- * detox-ipad and maestro-ios. The Detox APKs are detox/.detoxrc.json's android.debug, the Maestro APK a release build.
- */
 export const BUILD_CONTEXT: Record<Target, string> = {
-    ios: `e2e-test/${BUILD_NAME_OF.ios}`,
     "android-detox": `e2e-test/${BUILD_NAME_OF["android-detox"]}`,
     "android-maestro": `e2e-test/${BUILD_NAME_OF["android-maestro"]}`,
 };
 
 const LANE_TARGET: Record<Lane, Target> = {
-    "detox-ios": "ios",
-    "detox-ipad": "ios",
-    "maestro-ios": "ios",
     "detox-android": "android-detox",
     "maestro-android": "android-maestro",
 };
 
 /** The job name inside e2e-test-build.yml. The calling job's name comes first: "<caller> / <job>". */
 const BUILD_JOB: Record<Target, string> = {
-    ios: "build-ios-simulator",
     "android-detox": "build-android-apk",
     "android-maestro": "build-android-apk-maestro",
 };
 const FINGERPRINT_JOB = "Compute build fingerprint";
 
 const BUILD_NAME: Record<Target, string> = {
-    ios: "iOS simulator app for detox-ios, detox-ipad, maestro-ios",
     "android-detox": "Android Detox debug APKs",
     "android-maestro": "Android Maestro release APK",
 };
@@ -65,7 +54,6 @@ const BUILD_NAME: Record<Target, string> = {
 /** The artifact e2e-test-build.yml uploads, which the lane templates download by run id. */
 export function artifactName(target: Target, runId: string): string {
     const prefix = {
-        ios: "ios-build-simulator",
         "android-detox": "android-build-files",
         "android-maestro": "android-maestro-build-files",
     };
@@ -588,7 +576,7 @@ export async function buildStart(env: Env, gh: Gh, io: Io): Promise<void> {
         refuse(io, `E2E Tests - App Build runs only from main or a release-<major>.<minor> branch, not ${ref}`);
     if (!SHA.test(sha)) refuse(io, "commit_sha must be a full 40-character commit SHA");
     if (pr && !PR_NUMBER.test(pr)) refuse(io, "pr_number must be a pull request number, or empty");
-    if (!isTarget(target)) refuse(io, "target must be ios, android-detox or android-maestro");
+    if (!isTarget(target)) refuse(io, "target must be android-detox or android-maestro");
     if (!lanes || firstBadLane(lanes) !== undefined) refuse(io, "lanes must name lanes");
     const builds = buildsFor(lanes);
     if (builds.length !== 1 || builds[0].target !== target)
