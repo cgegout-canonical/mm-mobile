@@ -1,0 +1,4 @@
+<resources>
+    <item type="drawable" name="splash_background">@drawable/splash_background_light_xxhdpi</item>
+    <item type="drawable" name="splash_background_light_xxhdpi">assets/splash/background_light.png</item>
+</resources>
