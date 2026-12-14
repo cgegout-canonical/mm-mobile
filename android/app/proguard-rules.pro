@@ -13,6 +13,11 @@
 -keep class com.mattermost.pdfium.model.PdfLink { <init>(...); }
 -keep class com.mattermost.pdfium.exceptions.* extends java.lang.Exception { <init>(...); }
 
+# Logback looks up rolling filename and log layout converters by class name.
+# Keep the file appender that TurboLog configures for release logging.
+-keep class * extends ch.qos.logback.core.pattern.Converter { public <init>(); }
+-keep class ch.qos.logback.core.rolling.RollingFileAppender { public <init>(); public void set*(...); }
+
 -keepattributes InnerClasses
 
 -keep class io.jsonwebtoken.** { *; }
