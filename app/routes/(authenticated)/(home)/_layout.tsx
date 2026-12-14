@@ -27,12 +27,7 @@ export default function TabLayout() {
                 sceneStyle: styles.card,
             }}
             backBehavior='none'
-            tabBar={(props) => (
-                <TabBar
-                    {...props}
-                    theme={theme}
-                />
-            )}
+            tabBar={(props) => <TabBar {...props}/>}
         >
             <Tabs.Screen
                 name={Screens.CHANNEL_LIST}
@@ -56,7 +51,7 @@ export default function TabLayout() {
             <Tabs.Screen
                 name={Screens.MENTIONS}
                 options={{
-                    title: 'Mentions',
+                    title: 'Recent Mentions',
                     href: null,
                     tabBarButtonTestID: 'tab_bar.mentions.tab',
                     freezeOnBlur: true,
@@ -74,7 +69,7 @@ export default function TabLayout() {
             <Tabs.Screen
                 name={Screens.ACCOUNT}
                 options={{
-                    title: 'Account',
+                    title: 'Profile',
                     href: null,
                     tabBarButtonTestID: 'tab_bar.account.tab',
                     freezeOnBlur: true,

@@ -1,206 +1,158 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useMemo, useState} from 'react';
-import {DeviceEventEmitter, View, TouchableOpacity} from 'react-native';
-import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
-import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
+import React, {useCallback, useEffect, useState} from 'react';
+import {useIntl} from 'react-intl';
+import {DeviceEventEmitter, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 
-import {Events, Navigation as NavigationConstants, Screens, View as ViewConstants} from '@constants';
-import {useWindowDimensions} from '@hooks/device';
-import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
+import CompassIcon from '@components/compass_icon';
+import {Events, Navigation, Screens} from '@constants';
+import {Canonical} from '@constants/canonical';
+import {BOTTOM_TAB_HEIGHT, BOTTOM_TAB_ICON_SIZE} from '@constants/view';
 
 import Account from './account';
-import Home from './home';
-import Mentions from './mentions';
-import SavedMessages from './saved_messages';
-import Search from './search';
 
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 
-const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
-    container: {
-        backgroundColor: theme.centerChannelBg,
-        alignContent: 'center',
-        flexDirection: 'row',
-        height: ViewConstants.BOTTOM_TAB_HEIGHT,
-        justifyContent: 'center',
+const destinations = [
+    {screen: Screens.CHANNEL_LIST, label: {id: 'navigation.home', defaultMessage: 'Home'}},
+    {screen: Screens.MENTIONS, label: {id: 'screen.mentions.title', defaultMessage: 'Recent Mentions'}},
+    {screen: Screens.ACCOUNT, label: {id: 'navigation.profile', defaultMessage: 'Profile'}},
+];
+
+const styles = StyleSheet.create({
+    safeArea: {
+        backgroundColor: Canonical.background,
     },
-    outerContainer: {
-        backgroundColor: theme.centerChannelBg,
-        boxShadow: '0px -4px 4px rgba(61, 60, 64, 0.08)',
+    bar: {
+        flexDirection: 'row',
+        borderTopColor: Canonical.grey,
+        borderTopWidth: StyleSheet.hairlineWidth,
     },
     item: {
-        alignItems: 'center',
         flex: 1,
+        alignItems: 'center',
         justifyContent: 'center',
+        minHeight: BOTTOM_TAB_HEIGHT,
+        paddingVertical: 6,
     },
-    separator: {
-        borderTopColor: changeOpacity(theme.centerChannelColor, 0.08),
-        borderTopWidth: 0.5,
-    },
-    slider: {
-        backgroundColor: theme.buttonBg,
-        borderBottomLeftRadius: 4,
-        borderBottomRightRadius: 4,
-        width: 48,
-        height: 4,
-    },
-    sliderContainer: {
-        height: 4,
+    indicator: {
         position: 'absolute',
         top: 0,
-        left: 10,
-        alignItems: 'center',
+        width: '72%',
+        height: 3,
+        backgroundColor: Canonical.orange,
+        borderBottomLeftRadius: 2,
+        borderBottomRightRadius: 2,
     },
-}));
+    logo: {
+        width: 36,
+        height: 36,
+    },
+    label: {
+        fontFamily: 'Ubuntu',
+        fontSize: 14,
+        fontWeight: '400',
+        color: Canonical.text,
+    },
+    selectedLabel: {
+        fontWeight: '700',
+    },
+});
 
-const TabComponents: Record<string, any> = {
-    [Screens.ACCOUNT]: Account,
-    [Screens.CHANNEL_LIST]: Home,
-    [Screens.MENTIONS]: Mentions,
-    [Screens.SAVED_MESSAGES]: SavedMessages,
-    [Screens.SEARCH]: Search,
-};
-
-function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {theme: Theme}) {
-    const [visible, setVisible] = useState<boolean|undefined>();
-    const {width} = useWindowDimensions();
-    const tabs = useMemo(() => state.routes.filter((route) => route.name !== 'index'), [state.routes]);
-    const tabWidth = width / tabs.length;
-    const style = getStyleSheet(theme);
-    const safeareaInsets = useSafeAreaInsets();
-
-    useEffect(() => {
-        const event = DeviceEventEmitter.addListener(Events.TAB_BAR_VISIBLE, (show) => {
-            setVisible(show);
-        });
-
-        return () => event.remove();
-    }, []);
+export default function TabBar({state, descriptors, navigation}: BottomTabBarProps) {
+    const intl = useIntl();
+    const [visible, setVisible] = useState(true);
+    const activeRoute = state.routes[state.index];
 
     useEffect(() => {
-        const listner = DeviceEventEmitter.addListener(NavigationConstants.NAVIGATION_HOME, () => {
-            navigation.navigate(Screens.HOME);
+        const visibility = DeviceEventEmitter.addListener(Events.TAB_BAR_VISIBLE, setVisible);
+        const home = DeviceEventEmitter.addListener(Navigation.NAVIGATION_HOME, () => {
+            navigation.navigate(Screens.CHANNEL_LIST);
         });
-
-        return () => listner.remove();
-    });
-
-    useEffect(() => {
-        const listner = DeviceEventEmitter.addListener(NavigationConstants.NAVIGATE_TO_TAB, ({screen, params = {}}: {screen: string; params: any}) => {
-            const lastTab = state.history[state.history.length - 1];
-            // eslint-disable-next-line max-nested-callbacks
-            const routeIndex = state.routes.findIndex((r) => r.name === screen);
-            const route = state.routes[routeIndex];
-            // eslint-disable-next-line max-nested-callbacks
-            const lastIndex = state.routes.findIndex((r) => r.key === lastTab.key);
-            const direction = lastIndex < routeIndex ? 'right' : 'left';
-            const event = navigation.emit({
-                type: 'tabPress',
-                target: screen,
-                canPreventDefault: true,
-            });
-
-            if (!event.defaultPrevented) {
-                // The `merge: true` option makes sure that the params inside the tab screen are preserved
-                navigation.navigate({params: {direction, ...params}, name: route.name, merge: false});
-            }
-        });
-
-        return () => listner.remove();
-    }, [navigation, state]);
-
-    const transform = useAnimatedStyle(() => {
-        const translateX = withTiming(state.index * tabWidth, {duration: 150});
-        return {
-            transform: [{translateX}],
+        return () => {
+            visibility.remove();
+            home.remove();
         };
-    }, [state.index, tabWidth]);
+    }, [navigation]);
 
-    const animatedStyle = useAnimatedStyle(() => {
-        if (visible === undefined) {
-            return {transform: [{translateY: 0}]};
+    const navigateToTab = useCallback(({screen, params}: {screen: string; params?: Record<string, unknown>}, fromBar = false) => {
+        const index = state.routes.findIndex((route) => route.name === screen);
+        const route = state.routes[index];
+        if (!route) {
+            return;
         }
 
-        const height = visible ? withTiming(0, {duration: 200}) : withTiming(52 + safeareaInsets.bottom, {duration: 150});
-        return {
-            transform: [{translateY: height}],
-        };
-    }, [visible, safeareaInsets.bottom]);
+        const event = navigation.emit({type: 'tabPress', target: route.key, canPreventDefault: true});
+        if (fromBar) {
+            DeviceEventEmitter.emit(Navigation.TAB_PRESSED);
+        }
+        if (!event.defaultPrevented && (!fromBar || index !== state.index)) {
+            navigation.navigate({
+                name: route.name,
+                params: {direction: state.index < index ? 'right' : 'left', ...params},
+                merge: false,
+            });
+        }
+    }, [navigation, state.index, state.routes]);
+
+    useEffect(() => {
+        // Hidden routes such as Search and Saved remain addressable by other screens.
+        const listener = DeviceEventEmitter.addListener(Navigation.NAVIGATE_TO_TAB, navigateToTab);
+        return () => listener.remove();
+    }, [navigateToTab]);
+
+    if (!visible) {
+        return null;
+    }
 
     return (
-        <SafeAreaView edges={['bottom']}>
-            <Animated.View style={style.outerContainer}>
-                <Animated.View style={[style.container, style.separator, animatedStyle]}>
-                    <Animated.View
-                        style={[
-                            style.sliderContainer,
-                            {width: tabWidth - 20},
-                            transform,
-                        ]}
-                    >
-                        <View style={style.slider}/>
-                    </Animated.View>
-                    {tabs.map((route, index) => {
-                        const {options} = descriptors[route.key];
-
-                        const isFocused = state.index === index;
-
-                        const onPress = () => {
-                            const lastTab = state.history[state.history.length - 1];
-                            const lastIndex = tabs.findIndex((r) => r.key === lastTab.key);
-                            const direction = lastIndex < index ? 'right' : 'left';
-                            const event = navigation.emit({
-                                type: 'tabPress',
-                                target: route.key,
-                                canPreventDefault: true,
-                            });
-                            DeviceEventEmitter.emit(NavigationConstants.TAB_PRESSED);
-                            if (!isFocused && !event.defaultPrevented) {
-                            // The `merge: true` option makes sure that the params inside the tab screen are preserved
-                                navigation.navigate({params: {direction}, name: route.name, merge: false});
-                            }
-                        };
-
-                        const onLongPress = () => {
-                            navigation.emit({
-                                type: 'tabLongPress',
-                                target: route.key,
-                            });
-                        };
-
-                        const renderOption = () => {
-                        // Route names now match screen constants directly
-                            const Component = TabComponents[route.name];
-                            const props = {isFocused, theme};
-                            if (Component) {
-                                return <Component {...props}/>;
-                            }
-
-                            return null;
-                        };
-
-                        return (
-                            <TouchableOpacity
-                                key={route.name}
-                                accessibilityRole='button'
-                                accessibilityState={isFocused ? {selected: true} : {}}
-                                accessibilityLabel={options.tabBarAccessibilityLabel}
-                                testID={options.tabBarButtonTestID}
-                                onPress={onPress}
-                                onLongPress={onLongPress}
-                                style={style.item}
-                            >
-                                {renderOption()}
-                            </TouchableOpacity>
-                        );
-                    })}
-                </Animated.View>
-            </Animated.View>
+        <SafeAreaView
+            edges={['bottom', 'left', 'right']}
+            style={styles.safeArea}
+        >
+            <View style={styles.bar}>
+                {destinations.map(({screen, label}) => {
+                    const route = state.routes.find((tab) => tab.name === screen);
+                    if (!route) {
+                        return null;
+                    }
+                    const selected = route.key === activeRoute.key;
+                    const title = intl.formatMessage(label);
+                    return (
+                        <Pressable
+                            key={route.key}
+                            accessibilityRole='tab'
+                            accessibilityLabel={title}
+                            accessibilityState={{selected}}
+                            android_ripple={{color: '#EEEEEE'}}
+                            onLongPress={() => navigation.emit({type: 'tabLongPress', target: route.key})}
+                            onPress={() => navigateToTab({screen}, true)}
+                            style={styles.item}
+                            testID={descriptors[route.key].options.tabBarButtonTestID}
+                        >
+                            {selected && <View style={styles.indicator}/>}
+                            {screen === Screens.CHANNEL_LIST &&
+                            <CompassIcon
+                                name='home-variant-outline'
+                                size={BOTTOM_TAB_ICON_SIZE}
+                                color={Canonical.text}
+                            />}
+                            {screen === Screens.MENTIONS &&
+                            <Image
+                                accessible={false}
+                                resizeMode='contain'
+                                source={require('@assets/images/canonical_nav_logo.png')}
+                                style={styles.logo}
+                            />}
+                            {screen === Screens.ACCOUNT && <Account/>}
+                            {screen !== Screens.MENTIONS &&
+                            <Text style={[styles.label, selected && styles.selectedLabel]}>{title}</Text>}
+                        </Pressable>
+                    );
+                })}
+            </View>
         </SafeAreaView>
-
     );
 }
-
-export default TabBar;

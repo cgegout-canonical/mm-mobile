@@ -2,11 +2,15 @@
 // See LICENSE.txt for license information.
 
 import {PortalHost} from '@gorhom/portal';
+import {getFocusedRouteNameFromRoute} from '@react-navigation/native';
 import {Stack, Redirect} from 'expo-router';
 import {useId, useMemo} from 'react';
 import {View} from 'react-native';
+import tinycolor from 'tinycolor2';
 
 import GlobalClassificationBannerContainer, {GLOBAL_BANNER_PORTAL_HOST} from '@components/global_classification_banner';
+import {Screens} from '@constants';
+import {Canonical} from '@constants/canonical';
 import {useTheme} from '@context/theme';
 import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
@@ -60,7 +64,17 @@ function AuthenticatedLayout() {
         <View style={styles.safeAreaView}>
             <GlobalClassificationBannerContainer hostName={bannerHostName}>
                 <Stack screenOptions={stackScreenOptions}>
-                    <Stack.Screen name='(home)'/>
+                    <Stack.Screen
+                        name='(home)'
+                        options={({route}) => {
+                            const tab = getFocusedRouteNameFromRoute(route) ?? Screens.CHANNEL_LIST;
+                            const background = tab === Screens.CHANNEL_LIST || tab === Screens.MENTIONS || tab === 'index' ? Canonical.background : theme.sidebarBg;
+                            return {
+                                statusBarBackgroundColor: background,
+                                statusBarStyle: tinycolor(background).isLight() ? 'dark' : 'light',
+                            };
+                        }}
+                    />
                 </Stack>
             </GlobalClassificationBannerContainer>
             <PortalHost name={bannerHostName}/>

@@ -47,7 +47,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
             borderLeftWidth: 1,
             borderLeftColor: changeOpacity(theme.centerChannelColor, 0.16),
         },
-        totalHeight: {height: '100%'},
+        totalHeight: {flexGrow: 1},
     };
 });
 
@@ -67,7 +67,7 @@ const AccountScreen = ({currentUser, enableCustomUserStatuses, showFullName}: Ac
     }
 
     const params = route.params! as {direction: string};
-    const toLeft = params.direction === 'left';
+    const toLeft = params?.direction === 'left';
 
     const onLayout = useCallback(() => {
         setStart(true);

@@ -2,8 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {View} from 'react-native';
+import {useIntl} from 'react-intl';
+import {DeviceEventEmitter, View} from 'react-native';
 
+import OptionItem from '@components/option_item';
+import {Navigation, Screens} from '@constants';
+import {navigateToScreen} from '@screens/navigation';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 import CustomStatus from './custom_status';
@@ -25,7 +29,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
     return {
         container: {
             backgroundColor: theme.centerChannelBg,
-            height: '100%',
+            flexGrow: 1,
             borderTopRightRadius: 12,
             borderTopLeftRadius: 12,
             paddingTop: 12,
@@ -49,6 +53,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
 
 const AccountOptions = ({user, enableCustomUserStatuses, isTablet, theme}: AccountScreenProps) => {
     const styles = getStyleSheet(theme);
+    const intl = useIntl();
 
     return (
         <View style={styles.container}>
@@ -66,6 +71,27 @@ const AccountOptions = ({user, enableCustomUserStatuses, isTablet, theme}: Accou
             <View style={styles.group}>
                 <YourProfile isTablet={isTablet}/>
                 <Settings/>
+                <OptionItem
+                    action={() => navigateToScreen(Screens.WORKSPACE)}
+                    icon='layers-outline'
+                    label={intl.formatMessage({id: 'navigation.workspace', defaultMessage: 'Workspace'})}
+                    testID='account.workspace.option'
+                    type='default'
+                />
+                <OptionItem
+                    action={() => DeviceEventEmitter.emit(Navigation.NAVIGATE_TO_TAB, {screen: Screens.SEARCH})}
+                    icon='magnify'
+                    label={intl.formatMessage({id: 'screen.search.title', defaultMessage: 'Search'})}
+                    testID='account.search.option'
+                    type='default'
+                />
+                <OptionItem
+                    action={() => DeviceEventEmitter.emit(Navigation.NAVIGATE_TO_TAB, {screen: Screens.SAVED_MESSAGES})}
+                    icon='bookmark-outline'
+                    label={intl.formatMessage({id: 'screen.saved_messages.title', defaultMessage: 'Saved Messages'})}
+                    testID='account.saved_messages.option'
+                    type='default'
+                />
             </View>
             <View style={styles.divider}/>
             <View style={styles.group}>

@@ -88,6 +88,7 @@ const TERMS_OF_SERVICE = 'terms_of_service';
 const THREAD = 'thread';
 const THREAD_OPTIONS = 'thread_options';
 const USER_PROFILE = 'user_profile';
+const WORKSPACE = 'workspace';
 const SHOW_TRANSLATION = 'show_translation';
 
 export default {
@@ -176,6 +177,7 @@ export default {
     THREAD,
     THREAD_OPTIONS,
     USER_PROFILE,
+    WORKSPACE,
     SHOW_TRANSLATION,
     ...PLAYBOOKS_SCREENS,
     ...AGENTS_SCREENS,
