@@ -24,6 +24,7 @@ class AccountScreen {
         setStatusOption: 'account.custom_status.option',
         yourProfileOption: 'account.your_profile.option',
         settingsOption: 'account.settings.option',
+        mentionsOption: 'account.mentions.option',
         logoutOption: 'account.logout.option',
         onlineUserStatusOption: 'user_status.online.option',
         awayUserStatusOption: 'user_status.away.option',
@@ -41,6 +42,7 @@ class AccountScreen {
     customStatusText = element(by.id(this.testID.customStatusText));
     yourProfileOption = element(by.id(this.testID.yourProfileOption));
     settingsOption = element(by.id(this.testID.settingsOption));
+    mentionsOption = element(by.id(this.testID.mentionsOption));
     logoutOption = element(by.id(this.testID.logoutOption));
     onlineUserStatusOption = element(by.id(this.testID.onlineUserStatusOption));
     awayUserStatusOption = element(by.id(this.testID.awayUserStatusOption));

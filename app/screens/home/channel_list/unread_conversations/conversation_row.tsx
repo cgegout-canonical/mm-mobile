@@ -17,6 +17,7 @@ const styles = StyleSheet.create({
     row: {alignItems: 'center', flexDirection: 'row', minHeight: 48, paddingVertical: 3},
     icon: {alignItems: 'center', justifyContent: 'center', width: 36},
     name: {color: Canonical.text, flex: 1, fontFamily: 'Ubuntu', fontWeight: '700', fontSize: 17, marginHorizontal: 12},
+    readName: {fontWeight: '400'},
     time: {color: Canonical.text, fontFamily: 'Ubuntu', fontSize: 15, fontVariant: ['tabular-nums']},
     indicator: {alignItems: 'center', justifyContent: 'center', marginLeft: 8, minWidth: 34},
     counter: {alignItems: 'center', backgroundColor: Canonical.orange, borderRadius: 20, justifyContent: 'center', minHeight: 24, minWidth: 24, paddingHorizontal: 4},
@@ -26,7 +27,7 @@ const styles = StyleSheet.create({
 
 type Props = Conversation & {onOpen: (id: string) => void; timezone: string; currentUserId?: string};
 
-function ConversationRow({channel, displayName, name, shared, type, lastPostAt, mentionsCount, timezone, currentUserId, onOpen}: Props) {
+function ConversationRow({channel, displayName, name, shared, type, lastActivityAt, unread, mentionsCount, timezone, currentUserId, onOpen}: Props) {
     const intl = useIntl();
     const isDM = type === General.DM_CHANNEL;
     const isGM = type === General.GM_CHANNEL;
@@ -39,9 +40,9 @@ function ConversationRow({channel, displayName, name, shared, type, lastPostAt, 
     if (isDM && currentUserId && getUserIdFromChannelName(currentUserId, name) === currentUserId) {
         label = intl.formatMessage({id: 'channel_header.directchannel.you', defaultMessage: '{displayName} (you)'}, {displayName: label});
     }
-    const activityTime = lastPostAt ? intl.formatTime(lastPostAt, {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: timezone || undefined}) : '';
+    const activityTime = lastActivityAt ? intl.formatTime(lastActivityAt, {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: timezone || undefined}) : '';
     const notification = mentionsCount ? intl.formatMessage({id: 'canonical.home.personal_notifications', defaultMessage: '{count, plural, one {# personal notification} other {# personal notifications}}'}, {count: mentionsCount}) :
-        intl.formatMessage({id: 'mobile.channel_list.unread', defaultMessage: 'Unread'});
+        (unread && intl.formatMessage({id: 'mobile.channel_list.unread', defaultMessage: 'Unread'}));
 
     return (
         <Pressable
@@ -61,7 +62,7 @@ function ConversationRow({channel, displayName, name, shared, type, lastPostAt, 
                 ) : (
                     <ChannelIcon
                         isOnCenterBg={true}
-                        isUnread={true}
+                        isUnread={unread}
                         name={name}
                         shared={shared}
                         size={isDM ? 36 : 24}
@@ -72,7 +73,7 @@ function ConversationRow({channel, displayName, name, shared, type, lastPostAt, 
             </View>
             <Text
                 numberOfLines={1}
-                style={styles.name}
+                style={[styles.name, !unread && styles.readName]}
             >
                 {label}
             </Text>
@@ -82,7 +83,7 @@ function ConversationRow({channel, displayName, name, shared, type, lastPostAt, 
                     <View style={styles.counter}>
                         <Text style={styles.counterText}>{mentionsCount}</Text>
                     </View>
-                ) : <View style={styles.dot}/>}
+                ) : unread && <View style={styles.dot}/>}
             </View>
         </Pressable>
     );

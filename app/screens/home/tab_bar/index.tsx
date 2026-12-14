@@ -17,7 +17,7 @@ import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 
 const destinations = [
     {screen: Screens.CHANNEL_LIST, label: {id: 'navigation.home', defaultMessage: 'Home'}},
-    {screen: Screens.MENTIONS, label: {id: 'screen.mentions.title', defaultMessage: 'Recent Mentions'}},
+    {screen: Screens.CHANNELS, label: {id: 'canonical.home.channels', defaultMessage: 'Channels'}},
     {screen: Screens.ACCOUNT, label: {id: 'navigation.profile', defaultMessage: 'Profile'}},
 ];
 
@@ -139,7 +139,7 @@ export default function TabBar({state, descriptors, navigation}: BottomTabBarPro
                                 size={BOTTOM_TAB_ICON_SIZE}
                                 color={Canonical.text}
                             />}
-                            {screen === Screens.MENTIONS &&
+                            {screen === Screens.CHANNELS &&
                             <Image
                                 accessible={false}
                                 resizeMode='contain'
@@ -147,7 +147,7 @@ export default function TabBar({state, descriptors, navigation}: BottomTabBarPro
                                 style={styles.logo}
                             />}
                             {screen === Screens.ACCOUNT && <Account/>}
-                            {screen !== Screens.MENTIONS &&
+                            {screen !== Screens.CHANNELS &&
                             <Text style={[styles.label, selected && styles.selectedLabel]}>{title}</Text>}
                         </Pressable>
                     );

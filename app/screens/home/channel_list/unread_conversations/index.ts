@@ -7,12 +7,13 @@ import {distinctUntilChanged, map} from 'rxjs';
 import {observeCurrentUser} from '@queries/servers/user';
 import {getUserTimezone} from '@utils/user';
 
-import {observeUnreadConversations} from './observe';
+import {observeConversations} from './observe';
 import UnreadConversations from './unread_conversations';
 
+import type {ConversationPanel} from './select';
 import type {WithDatabaseArgs} from '@typings/database/database';
 
-export default withDatabase(withObservables([], ({database}: WithDatabaseArgs) => ({
-    conversations: observeUnreadConversations(database),
+export default withDatabase(withObservables(['panel'], ({database, panel}: WithDatabaseArgs & {panel: ConversationPanel}) => ({
+    conversations: observeConversations(database, panel),
     timezone: observeCurrentUser(database).pipe(map(getUserTimezone), distinctUntilChanged()),
 }))(UnreadConversations));

@@ -86,6 +86,13 @@ const AccountOptions = ({user, enableCustomUserStatuses, isTablet, theme}: Accou
                     type='default'
                 />
                 <OptionItem
+                    action={() => DeviceEventEmitter.emit(Navigation.NAVIGATE_TO_TAB, {screen: Screens.MENTIONS})}
+                    icon='at'
+                    label={intl.formatMessage({id: 'screen.mentions.title', defaultMessage: 'Recent Mentions'})}
+                    testID='account.mentions.option'
+                    type='default'
+                />
+                <OptionItem
                     action={() => DeviceEventEmitter.emit(Navigation.NAVIGATE_TO_TAB, {screen: Screens.SAVED_MESSAGES})}
                     icon='bookmark-outline'
                     label={intl.formatMessage({id: 'screen.saved_messages.title', defaultMessage: 'Saved Messages'})}

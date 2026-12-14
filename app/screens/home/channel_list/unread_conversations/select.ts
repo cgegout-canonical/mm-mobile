@@ -1,12 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {MAX_RECENT_UNREAD_CHANNELS, MAX_RECENT_UNREAD_DMS} from '@constants/canonical';
 import {isUnreadChannel} from '@utils/categories';
-import {isDMorGM} from '@utils/channel';
 
 import type ChannelModel from '@typings/database/models/servers/channel';
 import type MyChannelModel from '@typings/database/models/servers/my_channel';
+
+export type ConversationPanel = 'direct' | 'channels';
 
 export type Conversation = {
     channel: ChannelModel;
@@ -14,52 +14,40 @@ export type Conversation = {
     name: string;
     type: ChannelType;
     shared: boolean;
-    lastPostAt: number;
+    lastActivityAt: number;
+    unread: boolean;
     mentionsCount: number;
 };
 
-export function selectUnreadConversations(
-    channels: ChannelModel[], memberships: MyChannelModel[], settings: Record<string, Partial<ChannelNotifyProps>>,
+export function selectConversations(
+    channels: ChannelModel[], memberships: MyChannelModel[], settings: Record<string, Partial<ChannelNotifyProps>>, limit: number,
 ) {
     const byId = new Map(memberships.map((member) => [member.id, member]));
-    const direct: Conversation[] = [];
-    const channelsList: Conversation[] = [];
+    const personal: Conversation[] = [];
+    const recent: Conversation[] = [];
     for (const channel of channels) {
         const member = byId.get(channel.id);
-        if (!member || channel.deleteAt || !isUnreadChannel(member, settings[channel.id])) {
+        if (!member || channel.deleteAt) {
             continue;
         }
 
-        // Consume each membership once, even when channel records overlap.
         byId.delete(channel.id);
-        const rows = isDMorGM(channel) ? direct : channelsList;
+        const rows = member.mentionsCount > 0 ? personal : recent;
         rows.push({
             channel,
             displayName: channel.displayName,
             name: channel.name,
             type: channel.type,
             shared: channel.shared,
-            lastPostAt: member.lastPostAt,
+            lastActivityAt: member.lastPostAt || channel.createAt,
+            unread: isUnreadChannel(member, settings[channel.id]),
             mentionsCount: member.mentionsCount,
         });
     }
 
-    return {
-        direct: prioritize(direct, MAX_RECENT_UNREAD_DMS),
-        channels: prioritize(channelsList, MAX_RECENT_UNREAD_CHANNELS),
-    };
+    return personal.sort(byActivity).concat(recent.sort(byActivity).slice(0, limit));
 }
 
-function prioritize(rows: Conversation[], limit: number) {
-    rows.sort((a, b) => b.lastPostAt - a.lastPostAt || a.channel.id.localeCompare(b.channel.id));
-    const personal: Conversation[] = [];
-    const other: Conversation[] = [];
-    for (const row of rows) {
-        if (row.mentionsCount > 0) {
-            personal.push(row);
-        } else if (other.length < limit) {
-            other.push(row);
-        }
-    }
-    return personal.concat(other);
+function byActivity(a: Conversation, b: Conversation) {
+    return b.lastActivityAt - a.lastActivityAt || a.channel.id.localeCompare(b.channel.id);
 }

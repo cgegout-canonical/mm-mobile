@@ -21,6 +21,7 @@ const CHANNEL_REQUIRED_ATTRIBUTES = 'channel_required_attributes';
 const CHANNEL_FILES = 'channel_files';
 const CHANNEL_INFO = '(channel_info)';
 const CHANNEL_LIST = 'channel_list';
+const CHANNELS = 'channels';
 const CHANNEL_NOTIFICATION_PREFERENCES = 'channel_notification_preferences';
 const CHANNEL_SHARE = 'channel_share';
 const CHANNEL_SETTINGS = 'channel_settings';
@@ -106,6 +107,7 @@ export default {
     CHANNEL_FILES,
     CHANNEL_INFO,
     CHANNEL_LIST,
+    CHANNELS,
     CHANNEL_NOTIFICATION_PREFERENCES,
     CHANNEL_CONFIGURATION,
     CHANNEL_REQUIRED_ATTRIBUTES,
@@ -237,6 +239,7 @@ export const UNAUTHENTICATED_SCREENS = new Set<string>([
 
 export const HOME_TAB_SCREENS = new Set<string>([
     CHANNEL_LIST,
+    CHANNELS,
     SEARCH,
     MENTIONS,
     SAVED_MESSAGES,

@@ -12,14 +12,14 @@ class HomeScreen {
     testID = {
         channelListTab: 'tab_bar.home.tab',
         searchTab: 'tab_bar.search.tab',
-        mentionsTab: 'tab_bar.mentions.tab',
+        channelsTab: 'tab_bar.channels.tab',
         savedMessagesTab: 'tab_bar.saved_messages.tab',
         accountTab: 'tab_bar.account.tab',
     };
 
     channelListTab = element(by.id(this.testID.channelListTab));
     searchTab = element(by.id(this.testID.searchTab));
-    mentionsTab = element(by.id(this.testID.mentionsTab));
+    channelsTab = element(by.id(this.testID.channelsTab));
     savedMessagesTab = element(by.id(this.testID.savedMessagesTab));
     accountTab = element(by.id(this.testID.accountTab));
 

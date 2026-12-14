@@ -17,7 +17,7 @@ import {isSystemAdmin} from '@utils/user';
 
 import {prepareDeletePost} from './post';
 import {queryRoles} from './role';
-import {observeCurrentChannelId, getCurrentChannelId, observeCurrentUserId, observeConfigBooleanValue} from './system';
+import {observeCurrentChannelId, getCurrentChannelId, observeCurrentTeamId, observeCurrentUserId, observeConfigBooleanValue} from './system';
 import {observeCurrentUser, observeTeammateNameDisplay} from './user';
 
 import type ServerDataOperator from '@database/operator/server_data_operator';
@@ -247,6 +247,14 @@ export const queryAllChannelsInfoForTeam = (database: Database, teamId: string) 
 export const queryAllMyChannel = (database: Database) => {
     return database.get<MyChannelModel>(MY_CHANNEL).query();
 };
+
+export function observeHasChannelsInCurrentTeam(database: Database) {
+    return observeCurrentTeamId(database).pipe(
+        switchMap((id) => (id ? queryAllMyChannelsForTeam(database, id).observeCount(false) : of$(0))),
+        map((count) => count > 0),
+        distinctUntilChanged(),
+    );
+}
 
 export const queryAllMyChannelsForTeam = (database: Database, teamId: string) => {
     return database.get<MyChannelModel>(MY_CHANNEL).query(

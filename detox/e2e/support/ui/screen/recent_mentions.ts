@@ -6,6 +6,7 @@ import {
     PostList,
 } from '@support/ui/component';
 import {
+    AccountScreen,
     ChannelScreen,
     HomeScreen,
     PostOptionsScreen,
@@ -68,25 +69,17 @@ class RecentMentionsScreen {
                 // Force a fresh fetchRecentMentions by leaving + re-entering the tab.
                 await HomeScreen.channelListTab.tap();
                 await wait(timeouts.TWO_SEC);
-                await HomeScreen.mentionsTab.tap();
-                await this.toBeVisible();
+                await this.open();
             }
         }
         /* eslint-enable no-await-in-loop */
     };
 
     open = async () => {
-        // # Open recent mentions screen
-
-        await waitForElementToBeVisible(HomeScreen.mentionsTab, timeouts.TWENTY_SEC);
-
-        await HomeScreen.mentionsTab.tap();
-        try {
-            await waitFor(this.recentMentionsScreen).toExist().withTimeout(timeouts.FIVE_SEC);
-        } catch {
-            await HomeScreen.mentionsTab.tap({x: 1, y: 1});
-        }
-
+        await waitForElementToBeVisible(HomeScreen.accountTab, timeouts.TWENTY_SEC);
+        await HomeScreen.accountTab.tap();
+        await scrollElementIntoView(AccountScreen.mentionsOption, by.id(AccountScreen.testID.accountScrollView));
+        await AccountScreen.mentionsOption.tap();
         return this.toBeVisible();
     };
 
@@ -153,8 +146,7 @@ class RecentMentionsScreen {
             // recentMentionPostListToBeVisible uses, then re-check.
             await HomeScreen.channelListTab.tap();
             await wait(timeouts.TWO_SEC);
-            await HomeScreen.mentionsTab.tap();
-            await this.toBeVisible();
+            await this.open();
             try {
                 await ChannelScreen.assertPostMessageEdited(postId, updatedMessage, 'recent_mentions_page');
             } catch {

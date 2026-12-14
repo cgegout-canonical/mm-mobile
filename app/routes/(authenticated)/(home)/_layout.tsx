@@ -40,6 +40,15 @@ export default function TabLayout() {
                 }}
             />
             <Tabs.Screen
+                name={Screens.CHANNELS}
+                options={{
+                    title: 'Channels',
+                    href: null,
+                    tabBarButtonTestID: 'tab_bar.channels.tab',
+                    freezeOnBlur: true,
+                }}
+            />
+            <Tabs.Screen
                 name={Screens.SEARCH}
                 options={{
                     title: 'Search',

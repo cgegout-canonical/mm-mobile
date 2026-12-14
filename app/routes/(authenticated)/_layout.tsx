@@ -68,7 +68,7 @@ function AuthenticatedLayout() {
                         name='(home)'
                         options={({route}) => {
                             const tab = getFocusedRouteNameFromRoute(route) ?? Screens.CHANNEL_LIST;
-                            const background = tab === Screens.CHANNEL_LIST || tab === Screens.MENTIONS || tab === 'index' ? Canonical.background : theme.sidebarBg;
+                            const background = tab === Screens.CHANNEL_LIST || tab === Screens.CHANNELS || tab === Screens.MENTIONS || tab === 'index' ? Canonical.background : theme.sidebarBg;
                             return {
                                 statusBarBackgroundColor: background,
                                 statusBarStyle: tinycolor(background).isLight() ? 'dark' : 'light',

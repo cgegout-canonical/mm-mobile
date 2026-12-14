@@ -20,7 +20,7 @@ import {queryDisplayNamePreferences} from '@queries/servers/preference';
 import {prepareCommonSystemValues, type PrepareCommonSystemValuesArgs, getCommonSystemValues, getCurrentTeamId, setCurrentChannelId, getCurrentUserId, getConfig, getLicense} from '@queries/servers/system';
 import {addChannelToTeamHistory, addTeamToTeamHistory, getTeamById, removeChannelFromTeamHistory} from '@queries/servers/team';
 import {getCurrentUser, queryUsersById} from '@queries/servers/user';
-import {navigateToRoot, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
+import {navigateToRoot, navigateToScreen, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore} from '@store/navigation_store';
 import {isTablet} from '@utils/helpers';
@@ -95,6 +95,9 @@ export async function switchToChannel(serverUrl: string, channelId: string, team
                         await navigateToRoot();
                     }
                     DeviceEventEmitter.emit(NavigationConstants.NAVIGATION_HOME, Screens.CHANNEL);
+                } else if (NavigationStore.getVisibleScreen() === Screens.CHANNELS) {
+                    // Push on this tab so Back returns to the same channel list and scroll position.
+                    navigateToScreen(Screens.CHANNEL);
                 } else {
                     await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
                     await dismissAllRoutesAndPopToScreen(Screens.CHANNEL);

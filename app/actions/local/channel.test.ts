@@ -5,14 +5,15 @@
 
 import {DeviceEventEmitter} from 'react-native';
 
-import {ActionType, Events, Navigation} from '@constants';
+import {ActionType, Events, Navigation, Screens} from '@constants';
 import {SYSTEM_IDENTIFIERS} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import {getMyChannel} from '@queries/servers/channel';
 import {getPostById, queryPostsInChannel} from '@queries/servers/post';
 import {getCommonSystemValues, getTeamHistory} from '@queries/servers/system';
 import {getTeamChannelHistory} from '@queries/servers/team';
-import {navigateToRoot, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
+import {navigateToRoot, navigateToScreen, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
+import {NavigationStore} from '@store/navigation_store';
 import TestHelper from '@test/test_helper';
 
 import {
@@ -48,11 +49,13 @@ jest.mock('@screens/navigation', () => {
         ...original,
         dismissAllRoutesAndPopToScreen: jest.fn(),
         navigateToRoot: jest.fn(),
+        navigateToScreen: jest.fn(),
     };
 });
 
 jest.mock('@store/navigation_store', () => ({
     NavigationStore: {
+        getVisibleScreen: jest.fn(),
         waitUntilScreenHasLoaded: jest.fn().mockResolvedValue(true),
         isScreenInStack: jest.fn().mockReturnValue(true),
     },
@@ -161,6 +164,18 @@ describe('switchToChannel', () => {
         expect(dismissAllRoutesAndPopToScreen).toHaveBeenCalledTimes(1);
         expect(navigateToRoot).toHaveBeenCalledTimes(0);
         expect(listenerCallback).toHaveBeenCalledTimes(0);
+    });
+
+    it('opens a channel above the Channels tab so Back can return to it', async () => {
+        await operator.handleTeam({teams: [team], prepareRecordsOnly: false});
+        await operator.handleChannel({channels: [channel], prepareRecordsOnly: false});
+        await operator.handleMyChannel({channels: [channel], myChannels: [channelMember], prepareRecordsOnly: false});
+        jest.mocked(NavigationStore.getVisibleScreen).mockReturnValueOnce(Screens.CHANNELS);
+
+        const {error} = await switchToChannel(serverUrl, channelId, teamId);
+        expect(error).toBeUndefined();
+        expect(navigateToScreen).toHaveBeenCalledWith(Screens.CHANNEL);
+        expect(dismissAllRoutesAndPopToScreen).not.toHaveBeenCalled();
     });
 
     it('switch to different channel in same team', async () => {

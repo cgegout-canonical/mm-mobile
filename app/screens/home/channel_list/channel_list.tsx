@@ -19,6 +19,7 @@ import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
 import {useIsTablet} from '@hooks/device';
 import useDidUpdate from '@hooks/did_update';
+import {useTeamsLoading} from '@hooks/teams_loading';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
 import {navigateToScreen} from '@screens/navigation';
 import {NavigationStore, useCurrentScreen} from '@store/navigation_store';
@@ -28,6 +29,7 @@ import {addSentryContext} from '@utils/sentry';
 
 import AdditionalTabletView from './additional_tablet_view';
 import UnreadConversations from './unread_conversations';
+import {useRecoverTeam} from './use_recover_team';
 
 import type {LaunchType} from '@typings/launch';
 
@@ -75,6 +77,8 @@ const ChannelListScreen = (props: ChannelProps) => {
     const currentScreen = useCurrentScreen();
     const insets = useSafeAreaInsets();
     const serverUrl = useServerUrl();
+    const isTeamLoading = useTeamsLoading(serverUrl);
+    useRecoverTeam(props.hasChannels, isTeamLoading, serverUrl);
     const params = route.params as {direction: string};
     const isTabScreen = currentScreen && HOME_TAB_SCREENS.has(currentScreen);
 
@@ -200,6 +204,7 @@ const ChannelListScreen = (props: ChannelProps) => {
                     style={[styles.content, animated]}
                 >
                     <UnreadConversations
+                        panel='direct'
                         isTablet={isTablet}
                         hasChannels={props.hasChannels}
                         currentUserId={props.currentUserId}
