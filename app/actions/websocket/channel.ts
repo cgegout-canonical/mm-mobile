@@ -16,17 +16,20 @@ import {invalidateRedactionForChannelMembership} from '@actions/websocket/access
 import {loadCallForChannel, leaveCall} from '@calls/actions/calls';
 import {userLeftChannelErr, userRemovedFromChannelErr} from '@calls/errors';
 import {getCurrentCall} from '@calls/state';
-import {Events, General} from '@constants';
+import {Events, General, Screens} from '@constants';
 import DatabaseManager from '@database/manager';
+import {getLastViewedChannelIdAndServer} from '@queries/app/global';
 import {deleteChannelMembership, getChannelById, getMyChannel, prepareMyChannelsForTeam, getCurrentChannel} from '@queries/servers/channel';
 import {canViewArchivedChannels, getCurrentChannelId, getCurrentTeamId, getCurrentUserId, setCurrentTeamId} from '@queries/servers/system';
 import {getCurrentUser, getTeammateNameDisplay, getUserById} from '@queries/servers/user';
 import EphemeralStore from '@store/ephemeral_store';
+import {NavigationStore} from '@store/navigation_store';
 import MyChannelModel from '@typings/database/models/servers/my_channel';
+import {isTablet} from '@utils/helpers';
 import {logDebug} from '@utils/log';
 import {haveSameRoles} from '@utils/user';
 
-import type {Model} from '@nozbe/watermelondb';
+import type {Database, Model} from '@nozbe/watermelondb';
 import type {RevokedFile} from '@typings/database/database';
 
 // Received when current user created a channel in a different client
@@ -141,16 +144,35 @@ export async function handleChannelUpdatedEvent(serverUrl: string, msg: any) {
     }
 }
 
+async function getLocalChannelView(database: Database, serverUrl: string) {
+    if (await DatabaseManager.getActiveServerUrl() !== serverUrl) {
+        return () => false;
+    }
+
+    let visibleChannelId: string | undefined;
+    const screen = NavigationStore.getVisibleScreen();
+    if (screen === Screens.CHANNEL) {
+        visibleChannelId = await getCurrentChannelId(database);
+    } else if (screen === Screens.CHANNEL_LIST && isTablet()) {
+        // The tablet Home pane can host a channel, Threads, Drafts, or Playbooks.
+        // Channel registers its mounted ID and removes it when another pane takes its place.
+        const mounted = await getLastViewedChannelIdAndServer();
+        if (mounted?.server_url === serverUrl) {
+            visibleChannelId = mounted.channel_id;
+        }
+    }
+
+    return (id: string) => id === visibleChannelId || EphemeralStore.isSwitchingToChannel(id);
+}
+
 export async function handleChannelViewedEvent(serverUrl: string, msg: any) {
     try {
         const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
 
         const {channel_id: channelId} = msg.data;
 
-        const activeServerUrl = await DatabaseManager.getActiveServerUrl();
-        const currentChannelId = await getCurrentChannelId(database);
-
-        if (activeServerUrl !== serverUrl || (currentChannelId !== channelId && !EphemeralStore.isSwitchingToChannel(channelId))) {
+        const isViewedLocally = await getLocalChannelView(database, serverUrl);
+        if (!isViewedLocally(channelId)) {
             await markChannelAsViewed(serverUrl, channelId);
         }
     } catch {
@@ -164,12 +186,11 @@ export async function handleMultipleChannelsViewedEvent(serverUrl: string, msg: 
 
         const {channel_times: channelTimes} = msg.data;
 
-        const activeServerUrl = await DatabaseManager.getActiveServerUrl();
-        const currentChannelId = await getCurrentChannelId(database);
+        const isViewedLocally = await getLocalChannelView(database, serverUrl);
 
         const promises: Array<ReturnType<typeof markChannelAsViewed>> = [];
         for (const id of Object.keys(channelTimes)) {
-            if (activeServerUrl === serverUrl && (currentChannelId === id || EphemeralStore.isSwitchingToChannel(id))) {
+            if (isViewedLocally(id)) {
                 continue;
             }
             promises.push(markChannelAsViewed(serverUrl, id, false, true));

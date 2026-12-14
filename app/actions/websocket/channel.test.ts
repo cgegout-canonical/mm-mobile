@@ -11,13 +11,16 @@ import {fetchUsersByIds, updateUsersNoLongerVisible} from '@actions/remote/user'
 import {invalidateRedactionForChannelMembership} from '@actions/websocket/access_control';
 import {leaveCall} from '@calls/actions/calls';
 import {getCurrentCall} from '@calls/state';
-import {General} from '@constants';
+import {General, Screens} from '@constants';
 import DatabaseManager from '@database/manager';
+import * as appGlobals from '@queries/app/global';
 import {deleteChannelMembership, getChannelById, getCurrentChannel, getMyChannel, prepareMyChannelsForTeam} from '@queries/servers/channel';
 import {setCurrentTeamId, getCurrentChannelId, getCurrentTeamId, getCurrentUserId, canViewArchivedChannels} from '@queries/servers/system';
 import {getCurrentUser, getTeammateNameDisplay, getUserById} from '@queries/servers/user';
 import EphemeralStore from '@store/ephemeral_store';
+import {NavigationStore} from '@store/navigation_store';
 import TestHelper from '@test/test_helper';
+import * as helpers from '@utils/helpers';
 
 import {handleChannelCreatedEvent, handleChannelUnarchiveEvent, handleChannelConvertedEvent, handleChannelUpdatedEvent, handleChannelViewedEvent, handleMultipleChannelsViewedEvent, handleChannelMemberUpdatedEvent, handleChannelDeletedEvent, handleDirectAddedEvent, handleUserAddedToChannelEvent, handleUserRemovedFromChannelEvent} from './channel';
 
@@ -90,6 +93,7 @@ describe('WebSocket Channel Actions', () => {
 
     afterEach(async () => {
         await DatabaseManager.destroyServerDatabase(serverUrl);
+        NavigationStore.reset();
         jest.restoreAllMocks();
     });
 
@@ -286,7 +290,67 @@ describe('WebSocket Channel Actions', () => {
         });
     });
 
+    function showScreen(screen: string) {
+        NavigationStore.updateFromNavigationState({
+            key: 'root',
+            type: 'stack',
+            stale: false,
+            index: 0,
+            routeNames: [screen],
+            routes: [{key: screen + '-test', name: screen}],
+        });
+    }
+
+    describe.each(['single', 'batch'] as const)('%s channel-view read receipt', (event) => {
+        beforeEach(() => {
+            jest.mocked(getCurrentChannelId).mockResolvedValue(channelId);
+            jest.mocked(EphemeralStore.isSwitchingToChannel).mockReturnValue(false);
+            jest.mocked(markChannelAsViewed).mockResolvedValue({member: TestHelper.fakeMyChannelModel({id: channelId})});
+            jest.spyOn(operator, 'batchRecords').mockResolvedValue();
+        });
+
+        const receive = () => (event === 'single' ? handleChannelViewedEvent(serverUrl, msg) :
+            handleMultipleChannelsViewedEvent(serverUrl, {data: {channel_times: {[channelId]: 123}}}));
+
+        it.each([Screens.CHANNEL_LIST, Screens.CHANNELS])('applies a remote read of the last selected conversation while on %s', async (screen) => {
+            jest.spyOn(helpers, 'isTablet').mockReturnValue(false);
+            showScreen(screen);
+            await receive();
+            const args = event === 'single' ? [serverUrl, channelId] : [serverUrl, channelId, false, true];
+            expect(markChannelAsViewed).toHaveBeenCalledWith(...args);
+        });
+
+        it('skips a channel currently opening on the active server', async () => {
+            showScreen(Screens.CHANNELS);
+            jest.mocked(EphemeralStore.isSwitchingToChannel).mockReturnValue(true);
+            await receive();
+            expect(markChannelAsViewed).not.toHaveBeenCalled();
+        });
+
+        it('applies another server’s read receipt even if the same ID is open or switching locally', async () => {
+            showScreen(Screens.CHANNEL);
+            jest.mocked(EphemeralStore.isSwitchingToChannel).mockReturnValue(true);
+            jest.mocked(DatabaseManager.getActiveServerUrl).mockResolvedValue('another.server');
+            await receive();
+            expect(markChannelAsViewed).toHaveBeenCalled();
+        });
+
+        it('protects the channel in the tablet Home pane only while that pane shows it', async () => {
+            showScreen(Screens.CHANNEL_LIST);
+            jest.spyOn(helpers, 'isTablet').mockReturnValue(true);
+            const mounted = jest.spyOn(appGlobals, 'getLastViewedChannelIdAndServer');
+            mounted.mockResolvedValue({server_url: serverUrl, channel_id: channelId});
+            await receive();
+            expect(markChannelAsViewed).not.toHaveBeenCalled();
+            mounted.mockResolvedValue(null);
+            await receive();
+            expect(markChannelAsViewed).toHaveBeenCalled();
+        });
+    });
+
     describe('handleChannelViewedEvent', () => {
+        beforeEach(() => showScreen(Screens.CHANNEL));
+
         it('should handle channel viewed event', async () => {
             (DatabaseManager.getActiveServerUrl as jest.Mock).mockResolvedValue(serverUrl);
             (getCurrentChannelId as jest.Mock).mockResolvedValue('different_channel_id');
@@ -310,6 +374,8 @@ describe('WebSocket Channel Actions', () => {
     });
 
     describe('handleMultipleChannelsViewedEvent', () => {
+        beforeEach(() => showScreen(Screens.CHANNEL));
+
         it('should handle multiple channels viewed event', async () => {
             msg.data.channel_times = {channel_id_1: 123, channel_id_2: 456};
             (DatabaseManager.getActiveServerUrl as jest.Mock).mockResolvedValue(serverUrl);

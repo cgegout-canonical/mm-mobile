@@ -8,10 +8,12 @@ import {renderWithEverything} from '@test/intl-test-helper';
 import TestHelper from '@test/test_helper';
 
 import ChannelListScreen from './channel_list';
+import ConversationPanel from './unread_conversations';
 
 import type {Database} from '@nozbe/watermelondb';
 
 jest.mock('@managers/performance_metrics_manager');
+jest.mock('./unread_conversations', () => jest.fn(() => null));
 jest.mock('@react-navigation/native', () => ({
     useIsFocused: () => true,
     useNavigation: () => ({isFocused: () => true}),
@@ -50,10 +52,11 @@ describe('performance metrics', () => {
         await TestHelper.tearDown(serverUrl);
     });
 
-    it('finish load on load', async () => {
+    it('shows Direct Messages and finishes the Home load metric', async () => {
         const props = getBaseProps();
         renderWithEverything(<ChannelListScreen {...props}/>, {database, serverUrl});
         await act(async () => {
+            expect(jest.mocked(ConversationPanel).mock.calls[0][0].panel).toBe('direct');
             expect(PerformanceMetricsManager.finishLoad).toHaveBeenCalledWith('HOME', serverUrl);
         });
     });

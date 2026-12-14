@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {markChannelAsViewed} from '@actions/local/channel';
 import {General} from '@constants';
 import DatabaseManager from '@database/manager';
 import {getMyChannel, prepareAllMyChannels} from '@queries/servers/channel';
@@ -55,9 +56,13 @@ describe('reactive conversation panels', () => {
             expect(channels.map((r) => [r.channel.id, r.unread])).toEqual([['one', false], ['two', true]]);
             await sync('one', 12, 0, 3, true);
             expect(channels.map((r) => [r.channel.id, r.mentionsCount])).toEqual([['one', 3], ['two', 0]]);
-            await sync('one', 12, 10, 0, true);
-            await sync('two', 10, 10, 0, false);
-            expect(channels.map((r) => [r.channel.id, r.unread])).toEqual([['one', false], ['two', false]]);
+
+            // Opening a conversation writes only MyChannel; Channel and settings stay unchanged.
+            await markChannelAsViewed(server, 'two');
+            await sync('two', 18, 10, 0, false);
+            expect(channels.map((r) => r.channel.id)).toEqual(['one', 'two']);
+            await markChannelAsViewed(server, 'one');
+            expect(channels.map((r) => [r.channel.id, r.mentionsCount, r.unread])).toEqual([['two', 0, false], ['one', 0, false]]);
             await sync('dm', 14, 8, 2, false, General.DM_CHANNEL);
             expect(direct.map((r) => [r.channel.id, r.mentionsCount])).toEqual([['dm', 2], ['group', 1]]);
             await sync('dm', 14, 10, 0, false, General.DM_CHANNEL);
