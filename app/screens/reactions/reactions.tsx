@@ -5,10 +5,10 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 
 import {Screens} from '@constants';
 import BottomSheet from '@screens/bottom_sheet';
-import {getEmojiFirstAlias} from '@utils/emoji/helpers';
 
 import EmojiAliases from './emoji_aliases';
 import EmojiBar from './emoji_bar';
+import {groupReactions, orderEmojiTabs} from './group_reactions';
 import ReactorsList from './reactors_list';
 
 import type ReactionModel from '@typings/database/models/servers/reaction';
@@ -20,41 +20,18 @@ type Props = {
     reactions?: ReactionModel[];
 }
 
-function getSortedReactions(reactions: ReactionModel[] | undefined, prevSortedReactions: string[]): string[] {
-    const rs = reactions?.map((r) => getEmojiFirstAlias(r.emojiName));
-    const sorted = new Set([...prevSortedReactions]);
-    const added = rs?.filter((r) => !sorted.has(r));
-    added?.forEach(sorted.add, sorted);
-    const removed = [...sorted].filter((s) => !rs?.includes(s));
-    removed.forEach(sorted.delete, sorted);
-    return Array.from(sorted);
-}
-
 const Reactions = ({initialEmoji, location, reactions}: Props) => {
-    const [sortedReactions, setSortedReactions] = useState(Array.from(new Set(reactions?.map((r) => getEmojiFirstAlias(r.emojiName)))));
+    const reactionsByName = useMemo(() => groupReactions(reactions), [reactions]);
+    const [sortedReactions, setSortedReactions] = useState(() => Array.from(reactionsByName.keys()));
     const [index, setIndex] = useState(() => Math.max(0, sortedReactions.indexOf(initialEmoji)));
-
-    const reactionsByName = useMemo(() => {
-        return reactions?.reduce((acc, reaction) => {
-            const emojiAlias = getEmojiFirstAlias(reaction.emojiName);
-            if (acc.has(emojiAlias)) {
-                const rs = acc.get(emojiAlias);
-                // eslint-disable-next-line max-nested-callbacks
-                const present = rs!.findIndex((r) => r.userId === reaction.userId) > -1;
-                if (!present) {
-                    rs!.push(reaction);
-                }
-            } else {
-                acc.set(emojiAlias, [reaction]);
-            }
-
-            return acc;
-        }, new Map<string, ReactionModel[]>());
-    }, [reactions]);
+    const emojiAlias = sortedReactions[index];
+    const reactors = useMemo(() => {
+        const group = reactionsByName.get(emojiAlias);
+        return group && Array.from(group.values());
+    }, [emojiAlias, reactionsByName]);
 
     const renderContent = useCallback(() => {
-        const emojiAlias = sortedReactions[index];
-        if (!emojiAlias || !reactionsByName) {
+        if (!reactors) {
             return null;
         }
 
@@ -70,18 +47,18 @@ const Reactions = ({initialEmoji, location, reactions}: Props) => {
                 <ReactorsList
                     key={emojiAlias}
                     location={location}
-                    reactions={reactionsByName.get(emojiAlias)!}
+                    reactions={reactors}
                 />
             </>
         );
-    }, [index, location, reactionsByName, sortedReactions]);
+    }, [emojiAlias, location, reactionsByName, reactors, sortedReactions]);
 
     useEffect(() => {
         // This helps keep the reactions in the same position at all times until unmounted
         setSortedReactions((prevSortedReactions) => {
-            return getSortedReactions(reactions, prevSortedReactions);
+            return orderEmojiTabs(reactionsByName, prevSortedReactions);
         });
-    }, [reactions]);
+    }, [reactionsByName]);
 
     return (
         <BottomSheet

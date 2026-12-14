@@ -10,11 +10,11 @@ import useDidMount from '@hooks/did_mount';
 
 import Item from './item';
 
-import type ReactionModel from '@typings/database/models/servers/reaction';
+import type {ReactionsByName} from '../group_reactions';
 
 type Props = {
     emojiSelected: string;
-    reactionsByName: Map<string, ReactionModel[]>;
+    reactionsByName: ReactionsByName;
     setIndex: (idx: number) => void;
     sortedReactions: string[];
 }
@@ -62,7 +62,7 @@ const EmojiBar = ({emojiSelected, reactionsByName, setIndex, sortedReactions}: P
     const renderItem = useCallback(({item}: ListRenderItemInfo<string>) => {
         return (
             <Item
-                count={reactionsByName.get(item)?.length || 0}
+                count={reactionsByName.get(item)?.size || 0}
                 emojiName={item}
                 highlight={item === emojiSelected}
                 onPress={onPress}
