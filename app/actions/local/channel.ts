@@ -423,11 +423,17 @@ export async function updateChannelsDisplayName(serverUrl: string, channels: Cha
         const preferences = await queryDisplayNamePreferences(database, Preferences.NAME_NAME_FORMAT).fetch();
         const displaySettings = getTeammateNameDisplaySetting(preferences, config.LockTeammateNameDisplay, config.TeammateNameDisplay, license);
         const models: Model[] = [];
+        const usersById = new Map<string, User>();
+        for (const user of users) {
+            if (!usersById.has(user.id)) {
+                usersById.set(user.id, user);
+            }
+        }
         for await (const channel of channels) {
             let newDisplayName = '';
             if (channel.type === General.DM_CHANNEL) {
                 const otherUserId = getUserIdFromChannelName(currentUser.id, channel.name);
-                const user = users.find((u) => u.id === otherUserId);
+                const user = usersById.get(otherUserId);
                 newDisplayName = displayUsername(user, currentUser.locale, displaySettings, false);
             } else {
                 const dbProfiles = await queryUsersOnChannel(database, channel.id).fetch();

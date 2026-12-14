@@ -1050,6 +1050,22 @@ describe('updateChannelsDisplayName', () => {
         expect(error).toBeUndefined();
     });
 
+    it('uses the first supplied profile for a DM and keeps the name when a profile is missing', async () => {
+        const missingProfileChannel = {...dmChannel, id: 'missing-profile', name: 'userid__absent', display_name: 'Saved name'};
+        const channels = await operator.handleChannel({channels: [missingProfileChannel, dmChannel], prepareRecordsOnly: false});
+        await operator.handleUsers({users: [user], prepareRecordsOnly: false});
+        await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user.id}], prepareRecordsOnly: false});
+        const batch = jest.spyOn(operator, 'batchRecords');
+        const result = await updateChannelsDisplayName(serverUrl, channels, [user2, {...user2, username: 'duplicate'}], true);
+
+        expect(result.error).toBeUndefined();
+        expect(result.models?.map((model) => model.id)).toEqual([dmChannel.id]);
+        expect(channels[0].displayName).toBe('Saved name');
+        expect(channels[1].displayName).toBe(user2.username);
+        expect(batch).not.toHaveBeenCalled();
+        await operator.batchRecords(result.models!, 'test');
+    });
+
     it('update channels display name', async () => {
         const channelModels = await operator.handleChannel({channels: [dmChannel, gmChannel], prepareRecordsOnly: false});
         await operator.handleUsers({users: [user, user2, user3], prepareRecordsOnly: false});
