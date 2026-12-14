@@ -87,11 +87,6 @@ if (System.getenv("SENTRY_ENABLED") == "true") {
 def enableSeparateBuildPerCPUArchitecture = project.hasProperty('separateApk') ? project.property('separateApk').toBoolean() : false
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
- */
-def enableProguardInReleaseBuilds = false
-
-/**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
  * For example, to use the international variant, you can use:
@@ -170,9 +165,11 @@ android {
         def useReleaseKey = project.hasProperty('MATTERMOST_RELEASE_STORE_FILE')
 
         release {
-            minifyEnabled enableProguardInReleaseBuilds
+            minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
-            proguardFile "${rootProject.projectDir}/../node_modules/detox/android/detox/proguard-rules-app.pro"
+            if (android.testBuildType == "release" && rootProject.findProject(':detox') != null) {
+                proguardFile rootProject.project(':detox').file('proguard-rules-app.pro')
+            }
             if (useReleaseKey) {
                 signingConfig signingConfigs.release
                 if (intuneEnabled) {

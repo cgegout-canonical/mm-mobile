@@ -1,13 +1,18 @@
-# Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in /usr/local/Cellar/android-sdk/24.3.3/tools/proguard/proguard-android.txt
-# You can edit the include path and order by changing the proguardFiles
-# directive in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Keep class and member names stable for native and reflective consumers.
+-dontobfuscate
 
-# Add any project specific keep options here:
+# MainActivity restores this callback after default back navigation.
+-keepclassmembers class com.facebook.react.ReactActivity {
+    androidx.activity.OnBackPressedCallback mBackPressedCallback;
+}
+
+# The native default TurboModule manager references this Java type.
+-keep class com.facebook.react.runtime.cxxreactpackage.CxxReactPackage { *; }
+
+# Pdfium constructs links and throws these exceptions directly from JNI.
+-keep class com.mattermost.pdfium.model.PdfLink { <init>(...); }
+-keep class com.mattermost.pdfium.exceptions.* extends java.lang.Exception { <init>(...); }
+
 -keepattributes InnerClasses
 
 -keep class io.jsonwebtoken.** { *; }
