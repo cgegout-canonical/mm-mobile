@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useManagedConfig} from '@mattermost/react-native-emm';
 import {useIsFocused, useNavigation, useRoute} from '@react-navigation/native';
 import React, {useCallback, useEffect} from 'react';
 import {useIntl} from 'react-intl';
@@ -14,11 +13,10 @@ import {refetchCurrentUser} from '@actions/remote/user';
 import FloatingCallContainer from '@calls/components/floating_call_container';
 import AnnouncementBanner from '@components/announcement_banner';
 import ConnectionBanner from '@components/connection_banner';
-import TeamSidebar from '@components/team_sidebar';
 import {Screens} from '@constants';
+import {Canonical} from '@constants/canonical';
 import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
-import {useTheme} from '@context/theme';
 import {useIsTablet} from '@hooks/device';
 import useDidUpdate from '@hooks/did_update';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
@@ -29,16 +27,13 @@ import {tryRunAppReview} from '@utils/reviews';
 import {addSentryContext} from '@utils/sentry';
 
 import AdditionalTabletView from './additional_tablet_view';
-import CategoriesList from './categories_list';
-import Servers from './servers';
+import UnreadConversations from './unread_conversations';
 
 import type {LaunchType} from '@typings/launch';
 
 type ChannelProps = {
     hasChannels: boolean;
-    isCRTEnabled: boolean;
     hasTeams: boolean;
-    hasMoreThanOneTeam: boolean;
     isLicensed: boolean;
     showToS: boolean;
     launchType: LaunchType;
@@ -71,8 +66,6 @@ let backPressTimeout: NodeJS.Timeout|undefined;
 let hasRendered = false;
 
 const ChannelListScreen = (props: ChannelProps) => {
-    const theme = useTheme();
-    const managedConfig = useManagedConfig<ManagedConfig>();
     const intl = useIntl();
 
     const isTablet = useIsTablet();
@@ -83,14 +76,13 @@ const ChannelListScreen = (props: ChannelProps) => {
     const insets = useSafeAreaInsets();
     const serverUrl = useServerUrl();
     const params = route.params as {direction: string};
-    const canAddOtherServers = managedConfig?.allowOtherServers !== 'false';
     const isTabScreen = currentScreen && HOME_TAB_SCREENS.has(currentScreen);
 
     const handleBackPress = useCallback(() => {
         const focused = navigation.isFocused();
 
-        if (isMainActivity()) {
-            if (!backPressedCount && focused) {
+        if (isMainActivity() && focused) {
+            if (!backPressedCount) {
                 backPressedCount++;
                 ToastAndroid.show(intl.formatMessage({
                     id: 'mobile.android.back_handler_exit',
@@ -134,8 +126,8 @@ const ChannelListScreen = (props: ChannelProps) => {
     }, [isFocused, isTabScreen, params]);
 
     const top = useAnimatedStyle(() => {
-        return {height: insets.top, backgroundColor: theme.sidebarBg};
-    }, [theme, insets.top]);
+        return {height: insets.top, backgroundColor: Canonical.background};
+    }, [insets.top]);
 
     useEffect(() => {
         if (props.currentTeamId) {
@@ -204,19 +196,13 @@ const ChannelListScreen = (props: ChannelProps) => {
             <AnnouncementBanner/>
             }
             <View style={styles.content}>
-                {canAddOtherServers && <Servers/>}
                 <Animated.View
                     style={[styles.content, animated]}
                 >
-                    <TeamSidebar
-                        iconPad={canAddOtherServers}
-                        hasMoreThanOneTeam={props.hasMoreThanOneTeam}
-                    />
-                    <CategoriesList
-                        iconPad={canAddOtherServers && !props.hasMoreThanOneTeam}
-                        isCRTEnabled={props.isCRTEnabled}
-                        moreThanOneTeam={props.hasMoreThanOneTeam}
+                    <UnreadConversations
+                        isTablet={isTablet}
                         hasChannels={props.hasChannels}
+                        currentUserId={props.currentUserId}
                     />
                     {isTablet && props.hasChannels &&
                     <AdditionalTabletView/>

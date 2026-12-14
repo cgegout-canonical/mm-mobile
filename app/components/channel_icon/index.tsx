@@ -13,6 +13,7 @@ import {typography} from '@utils/typography';
 import DmAvatar from './dm_avatar';
 
 type ChannelIconProps = {
+    color?: string;
     hasDraft?: boolean;
     isActive?: boolean;
     isArchived?: boolean;
@@ -87,7 +88,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
 });
 
 const ChannelIcon = ({
-    hasDraft = false, isActive = false, isArchived = false,
+    color, hasDraft = false, isActive = false, isArchived = false,
     isOnCenterBg = false, isUnread = false, isMuted = false,
     membersCount = 0, name,
     shared, size = 12, style, testID, type,
@@ -135,7 +136,7 @@ const ChannelIcon = ({
         unreadIcon,
         activeIcon,
         commonStyles,
-        {fontSize: size},
+        color ? {fontSize: size, color} : {fontSize: size},
     ];
 
     let icon = null;

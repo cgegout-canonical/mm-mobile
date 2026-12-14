@@ -10,7 +10,6 @@ import {queryAllMyChannelsForTeam} from '@queries/servers/channel';
 import {observeCurrentTeamId, observeCurrentUserId, observeLicense} from '@queries/servers/system';
 import {queryMyTeams} from '@queries/servers/team';
 import {observeShowToS} from '@queries/servers/terms_of_service';
-import {observeIsCRTEnabled} from '@queries/servers/thread';
 import {observeCurrentUser} from '@queries/servers/user';
 
 import ChannelsList from './channel_list';
@@ -30,13 +29,8 @@ const enhanced = withObservables([], ({database}: WithDatabaseArgs) => {
     );
 
     return {
-        isCRTEnabled: observeIsCRTEnabled(database),
         hasTeams: teamsCount.pipe(
             switchMap((v) => of$(v > 0)),
-            distinctUntilChanged(),
-        ),
-        hasMoreThanOneTeam: teamsCount.pipe(
-            switchMap((v) => of$(v > 1)),
             distinctUntilChanged(),
         ),
         hasChannels: observeCurrentTeamId(database).pipe(

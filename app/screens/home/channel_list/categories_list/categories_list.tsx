@@ -1,12 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {DeviceEventEmitter, FlatList, useWindowDimensions, type LayoutChangeEvent} from 'react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
 import {SafeAreaView, type Edge} from 'react-native-safe-area-context';
 
-import {handleTeamChange} from '@actions/remote/team';
 import AgentsButton from '@agents/components/agents_button';
 import {ROW_HEIGHT} from '@components/channel_item/channel_item';
 import DraftsButton from '@components/drafts_buttton';
@@ -16,14 +15,13 @@ import {Events, Screens} from '@constants';
 import {TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
-import DatabaseManager from '@database/manager';
 import {useIsTablet} from '@hooks/device';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import {useTeamsLoading} from '@hooks/teams_loading';
 import PlaybooksButton from '@playbooks/components/playbooks_button';
-import {getDefaultTeamId} from '@queries/servers/team';
-import {logDebug} from '@utils/log';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+
+import {useRecoverTeam} from '../use_recover_team';
 
 import Categories from './categories';
 import ChannelListHeader from './header';
@@ -87,30 +85,7 @@ const CategoriesList = ({
     const [activeScreen, setActiveScreen] = useState<ScreenType>(isTablet && lastChannelId ? lastChannelId : Screens.CHANNEL);
     const [listHeight, setListHeight] = useState(0);
 
-    const healedRef = useRef(false);
-    useEffect(() => {
-        if (hasChannels) {
-            healedRef.current = false; // reset on recovery
-            return;
-        }
-        if (isTeamLoading || healedRef.current) {
-            return;
-        }
-        healedRef.current = true;
-        (async () => {
-            try {
-                const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
-                const defaultTeamId = await getDefaultTeamId(database);
-                if (defaultTeamId) {
-                    logDebug('CategoriesList: self-healing missing currentTeamId', {serverUrl, defaultTeamId});
-                    await handleTeamChange(serverUrl, defaultTeamId);
-                }
-            } catch (e) {
-                logDebug('CategoriesList: self-heal failed', e);
-                healedRef.current = false; // allow another attempt
-            }
-        })();
-    }, [hasChannels, isTeamLoading, serverUrl]);
+    useRecoverTeam(hasChannels, isTeamLoading, serverUrl);
 
     useEffect(() => {
         if (isTablet) {
