@@ -3,10 +3,12 @@ package com.mattermost.rnbeta
 
 import android.annotation.SuppressLint
 import android.app.Application
+import android.graphics.Typeface
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import com.facebook.react.PackageList
+import com.facebook.react.common.assets.ReactFontManager
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
@@ -46,12 +48,15 @@ class MainApplication : Application(), ReactApplication, INotificationsApplicati
             packageList = PackageList(this).packages.apply {
                 add(WatermelonDBJSIPackage())
             },
-            jsMainModulePath = "index"
+            jsMainModulePath = "index",
+            useDevSupport = BuildConfig.DEBUG && !BuildConfig.STANDALONE_DEBUG
         )
     }
 
     override fun onCreate() {
         super.onCreate()
+
+        installTypography()
 
         // Initialize Sentry early for native crash reporting
         RNSentrySDK.init(this)
@@ -78,6 +83,27 @@ class MainApplication : Application(), ReactApplication, INotificationsApplicati
 
         loadReactNative(this)
         ApplicationLifecycleDispatcher.onApplicationCreate(this)
+    }
+
+    private fun installTypography() {
+        val ubuntu = resources.getFont(R.font.ubuntu)
+        val fonts = ReactFontManager.getInstance()
+        fonts.addCustomFont("Ubuntu", ubuntu)
+        // Older shared components and stored styles request these named faces.
+        // Register each style so Android resolves them through the same variable family.
+        val weights = mapOf(
+            "OpenSans" to 400, "Open Sans" to 400, "Metropolis" to 400,
+            "OpenSans-Light" to 300, "Metropolis-Light" to 300,
+            "OpenSans-SemiBold" to 600, "Metropolis-SemiBold" to 600,
+            "OpenSans-Bold" to 700, "OpenSans-Italic" to 400,
+        )
+        for ((face, weight) in weights) {
+            for (style in Typeface.NORMAL..Typeface.BOLD_ITALIC) {
+                val styledWeight = if ((style and Typeface.BOLD) != 0) maxOf(weight, 700) else weight
+                val italic = face.endsWith("-Italic") || (style and Typeface.ITALIC) != 0
+                fonts.setTypeface(face, style, Typeface.create(ubuntu, styledWeight, italic))
+            }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

@@ -25,6 +25,11 @@ cd android
 
 The standalone APK is `android/app/build/outputs/apk/release/app-release.apk`. Gradle uses the local debug key unless you configure a release signing key. To inspect the packaged ABIs, run `unzip -Z1 app/build/outputs/apk/release/app-release.apk | cut -d/ -f1,2 | sort -u | grep '^lib/'` from `android/`. The only native library directory should be `lib/arm64-v8a`.
 
+For a debuggable APK that also runs offline without Metro, run
+`./gradlew :app:assembleDebug -PstandaloneDebug=true` from `android/`.
+Install `app/build/outputs/apk/debug/app-debug.apk` on an ARM64 Android device.
+The regular debug build continues to use Metro for local development.
+
 # How to Contribute
 
 ### Testing

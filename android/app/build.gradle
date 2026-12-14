@@ -29,6 +29,8 @@ apply plugin: "com.facebook.react"
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 
+def standaloneDebug = providers.gradleProperty("standaloneDebug").map { it.toBoolean() }.getOrElse(false)
+
  react {
     /* Folders */
     //   The root of your project, i.e. where "package.json" lives. Default is '../..'
@@ -43,7 +45,9 @@ apply plugin: "com.facebook.react"
     //   The list of variants to that are debuggable. For those we're going to
     //   skip the bundling of the JS bundle and the assets. By default is just 'debug'.
     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
-    // debuggableVariants = ["liteDebug", "prodDebug"]
+    if (standaloneDebug) {
+        debuggableVariants = []
+    }
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
     // nodeExecutableAndArgs = ["node"]
@@ -128,6 +132,7 @@ android {
         versionName "2.47.0"
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        buildConfigField "boolean", "STANDALONE_DEBUG", standaloneDebug.toString()
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
 
         // Detox is included as a source subproject (see android/settings.gradle).
