@@ -1,0 +1,22 @@
+diff --git a/node_modules/@mattermost/react-native-network-client/android/src/main/java/com/mattermost/networkclient/WebSocketEventListener.kt b/node_modules/@mattermost/react-native-network-client/android/src/main/java/com/mattermost/networkclient/WebSocketEventListener.kt
+--- a/node_modules/@mattermost/react-native-network-client/android/src/main/java/com/mattermost/networkclient/WebSocketEventListener.kt
++++ b/node_modules/@mattermost/react-native-network-client/android/src/main/java/com/mattermost/networkclient/WebSocketEventListener.kt
+@@ -11,2 +11,3 @@
+ import org.json.JSONObject
++import java.io.IOException
+ import java.net.ConnectException
+@@ -14,3 +15,4 @@
+ import java.net.URI
+-
++import javax.net.ssl.SSLException
++
+ class WebSocketEventListener(private val uri: URI) : WebSocketListener() {
+@@ -58,2 +60,8 @@
+         sendJSEvent(WebSocketEvents.ERROR_EVENT.event, data)
++
++        // An unsuccessful transport handshake is terminal in OkHttp. Notify the JS
++        // client that it can reopen this socket using its existing retry backoff.
++        if (response == null && t is IOException && t !is SSLException) {
++            onClosed(webSocket, 1006, t.localizedMessage ?: "connection lost")
++        }
+     }
