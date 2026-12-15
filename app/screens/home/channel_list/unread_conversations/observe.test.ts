@@ -20,7 +20,7 @@ describe('reactive conversation panels', () => {
         await DatabaseManager.deleteServerDatabase(server);
     });
 
-    it('keeps all personal notifications plus 20 recent DMs or 40 recent joined channels', async () => {
+    it('keeps all personal notifications plus 30 recent DMs or 40 recent joined channels', async () => {
         await DatabaseManager.init([server]);
         const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(server);
         const channels: Channel[] = [];
@@ -37,7 +37,7 @@ describe('reactive conversation panels', () => {
         const expected = (size: number) => [2, 1, ...Array.from({length: size}, (_, i) => 45 - i)];
         const direct = await firstValueFrom(observeConversations(database, 'direct'));
         const joined = await firstValueFrom(observeConversations(database, 'channels'));
-        expect(direct.map((r) => r.lastActivityAt)).toEqual(expected(20));
+        expect(direct.map((r) => r.lastActivityAt)).toEqual(expected(30));
         expect(joined.map((r) => r.lastActivityAt)).toEqual(expected(40));
     });
 
