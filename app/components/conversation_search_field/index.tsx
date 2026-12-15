@@ -7,7 +7,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 import CompassIcon from '@components/compass_icon';
 import {Screens} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {Canonical, CanonicalPanel} from '@constants/canonical';
 import {useTheme} from '@context/theme';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {navigateToScreen} from '@screens/navigation';
@@ -30,10 +30,17 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 10,
     },
+    darkField: {backgroundColor: CanonicalPanel.field, borderColor: CanonicalPanel.border},
+    darkLabel: {color: CanonicalPanel.text},
     label: {fontFamily: 'Ubuntu', fontSize: 16, color: Canonical.text, flexShrink: 1},
 });
 
-export default function ConversationSearchField() {
+type Props = {
+    dark?: boolean;
+    listAction?: {label: string; onPress: () => void};
+};
+
+export default function ConversationSearchField({dark = false, listAction}: Props) {
     const theme = useTheme();
     const {formatMessage} = useIntl();
     const label = formatMessage({id: 'canonical.search.conversations', defaultMessage: 'Search people and channels'});
@@ -42,18 +49,24 @@ export default function ConversationSearchField() {
     return (
         <Pressable
             accessibilityLabel={label}
+            accessibilityActions={listAction && [{name: 'toggleList', label: listAction.label}]}
+            onAccessibilityAction={listAction && (({nativeEvent}) => {
+                if (nativeEvent.actionName === 'toggleList') {
+                    listAction.onPress();
+                }
+            })}
             accessibilityRole='button'
             onPress={open}
             style={styles.button}
             testID='canonical.search.button'
         >
-            <View style={styles.field}>
+            <View style={[styles.field, dark && styles.darkField]}>
                 <CompassIcon
                     name='magnify'
                     size={23}
-                    color={Canonical.text}
+                    color={dark ? CanonicalPanel.text : Canonical.text}
                 />
-                <Text style={styles.label}>{label}</Text>
+                <Text style={[styles.label, dark && styles.darkLabel]}>{label}</Text>
             </View>
         </Pressable>
     );

@@ -4,8 +4,7 @@
 import {Platform} from 'react-native';
 
 export const BOTTOM_TAB_HEIGHT = 64;
-export const BOTTOM_TAB_ICON_SIZE = 28;
-export const BOTTOM_TAB_PROFILE_PHOTO_SIZE = 28;
+export const BOTTOM_TAB_ICON_SIZE = 32;
 export const BOTTOM_TAB_STATUS_SIZE = 12;
 
 export const PROFILE_PICTURE_SIZE = 32;

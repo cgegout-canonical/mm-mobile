@@ -187,6 +187,8 @@
   "browse_channels.title": "Browse channels",
   "burn_on_read.label.title": "BURN ON READ ({duration})",
   "calls.join_call_avatars.bottom_sheet_title": "Call participants",
+  "canonical.conversations.collapse": "Collapse conversations",
+  "canonical.conversations.expand": "Show conversations",
   "canonical.home.channels": "Channels",
   "canonical.home.direct_messages": "Direct messages",
   "canonical.home.group_message": "Group message",

@@ -8,7 +8,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 
 import ConnectionBanner from '@components/connection_banner';
 import {Screens} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {CanonicalPanel} from '@constants/canonical';
 import useAndroidHomeTabBackHandler from '@hooks/android_home_tab_back_handler';
 import {observeHasChannelsInCurrentTeam} from '@queries/servers/channel';
 import {observeCurrentUserId} from '@queries/servers/system';
@@ -17,7 +17,7 @@ import UnreadConversations from '@screens/home/channel_list/unread_conversations
 import type {WithDatabaseArgs} from '@typings/database/database';
 
 const styles = StyleSheet.create({
-    screen: {backgroundColor: Canonical.background, flex: 1},
+    screen: {backgroundColor: CanonicalPanel.background, flex: 1},
 });
 
 function ChannelsTab({currentUserId, hasChannels}: {currentUserId: string; hasChannels: boolean}) {

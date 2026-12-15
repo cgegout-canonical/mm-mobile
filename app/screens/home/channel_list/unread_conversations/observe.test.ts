@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {firstValueFrom} from 'rxjs';
+
 import {markChannelAsViewed} from '@actions/local/channel';
 import {General} from '@constants';
 import DatabaseManager from '@database/manager';
@@ -16,6 +18,27 @@ describe('reactive conversation panels', () => {
 
     afterEach(async () => {
         await DatabaseManager.deleteServerDatabase(server);
+    });
+
+    it('keeps all personal notifications plus 20 recent DMs or 40 recent joined channels', async () => {
+        await DatabaseManager.init([server]);
+        const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(server);
+        const channels: Channel[] = [];
+        const members: ChannelMembership[] = [];
+        for (const type of [General.DM_CHANNEL, General.OPEN_CHANNEL]) {
+            for (let i = 1; i <= 45; i++) {
+                const id = type + i;
+                channels.push(TestHelper.fakeChannel({id, type, total_msg_count: 10, last_post_at: i}));
+                members.push(TestHelper.fakeMyChannel({channel_id: id, user_id: 'me', msg_count: 10, mention_count: i <= 2 ? 1 : 0}));
+            }
+        }
+        await operator.batchRecords((await Promise.all(await prepareAllMyChannels(operator, channels, members, false))).flat(), 'test');
+
+        const expected = (size: number) => [2, 1, ...Array.from({length: size}, (_, i) => 45 - i)];
+        const direct = await firstValueFrom(observeConversations(database, 'direct'));
+        const joined = await firstValueFrom(observeConversations(database, 'channels'));
+        expect(direct.map((r) => r.lastActivityAt)).toEqual(expected(20));
+        expect(joined.map((r) => r.lastActivityAt)).toEqual(expected(40));
     });
 
     it('tracks locally cached unread, mute, mention, activity and read-state changes as sync resumes', async () => {

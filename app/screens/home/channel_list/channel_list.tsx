@@ -14,7 +14,7 @@ import FloatingCallContainer from '@calls/components/floating_call_container';
 import AnnouncementBanner from '@components/announcement_banner';
 import ConnectionBanner from '@components/connection_banner';
 import {Screens} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {CanonicalPanel} from '@constants/canonical';
 import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
 import {useIsTablet} from '@hooks/device';
@@ -52,6 +52,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
     },
     flex: {
+        backgroundColor: CanonicalPanel.background,
         flex: 1,
     },
 });
@@ -130,7 +131,7 @@ const ChannelListScreen = (props: ChannelProps) => {
     }, [isFocused, isTabScreen, params]);
 
     const top = useAnimatedStyle(() => {
-        return {height: insets.top, backgroundColor: Canonical.background};
+        return {height: insets.top, backgroundColor: CanonicalPanel.background};
     }, [insets.top]);
 
     useEffect(() => {

@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {BOTTOM_TAB_PROFILE_PHOTO_SIZE, BOTTOM_TAB_STATUS_SIZE} from '@constants/view';
+import {BOTTOM_TAB_ICON_SIZE, BOTTOM_TAB_STATUS_SIZE} from '@constants/view';
 import {renderWithEverything, renderWithIntl} from '@test/intl-test-helper';
 import TestHelper from '@test/test_helper';
 
@@ -30,7 +30,7 @@ describe('Account', () => {
 
         expect(profilePicture.props.author).toEqual(expect.objectContaining({id: 'user1', username: 'testuser'}));
         expect(profilePicture.props.showStatus).toBe(true);
-        expect(profilePicture.props.size).toBe(BOTTOM_TAB_PROFILE_PHOTO_SIZE);
+        expect(profilePicture.props.size).toBe(BOTTOM_TAB_ICON_SIZE);
         expect(profilePicture.props.statusSize).toBe(BOTTOM_TAB_STATUS_SIZE);
     });
 });

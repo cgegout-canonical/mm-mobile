@@ -2,18 +2,18 @@
 // See LICENSE.txt for license information.
 
 import {useNetInfo} from '@react-native-community/netinfo';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {DeviceEventEmitter, FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {fetchDirectChannelsInfo, switchToChannelById} from '@actions/remote/channel';
-import CompassIcon from '@components/compass_icon';
 import ConversationSearchField from '@components/conversation_search_field';
 import {Events, Screens} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {CanonicalPanel} from '@constants/canonical';
 import {BOTTOM_TAB_HEIGHT, TABLET_SIDEBAR_WIDTH} from '@constants/view';
 import {useServerUrl} from '@context/server';
+import {CustomThemeProvider, useTheme} from '@context/theme';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
 
@@ -24,11 +24,10 @@ import ConversationRow from './conversation_row';
 import type {Conversation, ConversationPanel} from './select';
 
 const styles = StyleSheet.create({
-    screen: {backgroundColor: Canonical.background, flex: 1},
+    screen: {backgroundColor: CanonicalPanel.background, flex: 1},
     tablet: {maxWidth: TABLET_SIDEBAR_WIDTH},
-    list: {paddingHorizontal: 16},
-    heading: {alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 52},
-    headingText: {color: Canonical.text, flexShrink: 1, fontFamily: 'Ubuntu', fontWeight: '700', fontSize: 23},
+    expandButton: {alignItems: 'center', justifyContent: 'center', minHeight: 48},
+    expandLabel: {fontFamily: 'Ubuntu', fontSize: 16, color: CanonicalPanel.text},
 });
 
 type Props = {
@@ -70,8 +69,18 @@ export default function UnreadConversations({panel, conversations, currentUserId
         }
     }, [conversations, isConnected, panel, serverUrl]);
 
-    const title = panel === 'direct' ? intl.formatMessage({id: 'canonical.home.direct_messages', defaultMessage: 'Direct messages'}) :
-        intl.formatMessage({id: 'canonical.home.channels', defaultMessage: 'Channels'});
+    const theme = useTheme();
+    const listTheme = useMemo(() => ({
+        ...theme,
+        centerChannelBg: CanonicalPanel.background,
+        centerChannelColor: CanonicalPanel.text,
+        sidebarBg: CanonicalPanel.background,
+        sidebarText: CanonicalPanel.text,
+        sidebarHeaderTextColor: CanonicalPanel.text,
+    }), [theme]);
+    const toggleList = useCallback(() => setExpanded((previous) => !previous), []);
+    const listActionLabel = expanded ? intl.formatMessage({id: 'canonical.conversations.collapse', defaultMessage: 'Collapse conversations'}) :
+        intl.formatMessage({id: 'canonical.conversations.expand', defaultMessage: 'Show conversations'});
     const open = useCallback((id: string) => {
         DeviceEventEmitter.emit(Events.ACTIVE_SCREEN, Screens.CHANNEL);
         PerformanceMetricsManager.startMetric('mobile_channel_switch');
@@ -88,32 +97,30 @@ export default function UnreadConversations({panel, conversations, currentUserId
 
     return (
         <View style={[styles.screen, isTablet && styles.tablet]}>
-            <ConversationSearchField/>
-            <FlatList
-                data={expanded ? conversations : []}
-                keyExtractor={extractKey}
-                renderItem={renderRow}
-                maintainVisibleContentPosition={maintainPosition}
-                contentContainerStyle={[styles.list, {paddingBottom: BOTTOM_TAB_HEIGHT + insets.bottom}]}
-                testID='channel_list.scroll_view'
-                ListFooterComponent={!hasChannels && !isInitialSync && !conversations.length ? <LoadChannelsError/> : null}
-                ListHeaderComponent={
-                    <Pressable
-                        accessibilityRole='button'
-                        accessibilityLabel={title}
-                        accessibilityState={{expanded}}
-                        style={styles.heading}
-                        onPress={() => setExpanded((previous) => !previous)}
-                    >
-                        <Text style={styles.headingText}>{title}</Text>
-                        <CompassIcon
-                            name={expanded ? 'chevron-down' : 'chevron-right'}
-                            size={24}
-                            color={Canonical.text}
-                        />
-                    </Pressable>
-                }
+            <ConversationSearchField
+                dark={true}
+                listAction={{label: listActionLabel, onPress: toggleList}}
             />
+            <CustomThemeProvider theme={listTheme}>
+                <FlatList
+                    data={expanded ? conversations : []}
+                    keyExtractor={extractKey}
+                    renderItem={renderRow}
+                    maintainVisibleContentPosition={maintainPosition}
+                    contentContainerStyle={{paddingBottom: BOTTOM_TAB_HEIGHT + insets.bottom}}
+                    testID='channel_list.scroll_view'
+                    ListFooterComponent={!hasChannels && !isInitialSync && !conversations.length ? <LoadChannelsError/> : null}
+                    ListHeaderComponent={expanded ? null : (
+                        <Pressable
+                            accessibilityRole='button'
+                            style={styles.expandButton}
+                            onPress={toggleList}
+                        >
+                            <Text style={styles.expandLabel}>{listActionLabel}</Text>
+                        </Pressable>
+                    )}
+                />
+            </CustomThemeProvider>
         </View>
     );
 }

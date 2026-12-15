@@ -10,7 +10,7 @@ import tinycolor from 'tinycolor2';
 
 import GlobalClassificationBannerContainer, {GLOBAL_BANNER_PORTAL_HOST} from '@components/global_classification_banner';
 import {Screens} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {Canonical, CanonicalPanel} from '@constants/canonical';
 import {useTheme} from '@context/theme';
 import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
@@ -68,7 +68,13 @@ function AuthenticatedLayout() {
                         name='(home)'
                         options={({route}) => {
                             const tab = getFocusedRouteNameFromRoute(route) ?? Screens.CHANNEL_LIST;
-                            const background = tab === Screens.CHANNEL_LIST || tab === Screens.CHANNELS || tab === Screens.MENTIONS || tab === 'index' ? Canonical.background : theme.sidebarBg;
+                            const isPanel = tab === Screens.CHANNEL_LIST || tab === Screens.CHANNELS || tab === 'index';
+                            let background = theme.sidebarBg;
+                            if (isPanel) {
+                                background = CanonicalPanel.background;
+                            } else if (tab === Screens.MENTIONS) {
+                                background = Canonical.background;
+                            }
                             return {
                                 statusBarBackgroundColor: background,
                                 statusBarStyle: tinycolor(background).isLight() ? 'dark' : 'light',

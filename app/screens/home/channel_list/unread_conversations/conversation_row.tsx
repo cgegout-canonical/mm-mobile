@@ -8,21 +8,21 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import ChannelIcon from '@components/channel_icon';
 import CompassIcon from '@components/compass_icon';
 import {General} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {Canonical, CanonicalPanel} from '@constants/canonical';
 import {getUserIdFromChannelName} from '@utils/user';
 
 import type {Conversation} from './select';
 
 const styles = StyleSheet.create({
-    row: {alignItems: 'center', flexDirection: 'row', minHeight: 48, paddingVertical: 3},
-    icon: {alignItems: 'center', justifyContent: 'center', width: 36},
-    name: {color: Canonical.text, flex: 1, fontFamily: 'Ubuntu', fontWeight: '700', fontSize: 17, marginHorizontal: 12},
+    row: {alignItems: 'center', flexDirection: 'row', minHeight: 48, paddingHorizontal: 16, paddingVertical: 3},
+    icon: {alignItems: 'center', justifyContent: 'center', width: 32},
+    name: {color: CanonicalPanel.text, flex: 1, fontFamily: 'Ubuntu', fontWeight: '700', fontSize: 17, marginHorizontal: 12},
     readName: {fontWeight: '400'},
-    time: {color: Canonical.text, fontFamily: 'Ubuntu', fontSize: 15, fontVariant: ['tabular-nums']},
-    indicator: {alignItems: 'center', justifyContent: 'center', marginLeft: 8, minWidth: 34},
+    time: {color: CanonicalPanel.text, fontFamily: 'Ubuntu', fontSize: 15, fontVariant: ['tabular-nums']},
+    indicator: {alignItems: 'center', justifyContent: 'center', marginLeft: 8, minWidth: 28},
     counter: {alignItems: 'center', backgroundColor: Canonical.orange, borderRadius: 20, justifyContent: 'center', minHeight: 24, minWidth: 24, paddingHorizontal: 4},
     counterText: {color: Canonical.background, fontFamily: 'Ubuntu', fontWeight: '700', fontSize: 15},
-    dot: {backgroundColor: Canonical.text, borderRadius: 4, height: 8, width: 8},
+    dot: {backgroundColor: CanonicalPanel.text, borderRadius: 4, height: 8, width: 8},
 });
 
 type Props = Conversation & {onOpen: (id: string) => void; timezone: string; currentUserId?: string};
@@ -48,6 +48,7 @@ function ConversationRow({channel, displayName, name, shared, type, lastActivity
         <Pressable
             accessibilityLabel={[label, activityTime, notification].filter(Boolean).join(', ')}
             accessibilityRole='button'
+            android_ripple={{color: CanonicalPanel.ripple}}
             onPress={() => onOpen(channel.id)}
             style={styles.row}
             testID={`canonical.home.row.${channel.id}`}
@@ -56,7 +57,7 @@ function ConversationRow({channel, displayName, name, shared, type, lastActivity
                 {isGM ? (
                     <CompassIcon
                         name='account-multiple-outline'
-                        color={Canonical.text}
+                        color={CanonicalPanel.text}
                         size={26}
                     />
                 ) : (
@@ -65,8 +66,8 @@ function ConversationRow({channel, displayName, name, shared, type, lastActivity
                         isUnread={unread}
                         name={name}
                         shared={shared}
-                        size={isDM ? 36 : 24}
-                        color={Canonical.text}
+                        size={isDM ? 32 : 24}
+                        color={CanonicalPanel.text}
                         type={type}
                     />
                 )}

@@ -21,7 +21,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 jest.mock('@actions/remote/channel', () => ({fetchDirectChannelsInfo: jest.fn(), switchToChannelById: jest.fn()}));
 jest.mock('@context/server', () => ({useServerUrl: () => 'https://local.test'}));
 jest.mock('@managers/performance_metrics_manager');
-jest.mock('@components/conversation_search_field', () => 'ConversationSearchField');
+jest.mock('@screens/navigation', () => ({navigateToScreen: jest.fn()}));
 
 const row = (id: string, type: ChannelType): Conversation => ({
     channel: {id} as ChannelModel,
@@ -40,16 +40,17 @@ it.each([
 ] as const)('shows only the %s panel, preserves collapse state, and opens an item', (panel, title, type) => {
     const props = {panel, isTablet: false, hasChannels: true, timezone: 'UTC', conversations: [row('first', type)]};
     const view = renderWithIntlAndTheme(<UnreadConversations {...props}/>);
-    const header = view.getByRole('button', {name: title});
-    expect(view.queryByRole('button', {name: panel === 'channels' ? 'Direct messages' : 'Channels'})).toBeNull();
+    expect(view.queryByText(title)).toBeNull();
+    const search = view.getByRole('button', {name: 'Search people and channels'});
     expect(view.getByTestId('canonical.home.row.first').props.accessibilityLabel).not.toContain('Unread');
-    fireEvent.press(header);
+    expect(search.props.accessibilityActions).toEqual([{name: 'toggleList', label: 'Collapse conversations'}]);
+    fireEvent(search, 'accessibilityAction', {nativeEvent: {actionName: 'toggleList'}});
     expect(view.queryByTestId('canonical.home.row.first')).toBeNull();
 
     const updated = {...props, conversations: [{...row('updated', type), unread: true}]};
     view.rerender(<UnreadConversations {...updated}/>);
     expect(view.queryByTestId('canonical.home.row.updated')).toBeNull();
-    fireEvent.press(view.getByRole('button', {name: title}));
+    fireEvent.press(view.getByRole('button', {name: 'Show conversations'}));
     const item = view.getByTestId('canonical.home.row.updated');
     expect(item.props.accessibilityLabel).toContain('Unread');
     fireEvent.press(item);

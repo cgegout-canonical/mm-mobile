@@ -3,12 +3,11 @@
 
 import React, {useCallback, useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {DeviceEventEmitter, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {DeviceEventEmitter, Image, Pressable, StyleSheet, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
-import CompassIcon from '@components/compass_icon';
 import {Events, Navigation, Screens} from '@constants';
-import {Canonical} from '@constants/canonical';
+import {Canonical, CanonicalPanel} from '@constants/canonical';
 import {BOTTOM_TAB_HEIGHT, BOTTOM_TAB_ICON_SIZE} from '@constants/view';
 
 import Account from './account';
@@ -23,11 +22,11 @@ const destinations = [
 
 const styles = StyleSheet.create({
     safeArea: {
-        backgroundColor: Canonical.background,
+        backgroundColor: CanonicalPanel.background,
     },
     bar: {
         flexDirection: 'row',
-        borderTopColor: Canonical.grey,
+        borderTopColor: CanonicalPanel.separator,
         borderTopWidth: StyleSheet.hairlineWidth,
     },
     item: {
@@ -46,18 +45,29 @@ const styles = StyleSheet.create({
         borderBottomLeftRadius: 2,
         borderBottomRightRadius: 2,
     },
-    logo: {
-        width: 36,
-        height: 36,
+    icon: {
+        width: BOTTOM_TAB_ICON_SIZE,
+        height: BOTTOM_TAB_ICON_SIZE,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
     },
-    label: {
-        fontFamily: 'Ubuntu',
-        fontSize: 14,
-        fontWeight: '400',
-        color: Canonical.text,
+    image: {
+        width: '100%',
+        height: '100%',
     },
-    selectedLabel: {
-        fontWeight: '700',
+
+    // The supplied PNG includes transparent padding around the two bubbles.
+    directMessages: {
+        transform: [{scale: 1.2}],
+    },
+    canonicalLogo: {
+        borderRadius: 6,
+    },
+
+    // Clip the light outer pixels around the original rounded logo.
+    canonicalImage: {
+        transform: [{scale: 1.04}],
     },
 });
 
@@ -126,29 +136,38 @@ export default function TabBar({state, descriptors, navigation}: BottomTabBarPro
                             accessibilityRole='tab'
                             accessibilityLabel={title}
                             accessibilityState={{selected}}
-                            android_ripple={{color: '#EEEEEE'}}
+                            android_ripple={{color: CanonicalPanel.ripple}}
                             onLongPress={() => navigation.emit({type: 'tabLongPress', target: route.key})}
                             onPress={() => navigateToTab({screen}, true)}
                             style={styles.item}
                             testID={descriptors[route.key].options.tabBarButtonTestID}
                         >
-                            {selected && <View style={styles.indicator}/>}
-                            {screen === Screens.CHANNEL_LIST &&
-                            <CompassIcon
-                                name='home-variant-outline'
-                                size={BOTTOM_TAB_ICON_SIZE}
-                                color={Canonical.text}
+                            {selected &&
+                            <View
+                                style={styles.indicator}
+                                testID='tab_bar.active_indicator'
                             />}
-                            {screen === Screens.CHANNELS &&
-                            <Image
-                                accessible={false}
-                                resizeMode='contain'
-                                source={require('@assets/images/canonical_nav_logo.png')}
-                                style={styles.logo}
-                            />}
-                            {screen === Screens.ACCOUNT && <Account/>}
-                            {screen !== Screens.CHANNELS &&
-                            <Text style={[styles.label, selected && styles.selectedLabel]}>{title}</Text>}
+                            <View
+                                style={[styles.icon, screen === Screens.CHANNELS && styles.canonicalLogo]}
+                                testID={`tab_bar.${screen}.icon`}
+                            >
+                                {screen === Screens.CHANNEL_LIST &&
+                                <Image
+                                    accessible={false}
+                                    resizeMode='contain'
+                                    resizeMethod='resize'
+                                    source={require('@assets/images/direct_messages.png')}
+                                    style={[styles.image, styles.directMessages]}
+                                />}
+                                {screen === Screens.CHANNELS &&
+                                <Image
+                                    accessible={false}
+                                    resizeMode='contain'
+                                    source={require('@assets/images/canonical_nav_logo.png')}
+                                    style={[styles.image, styles.canonicalImage]}
+                                />}
+                                {screen === Screens.ACCOUNT && <Account/>}
+                            </View>
                         </Pressable>
                     );
                 })}

@@ -15,6 +15,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 import tinycolor from 'tinycolor2';
 
 import {Screens} from '@constants';
+import {CanonicalPanel} from '@constants/canonical';
 import {useThemeByAppearanceWithDefault} from '@context/theme';
 import useDidMount from '@hooks/did_mount';
 import {DEFAULT_LOCALE, getTranslations} from '@i18n';
@@ -62,7 +63,9 @@ export default function RootLayout() {
             if (currentScreen && loginFlowScreens.has(currentScreen)) {
                 t = appearanceTheme;
             }
-            RNUtils.setNavigationBarColor(t.centerChannelBg, tinycolor(t.centerChannelBg).isLight());
+            const darkTabBar = currentScreen === Screens.CHANNEL_LIST || currentScreen === Screens.CHANNELS || currentScreen === Screens.ACCOUNT;
+            const color = darkTabBar ? CanonicalPanel.background : t.centerChannelBg;
+            RNUtils.setNavigationBarColor(color, tinycolor(color).isLight());
         }
     }, [theme, appearanceTheme, currentScreen]);
 
